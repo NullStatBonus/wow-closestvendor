@@ -11,7 +11,7 @@ ct.test("a fresh account loads with its modules, command and defaults", function
         ctx.ok(ctx.ns[name], "module " .. name)
     end
     ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {} }, "account data")
-    ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 3, "bag threshold")
+    ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "bag threshold")
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "test settings are off")
     ctx.slash("/cvn get bags.threshold")
     local said = ctx.said()
