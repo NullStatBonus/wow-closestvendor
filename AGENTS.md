@@ -58,3 +58,17 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - Archive before committing, pushing, or opening a PR for the change. Keep the code, synced specs, archive, version bump, and matching `## X.Y.Z` changelog section in the same commit. Name the new version in the commit message. A change still active in `openspec/changes/` is ineligible for commit.
 - Write `CHANGELOG.md` at archive. Order entries by `New:`, `Changed:`, `Fixed:`, and `Removed:`. Bold the main item. For each fix, say what players saw before. Write one short line per entry in ASD-STE100 Simplified Technical English. Use active voice, simple tenses, common words, one fact per sentence, and at most 20 words per sentence. Describe what players see. Put settings-page, debug-report, and implementation details in the README.
 - To publish, tag the archive commit `vX.Y.Z`, matching the TOC version, and push the tag as described in `docs/publishing.md`.
+
+## Completion summary
+
+- Start the final message of a finished change, review or investigation with a summary of at most five sentences, in ASD-STE100 Simplified Technical English.
+- Give the result, how you verified it, the main risk, what stays open and what the author must decide. Skip what does not apply.
+- Put any full report or draft after the summary, uncut.
+
+## Jev judgments
+
+- When the evidence leaves a cause unclear (plan or addon fault, addon or fake client drift), ask a Jev tool if one is available, at any point in the work.
+- Report the answer with its probability. Below 0.8, the cause is unknown: look for more evidence or say so. For a "no", use 1 minus the "yes" probability.
+- Tests, log lines and `ct.py` results outrank Jev.
+- Send only the excerpt the question needs, without character names. Never send API keys, whole saved variables files or evidence folders.
+- Never call Jev from an addon's code, tests, tools or build scripts. Their results stay deterministic.
