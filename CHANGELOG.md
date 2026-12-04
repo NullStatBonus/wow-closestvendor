@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.1
+
+- **Fixed: Your own settings come back when you remove CheckThat during a test run.** Before, the test settings stayed on.
+
 ## 1.14.0
 
 - **New: Test settings turn off when a CheckThat test run ends.** This also occurs when you stop a run early.

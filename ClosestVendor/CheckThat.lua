@@ -244,12 +244,15 @@ end
 
 -- Registers the run callback once: a run start turns test settings on, a run end turns them off, and a
 -- login with no open run restores what a run left on (read before registering, so the catch-up start
--- CheckThat sends for an open run comes after it). A CheckThat without the callback changes nothing.
+-- CheckThat sends for an open run comes after it). Without CheckThat no run can be open, so that restore
+-- happens too. A CheckThat without the callback changes nothing.
 function CT.RegisterRunHook()
     if CT.runHook ~= nil or failed then return CT.runHook end
     local t = api()
-    if not t or type(t.OnRun) ~= "function" then
-        if t then CT.runHook = false; log("checkthat: run hook not available") end
+    if not t then runHandler("runGone") return false end
+    if type(t.OnRun) ~= "function" then
+        CT.runHook = false
+        log("checkthat: run hook not available")
         return false
     end
     if type(t.ActiveRun) == "function" then

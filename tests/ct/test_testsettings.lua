@@ -51,6 +51,22 @@ ct.test("a login with no run open restores what a run left on", { savedVariables
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "nothing left aside")
 end)
 
+local function left(run)
+    return { ClosestVendorCharDB = { cfg = { bagThreshold = 2 }, testRun = run, realSettings = { cfg = { bagThreshold = 7 }, hud = {}, toast = {} } } }
+end
+
+-- covers: Test settings follow the CheckThat run
+ct.test("a login without CheckThat restores what a run left on", { checkThat = "missing", savedVariables = left("r1") }, function(ctx)
+    ctx.eq(bags(), 7, "own settings back")
+    ctx.eq(ClosestVendorCharDB.realSettings, nil, "nothing left aside")
+end)
+
+-- covers: Test settings follow the CheckThat run
+ct.test("a login without CheckThat keeps test settings typed by hand", { checkThat = "missing", savedVariables = left(nil) }, function(ctx)
+    ctx.eq(bags(), 2, "still the test set")
+    ctx.eq(ClosestVendorCharDB.realSettings.cfg.bagThreshold, 7, "own settings still aside")
+end)
+
 -- covers: Test settings follow the CheckThat run
 ct.test("a CheckThat without the run hook changes no settings", { checkThat = { api = 2 } }, function(ctx)
     ctx.slash("/cvn debug on")
