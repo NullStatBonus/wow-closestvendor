@@ -1,0 +1,201 @@
+# Commands & Settings Reference
+
+[← Back to README](../README.md) · [Player Guide & Limitations →](guide.md)
+
+Every Closest Vendor setting can be changed from the in-game settings window (`/cvn`) or with slash commands (`/cvn` or `/closestvendor`). Both edit the same per-character saved settings immediately.
+
+## Most-used commands
+
+| Command | What it does |
+|---|---|
+| `/cvn` | Opens the settings window (Home) |
+| `/cvn demo` | Runs a safe interactive tour (restores your waypoint afterward) |
+| `/cvn find Moonberry Juice` | Lists the closest known sellers of a food, drink, pet food, or reagent |
+| `/cvn status` | Prints your current effective settings in chat |
+| `/cvn nav tomtom` | Picks your preferred waypoint method (`auto`, `tomtom`, `waypointui`, `native`) |
+| `/cvn hud lock` / `unlock` | Locks or unlocks dragging the status window |
+| `/cvn hud reset` | Moves the status window back to its default position |
+| `/cvn ah on` / `off` | Allows status-window clicks to route to a closer auctioneer |
+| `/cvn debug on` → `/cvn log` | Records diagnostics and opens a copyable bug report |
+
+---
+
+## Commands
+
+```
+/cvn settings appearance
+/cvn status
+/cvn help appearance
+/cvn get bags.threshold
+/cvn set appearance.notification-style toast
+/cvn demo
+/cvn preview hud
+/cvn find Moonberry Juice
+/cvn
+/cvn config
+/cvn bags 4
+/cvn bags off
+/cvn bags on
+/cvn dur 30
+/cvn dur off
+/cvn dur on
+/cvn supplies off
+/cvn supplies on
+/cvn ammo 300
+/cvn ammo off
+/cvn ammo on
+/cvn reagents off
+/cvn reagents on
+/cvn reagent 8
+/cvn reagents
+/cvn reagent off arcane powder
+/cvn reagent on arcane powder
+/cvn trade 25
+/cvn trade off
+/cvn trade on
+/cvn food 8
+/cvn food off
+/cvn food on
+/cvn water 8
+/cvn water off
+/cvn water on
+/cvn petfood 8
+/cvn petfood off
+/cvn petfood on
+/cvn test sell
+/cvn test repair
+/cvn test arrows
+/cvn test bullets
+/cvn test reagent
+/cvn test food
+/cvn test water
+/cvn test petfood
+/cvn test trainer
+/cvn test remind
+/cvn debug on
+/cvn debug off
+/cvn log
+/cvn log clear
+/cvn testsettings on
+/cvn testsettings off
+/cvn choice auto
+/cvn choice ask
+/cvn prefer distance
+/cvn prefer map
+/cvn notice off
+/cvn notice on
+/cvn buy off
+/cvn buy ask
+/cvn reagentbuy on
+/cvn reagentbuy auto
+/cvn reagentbuy 40
+/cvn arrows best
+/cvn bullets cheapest
+/cvn hud lock
+/cvn hud unlock
+/cvn hud reset
+/cvn hud scale 150
+/cvn hud opacity 0
+/cvn hud textopacity 60
+/cvn hud color #101820
+/cvn hud color black
+/cvn hud row bags always
+/cvn nav native
+/cvn anchor hearth
+/cvn anchor last
+/cvn ah on
+/cvn ah off
+```
+
+### General & search
+
+- `/cvn` or `/cvn config` opens the settings window on Home. `/closestvendor` works identically to `/cvn`.
+- `/cvn settings [page]` opens a specific settings page (`home`, `restock`, `ammo`, `reagents`, `supplies`, `navigation`, `appearance`, `sound`, `advanced`, `about`, `notifications`, or `status-window`). Page names are case-insensitive.
+- `/cvn status` prints your current effective settings and which status-window row groups you customized.
+- `/cvn help [topic]` lists commands. Topics include `appearance`, `diagnostics`, `bags`, `ammo`, `reagents`, `supplies`, `navigation`, and `hud`.
+- `/cvn find <item link or name>` shows the nearest known sellers of a food, drink, pet food, or class reagent item. Pick one to set a waypoint.
+
+### Thresholds & warnings
+
+- `/cvn bags <slots>` sets the free bag-slot threshold (0 to 200). Use `/cvn bags on|off` to toggle.
+- `/cvn dur <percent>` sets the lowest-item durability threshold (1 to 100). Use `/cvn dur on|off` to toggle.
+- `/cvn ammo <count>` sets the equipped ammo threshold (0 to 2000). Use `/cvn ammo on|off` to toggle.
+- `/cvn trade <points>` sets how close to your profession cap to warn (0 to 300). Use `/cvn trade on|off` to toggle.
+- `/cvn reagent <count>` sets the threshold for all class reagents (1 to 40). Use `/cvn reagents on|off` to toggle all reagent warnings.
+- `/cvn reagents` lists your class's reagents and whether each is enabled.
+- `/cvn reagent on|off <name>` toggles a single reagent (accepts English or your client's localized item name, case-insensitive).
+- `/cvn food <count>` sets the food threshold (1 to 40). Use `/cvn food on|off` to toggle.
+- `/cvn water <count>` sets the water threshold (1 to 40). Use `/cvn water on|off` to toggle.
+- `/cvn petfood <count>` sets the pet food threshold (1 to 40). Use `/cvn petfood on|off` to toggle.
+- `/cvn supplies on|off` toggles food, water, pet food, and healthstone warnings together. The warlock Healthstone reminder has its own switch on the Supplies settings page.
+
+### Navigation & notifications
+
+- `/cvn nav [auto|tomtom|waypointui|native]` views or picks your preferred waypoint method. `auto` (default) tries TomTom, then WaypointUI, then the built-in map pin, then chat. If your chosen method is unavailable, it falls back to that order.
+- `/cvn choice ask|auto` controls what happens when the closest vendor is on another map. `ask` (default) lets you pick between your map and the closest vendor; `auto` sets the waypoint immediately using your `prefer` setting.
+- `/cvn prefer map|distance` sets whether your current map (`map`, default) or straight-line distance (`distance`) comes first in prompts and `auto` mode.
+- `/cvn notice on|off` toggles on-screen notifications and notification sounds (`on` by default). Chat messages always print.
+- `/cvn sound [name]` views or selects the notification sound (`whisper`, `ping`, `invite`, `ready`, `none`, or any LibSharedMedia sound name, case-insensitive) and previews it.
+- `/cvn anchor hearth|last` chooses where status-window clicks search from inside a dungeon or raid (`hearth` is default; `last` uses your last outdoor position).
+- `/cvn ah on|off` lets status-window clicks route to an auctioneer when closer than a vendor (`off` by default).
+
+### Merchant buying
+
+- `/cvn buy on|off` toggles automatic ammo buying at merchants.
+- `/cvn buy ask|auto` chooses whether ammo buying asks first (`ask`) or buys immediately (`auto`, default).
+- `/cvn arrows equipped|best|cheapest` and `/cvn bullets equipped|best|cheapest` pick which ammo grade to buy (`equipped` is default).
+- `/cvn reagentbuy on|off` toggles reagent restocking at merchants (`off` by default).
+- `/cvn reagentbuy ask|auto` chooses whether reagent buying asks first (`ask`, default) or buys immediately (`auto`).
+- `/cvn reagentbuy <count>` sets how many of each class reagent to carry (0-100, default 20; `0` buys none).
+
+### Status window
+
+- `/cvn hud lock` / `/cvn hud unlock` prevents or allows dragging the status window.
+- `/cvn hud reset` returns the status window to its default position.
+- `/cvn hud scale <percent>` sets window scale (50-200, default 100).
+- `/cvn hud opacity <percent>` sets background opacity (0-100, default 80; `0` draws no background).
+- `/cvn hud textopacity <percent>` sets text and icon opacity (20-100, default 100).
+- `/cvn hud color` opens the game color picker. `/cvn hud color <#rrggbb>` sets an exact hex color; `/cvn hud color black` or `reset` restores pure black.
+- `/cvn hud row <group> low|always|never` controls when a group of rows appears (`ammo`, `reagents`, `supplies`, `bags`, `durability`, or `professions`). Example: `/cvn hud row professions always`.
+
+### Presentation & typed settings
+
+`/cvn get <key>` reads a setting without changing anything; `/cvn set <key> <value>` validates the value and updates it immediately.
+
+| Public key | Values | Default |
+|---|---|---|
+| `bags.threshold` | whole number 0–200 | `2` |
+| `appearance.notification-style` | `toast` / `warning` | `toast` |
+| `appearance.hud.background-opacity` | whole percent 0–100 | `80` |
+| `appearance.hud.text-opacity` | whole percent 20–100 | `100` |
+| `appearance.hud.scale` | whole percent 50–200 | `100` |
+| `appearance.hud.locked` | `on` / `off` | `off` |
+| `appearance.toast.background-opacity` | whole percent 0–100 | `100` |
+| `appearance.toast.text-opacity` | whole percent 20–100 | `100` |
+| `appearance.toast.scale` | whole percent 50–200 | `100` |
+
+### Previews, testing & debug
+
+- `/cvn demo` runs a live 5-second-per-step tour using your real vendor data, waypoint method, and notification style (with sample rows in the status window). When it finishes, your previous waypoint is restored and none of your settings change.
+- `/cvn preview notice|hud|prompt` displays a single safe sample for 10 seconds without buying anything or changing waypoints.
+- `/cvn test sell|repair|arrows|bullets|reagent|food|water|petfood|trainer|remind` triggers a live prompt or reminder immediately (accepting a prompt sets a real waypoint; opening any vendor clears it).
+- `/cvn debug on|off` toggles diagnostic recording.
+- `/cvn log` opens a copyable diagnostic report window (contains no character name). `/cvn log clear` clears recorded diagnostic entries after confirmation while keeping your settings and learned places.
+- `/cvn testsettings on|off` *(for testers)* temporarily sets your own settings and window positions aside to test with clean defaults, then restores them exactly on `off`. (With CheckThat installed, test runs manage this automatically.)
+
+---
+
+## Settings window
+
+Type `/cvn`, click the cog button on the status window, or open **Options > AddOns > Closest Vendor**. Settings are saved **per character**, while learned vendors, trainers, and auctioneers are shared **across your account**.
+
+- **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box.
+- **Restock:** Subpages for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
+- **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
+- **Appearance:** Three tabs:
+  - **Notifications:** **Toast** (default, with opacity, scale, Move, and Reset position) or **Warning** (large centered game text), plus **Preview**.
+  - **Status window:** **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, **Reset position**, and per-group visibility dropdowns (`Only when low`, `Always`, `Never`).
+  - **Sound:** Choose Whisper ping (default), Minimap ping, Group invite, Ready check, None, or any sound shared via LibSharedMedia (SharedMedia packs, DBM, BigWigs, WeakAuras).
+- **Advanced & About:** Explains character vs account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
+
+**Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag anywhere on it.

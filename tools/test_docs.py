@@ -15,6 +15,7 @@ class Docs(unittest.TestCase):
     def setUp(self):
         self.listing = read("docs", "listing.md")
         self.readme = read("README.md")
+        self.guide = read("docs", "guide.md")
         core = read("ClosestVendor", "Core.lua")
         self.defaults = {k: int(v) for k, v in re.findall(r"(bagThreshold|durThreshold|ammoThreshold|tradeThreshold|reagentThreshold) = (\d+)", core)}
 
@@ -48,8 +49,9 @@ class Docs(unittest.TestCase):
     def test_listed_triggers_and_navigation_match_the_readme(self):
         for word in ("TomTom", "WaypointUI"):
             self.assertIn(word, self.listing, word)
-        for word in ("TomTom", "WaypointUI", "Mount Hyjal", "Riverglades", "Zephras Isle", "Darkspear Islands", "Shen'dralas"):
             self.assertIn(word, self.readme, word)
+        for word in ("Mount Hyjal", "Riverglades", "Zephras Isle", "Darkspear Islands", "Shen'dralas"):
+            self.assertIn(word, self.guide, word)
 
 
 if __name__ == "__main__":
