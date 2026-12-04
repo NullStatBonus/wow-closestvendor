@@ -21,7 +21,7 @@ end
 -- built or changed, joins this list with its own section range from s30 on: s10 to s29 belonged to the removed
 -- ui and addons plans, and their ids stay retired.
 local PLANS = {
-    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11300 },
+    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11401 },
 }
 local MAX_STEPS = 24
 
@@ -88,20 +88,26 @@ for _, plan in ipairs(PLANS) do
     eq((first or ""):find("key: entry.version", 1, true) ~= nil, true, vid .. " asserts the entry.version fact")
     eq((first or ""):find("op: ge", 1, true) ~= nil, true, vid .. " passes at the version under test or newer")
     eq((first or ""):find("\n      value: " .. plan.version .. "\n", 1, true) ~= nil, true, vid .. " asks for the version " .. plan.version .. " or newer")
-    -- Setup turns the debug log on, then test settings on, then reloads; the plan asserts both lines at login.
+    -- Setup turns the debug log on and reloads. The CheckThat run turned test settings on before, so no command does;
+    -- the login after the reload proves it.
     local setupId = ("cv.s%d.2"):format(plan.first)
     local setup = text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n  %- id: ") or text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n%- id: ") or ""
-    local cDebug, cTest, cReload = setup:find('"/cvn debug on"', 1, true), setup:find('"/cvn testsettings on"', 1, true), setup:find('"/reload"', 1, true)
-    eq(cDebug ~= nil and cTest ~= nil and cReload ~= nil and cDebug < cTest and cTest < cReload, true, setupId .. ": debug on, then testsettings on, then /reload")
-    local sDebug, sLogin, sTest = setup:find("contains: debug log turned on", 1, true), setup:find('contains: "---- login ----"', 1, true), setup:find('contains: "test settings: on at login"', 1, true)
-    eq(sDebug ~= nil and sLogin ~= nil and sTest ~= nil and sDebug < sLogin and sLogin < sTest, true, setupId .. " asserts the debug log, the login marker, then test settings on at login")
+    local cDebug, cReload = setup:find('"/cvn debug on"', 1, true), setup:find('"/reload"', 1, true)
+    eq(cDebug ~= nil and cReload ~= nil and cDebug < cReload, true, setupId .. ": debug on, then /reload")
+    eq(setup:find("/cvn testsettings", 1, true), nil, setupId .. " leaves test settings to the run")
+    local at = 0
+    for _, line in ipairs({ 'debug log turned on', '"---- login ----"', '"test settings: on at login"', '"test settings: run already seen"', '"checkthat: run hook registered"' }) do
+        local pos = setup:find("contains: " .. line, 1, true)
+        eq(pos ~= nil and pos > at, true, setupId .. " asserts, in order: " .. line)
+        at = pos or at
+    end
     -- The last step is the automatic no-Lua-error check on CheckThat's error list, for the whole run.
     local tail = text:match(".*\n  %- id: [^\n]+\n(.*)$") or ""
     eq(tail:find("source: errors", 1, true) ~= nil and tail:find("absent: true", 1, true) ~= nil, true, plan.path .. " ends with the no-Lua-error step")
     eq(tail:find('"/cvn testsettings off"', 1, true) ~= nil, true, plan.path .. ": the last step runs /cvn testsettings off")
     eq(tail:find("contains: 'test settings: off (own settings restored)'\n      scope: attempt\n", 1, true) ~= nil, true, plan.path .. ": the last step asserts the off line, scoped to the attempt")
     eq(tail:find("timeout: 120", 1, true) ~= nil, true, plan.path .. ": the last step waits for the player to press Run (timeout 120)")
-    eq(setup:find("title: Turn on Lua errors, debug logging and test settings, then reload", 1, true) ~= nil, true, setupId .. " is titled for test settings too")
+    eq(setup:find("title: Turn on Lua errors and debug logging, then reload", 1, true) ~= nil, true, setupId .. " has its title")
     eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
     -- Assertion-first rules. Every step opens its action with one fixed sentence, and a timeout belongs only to

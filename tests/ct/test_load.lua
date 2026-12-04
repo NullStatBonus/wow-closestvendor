@@ -23,6 +23,7 @@ ct.test("login with room in the bags warns about nothing", { mocks = bags(4) }, 
     ctx.advance(6)
     ctx.eq(ctx.ns.Adapter.freeSlots(), 20, "the bags were read")
     ctx.eq(ctx.entry("integration"), "working", "the entries answer")
+    ctx.eq(type(ctx.entry("version")), "number", "the version entry")
     ctx.eq(ctx.entry("active"), nil, "no warning request")
     ctx.eq(ctx.entry("window"), "hidden", "status window")
 end)

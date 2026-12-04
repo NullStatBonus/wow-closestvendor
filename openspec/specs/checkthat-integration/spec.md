@@ -7,7 +7,7 @@ Let the CheckThat test runner read what ClosestVendor decides, without making Ch
 ## Requirements
 
 ### Requirement: Works without CheckThat
-The addon SHALL behave the same whether CheckThat is missing, too old to offer entries, or installed and working. It SHALL NOT change settings or learned data because of CheckThat; it MAY add debug log lines at login and on a failure.
+The addon SHALL behave the same whether CheckThat is missing, too old to offer entries, or installed and working. It SHALL NOT change settings or learned data because of CheckThat, except test settings, which follow the CheckThat run. It MAY add debug log lines at login and on a failure.
 
 #### Scenario: CheckThat missing
 - **WHEN** the player logs in without CheckThat
@@ -96,14 +96,22 @@ The repository SHALL hold one core plan, `plans/closestvendor.yaml`, as the rele
 - **THEN** the automated tests fail
 
 ### Requirement: Plans run under test settings
-Each plan's setup step SHALL turn the debug log on, then test settings on, then reload, and SHALL assert the debug log, the login marker and `test settings: on at login` in that order. Each plan's last step SHALL turn test settings off and assert `test settings: off (own settings restored)` in that attempt. The core plan's version step SHALL require 1.13.0 or newer; a feature plan's version step SHALL require the version that has what it checks.
+Each plan SHALL run under the test settings its CheckThat run turns on. Its setup step SHALL turn the debug log on and reload, without a test settings command, and SHALL assert that test settings were on at login and that the addon had already seen this run. Its last step SHALL turn test settings off and assert that the tester's own settings were restored. The core plan SHALL require ClosestVendor 1.14.1 and CheckThat 1.0.0 or newer.
 
 #### Scenario: Tester with own settings
 - **WHEN** a tester whose settings say "Navigate without asking" runs the core plan
 - **THEN** the sell question appears in check 1.1 or check 1.2, and after the last step the tester's settings are as before
 
+#### Scenario: Run callback not working
+- **WHEN** the run did not turn test settings on
+- **THEN** the setup step fails
+
+#### Scenario: CheckThat too old for the plan
+- **WHEN** a tester imports the core plan into a CheckThat older than 1.0.0
+- **THEN** CheckThat refuses the plan
+
 ### Requirement: Test settings follow the CheckThat run
-When CheckThat offers a run callback, the addon SHALL register it at login. A run start of a ClosestVendor plan SHALL turn test settings on, once per run. A run end SHALL turn them off and restore the tester's settings. At login, test settings that a run turned on SHALL be turned off when CheckThat reports no open ClosestVendor run. Test settings turned on by command SHALL NOT be turned off at login. Without the callback nothing SHALL change.
+When CheckThat offers a run callback, the addon SHALL register it at login. A run start of a ClosestVendor plan SHALL turn test settings on, once per run, and a run end SHALL restore the tester's settings. At login, test settings that a run turned on SHALL be turned off when CheckThat is missing or reports no open ClosestVendor run. Test settings turned on by command SHALL stay on. With a CheckThat that has no callback, nothing SHALL change.
 
 #### Scenario: Run ended early
 - **WHEN** test settings were turned on by a run and the tester ends that run before the last step
@@ -122,12 +130,16 @@ When CheckThat offers a run callback, the addon SHALL register it at login. A ru
 - **THEN** the new run uses fresh defaults and the tester's own settings stay put aside
 
 #### Scenario: Turned on by hand
-- **WHEN** the player typed `/cvn testsettings on` and no run is open at login
+- **WHEN** the player typed `/cvn testsettings on` and no run is open at login, or CheckThat is missing
 - **THEN** test settings stay on
 
 #### Scenario: Old CheckThat
 - **WHEN** CheckThat has no run callback
 - **THEN** test settings change only by command
+
+#### Scenario: CheckThat removed during a run
+- **WHEN** a run turned test settings on and the player logs in without CheckThat
+- **THEN** test settings are off and the player's own settings are back
 
 ### Requirement: Core plan needs one ordinary character
 The core plan SHALL be runnable by one character of any class and any level with no profession, standing in a capital city near a vendor, a repair vendor and a profession trainer, with at least 3 free bag slots and no addon besides ClosestVendor and CheckThat. No core plan step SHALL need a class, a profession, an instance, combat or another addon. A step for one client SHALL be limited to that client.

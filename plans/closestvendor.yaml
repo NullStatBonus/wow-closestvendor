@@ -5,10 +5,12 @@ title: 'ClosestVendor in-game test plan: core'
 preamble: |-
   This is the release check: the few things that make ClosestVendor work in the real game. One ordinary character runs it, once on WoW Forever and once on Classic Era. Any class and any level works, and you need no profession.
   Stand in a capital city, such as Stormwind or Orgrimmar, where a vendor and a profession trainer are both within about 30 yards. Have at least 3 free bag slots, and play with no addon except ClosestVendor and CheckThat.
-  The setup step turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back.
+  Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
   Each step starts with one sentence that says what to expect: a question to answer, nothing (CheckThat checks by itself), or something to look at. CheckThat records the result of most steps from the debug log or a CheckThat entry. Only the steps that ask you to look wait for Pass or Fail.
   This plan is the release gate. A feature that needs deeper checks gets its own feature plan when it is built or changed.
   Import the plan, finish it and export it (|cff99ccff/ct export|r, optionally |cff99ccff/cvn debug off|r, then |cff99ccff/reload|r).
+commands:
+- /cvn
 logs:
   debug:
     global: ClosestVendorCharDB
@@ -76,7 +78,7 @@ sections:
     action:
       kind: manual
       text: Nothing appears. CheckThat checks by itself. CheckThat reads the ClosestVendor version.
-    expect: The ClosestVendor version is 1.13.0 or newer. If the step fails, copy ClosestVendor 1.13.0 into the game again.
+    expect: The ClosestVendor version is 1.14.1 or newer. If the step fails, copy ClosestVendor 1.14.1 into the game again.
     verify:
     - assertions
     call:
@@ -89,18 +91,17 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11300
-      label: ClosestVendor is 1.13.0 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.13.0 is 11300. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11401
+      label: ClosestVendor is 1.14.1 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.14.1 is 11401. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s0.2
-    title: Turn on Lua errors, debug logging and test settings, then reload
+    title: Turn on Lua errors and debug logging, then reload
     action:
       kind: manual
-      text: Nothing appears. CheckThat checks by itself. Press Run to turn on Lua error popups, the debug log and test settings, which puts your own settings aside and uses the defaults, and to reload the game.
+      text: Nothing appears. CheckThat checks by itself. Press Run to turn on Lua error popups and the debug log, and to reload the game.
       commands:
       - "/console scriptErrors 1"
       - "/cvn debug on"
-      - "/cvn testsettings on"
       - "/reload"
     expect: The game reloads with no Lua error popup, and chat says test settings are on.
     verify:
@@ -115,9 +116,11 @@ sections:
       - contains: debug log turned on
       - contains: "---- login ----"
       - contains: "test settings: on at login"
+      - contains: "test settings: run already seen"
+      - contains: "checkthat: run hook registered"
       scope: attempt
-      label: The debug log turned on, and test settings were still on after the reload
-    notes: The login marker and the test settings line come after the reload, so the Run commands alone cannot pass the step. Test settings put the tester's own settings aside for the whole plan, so every step sees the defaults it assumes; the last step turns them off. A Lua error popup is also caught by the last step of the plan, which reads CheckThat's error list.
+      label: The debug log turned on, and the run had turned test settings on
+    notes: No command turns test settings on, so the login line proves that the start of this run did. The debug log is off when the run starts, so the plan reads the lines of the login after the reload. If you repeat this step after the last step, test settings stay off and it fails. Then start a new run. Test settings put the tester's own settings aside for the whole plan, so every step sees the defaults it assumes; the last step turns them off. A Lua error popup is also caught by the last step of the plan, which reads CheckThat's error list.
 - id: s1
   title: 'Selling: a real warning, the waypoint, the vendor and the status window'
   intro: One real sell warning, from the bag threshold to the question, the waypoint, the vendor and the status window.
