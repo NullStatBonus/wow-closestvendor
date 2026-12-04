@@ -55,7 +55,7 @@ Stop tabbing out to look up where to repair, dump full bags, or restock mid-ques
 
 ### Get started
 
-Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings (also under **Options > AddOns > Closest Vendor**). Every threshold, notification style, and restock rule is customizable per character. The full command list is in the [README](https://github.com/NullStatBonus/wow-closestvendor#commands).
+Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings (also under **Options > AddOns > Closest Vendor**). Every threshold, notification style, and restock rule is customizable per character. See the [Commands & Settings Reference](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/commands.md) and [Player Guide](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/guide.md) on GitHub for full details.
 
 ### Good to know
 
