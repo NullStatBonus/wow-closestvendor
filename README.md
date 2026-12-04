@@ -1,14 +1,30 @@
 # Closest Vendor
 
-Closest Vendor is a World of Warcraft addon for WoW Forever and Classic Era.
-It shows you the closest vendor, trainer or auctioneer when you need one.
-It reacts when your gear needs repair, your bags are nearly full, or your ammo, reagents, food, water or skills are low.
+![Closest Vendor — Always routed to the nearest vendor for your immediate need](docs/images/hero-banner.jpg)
+
+**Never waste a trip or tab out looking for a vendor again.** Closest Vendor is a World of Warcraft addon for **Classic Era** and **WoW Forever** that always routes you to the closest vendor, trainer, or auctioneer that fulfills your immediate need — right when your gear wears down, your bags fill up, or your ammo, reagents, food, water, or profession skill runs low.
+
+It asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
+
+[Quick start](#quick-start) · [What it does](#what-it-does) · [Status window](#status-window) · [Find a supply](#find-a-supply) · [Install](#install) · [Settings](#settings-page) · [Commands](#commands) · [Limitations](#limitations)
 
 ## Quick start
 
-1. Copy the `ClosestVendor` folder into your AddOns folder (see [Install](#install)).
-2. Type `/cvn` in chat to open settings; `/cvn help` displays addon info and commands.
-3. Type `/cvn config` to open the settings page.
+1. Install **Closest Vendor** from CurseForge or Wago, or copy the `ClosestVendor` folder into your AddOns folder (see [Install](#install)).
+2. Type `/cvn demo` in chat for a safe, interactive tour of prompts, notifications, and routes (your waypoint is restored when it finishes).
+3. Type `/cvn` to open settings, or `/cvn help` to list commands.
+
+![How Closest Vendor works: Need Detected, Instant Prompt, Closest Route](docs/images/workflow-routing.jpg)
+
+### Built for every playstyle
+
+| Playstyle | How Closest Vendor helps |
+|---|---|
+| **Levelers & questers** | Catches full bags, low durability, and profession skill caps mid-zone and points you to the closest stop on your map — or the nearest one across the border. |
+| **Hunters** | Tracks arrows/bullets and pet food (by pet diet, in any game language) and automatically refills your quiver or ammo pouch at merchants. |
+| **Casters & healers** | Watches class reagents for spells you know, offers optional merchant auto-restock, and reminds mages and warlocks to conjure food/water or craft a Healthstone instead of visiting a vendor. |
+| **Dungeon, raid & PvP players** | Stays silent inside instances, holds alerts until you exit, and lets you route from the status window anchored to your hearthstone or last outside location. |
+| **Minimalist & OLED UI users** | Borderless, pure-black, dimmable status HUD and compact toast notifications — zero screen clutter, works with TomTom, WaypointUI, or the built-in map pin. |
 
 ## What it does
 
@@ -95,6 +111,8 @@ The question has three buttons: the vendor on your map, the closest vendor, and 
 - The same rules apply to trainers.
 
 ## Status window
+
+![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
 The status window is a small window that you can move.
 It lists what the addon tracks, one row for each item.
@@ -222,9 +240,9 @@ The addon has one TOC file for each game:
 
 ## Settings page
 
-Type `/cvn settings` (also `/cvn config` or `/cvn options`) or click the HUD cog to open Home. Settings use the bundled AceConfig tree; no other addon is needed. Where supported, Options > AddOns also lists Closest Vendor: the entry opens Home, with Restock, Navigation, Appearance, Advanced and About under it. The standalone tree remains available without native Settings registration.
+Type `/cvn`, `/cvn settings`, `/cvn config`, or `/cvn options` — or click the cog button on the status window — to open **Home**. No extra addon or library is needed. Where supported, **Options > AddOns > Closest Vendor** opens the same tree.
 
-Pages appear in this order: **Home, Restock (Ammo, Reagents, Supplies), Navigation, Appearance (Notifications, Status window, Sound), Advanced, About**. The window title is **Closest Vendor**; Advanced explains where settings are saved. The settings window starts at 600×460, matching KeepThat, and can be resized. Pages use readable rows, section headings and spacing, with compact dropdowns, sliders and buttons. Each page and Appearance tab explains its purpose; section notes explain the decisions and their consequences before the controls, including warning counts versus buying targets and purchases without confirmation. Commands and controls edit the same saved settings immediately. Existing settings and learned places retain their scopes.
+Pages appear in this order: **Home, Restock (Ammo, Reagents, Supplies), Navigation, Appearance (Notifications, Status window, Sound), Advanced, About**. The settings window starts at 600×460 and can be resized. Each page explains what its switches do before the controls — including warning counts versus buying targets and purchases without confirmation. Slash commands and UI controls edit the same saved settings immediately.
 
 ### Home
 
@@ -269,7 +287,7 @@ The Sound tab has one choice, **Notification sound**. It plays with every notifi
 
 ### Advanced and About
 
-Advanced explains character settings and account-wide learned places (at load, the addon removes old account-level copies of the hearthstone point, last outside position, professions and log that settings per character replaced), with Record debug information, Show debug report and confirmed diagnostic clearing. The report uses the same standard AceGUI window and scrollable, read-only text box as KeepThat, with copy instructions and a normal close button. About shows the addon name, the installed version and a one-sentence purpose. `/cvn help` lists the commands.
+Advanced explains character settings and account-wide learned places (at load, the addon cleans up old account-level copies of the hearthstone point, last outside position, professions and log that per-character settings replaced), with **Record debug information**, **Show debug report** and confirmed diagnostic clearing. The report opens in a scrollable, read-only window with copy instructions and a normal close button. About shows the addon name, the installed version and a one-sentence purpose. `/cvn help` lists the commands.
 
 ### Ammo
 

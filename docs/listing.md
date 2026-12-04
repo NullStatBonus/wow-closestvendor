@@ -8,7 +8,7 @@ Copy-ready text and field values for the CurseForge and Wago projects. Create th
 |---|---|
 | Project name | Closest Vendor |
 | Slug / URL name | closest-vendor (use whatever is free) |
-| Summary (one line, keep under 250 characters) | A gentle nudge when it is time to repair, restock ammo, reagents, food or water, or make bag space, with the closest vendor or trainer one click away. For WoW Forever and Classic Era. |
+| Summary (one line, keep under 250 characters) | Always routes you to the closest vendor or trainer for your immediate need — repair, bags, ammo, reagents, food, water, or skills. Asks once, never nags. For Classic Era & WoW Forever. |
 | Main category | Map & Minimap |
 | Additional categories | Bags & Inventory, Miscellaneous |
 | Game versions | Classic Era (1.15.x) and WoW Forever (1.60.x). The packager reads `## Interface` from each TOC: 11509 for `ClosestVendor_Vanilla.toc`, 16001 for `ClosestVendor_Camelot.toc`. |
@@ -23,48 +23,60 @@ Copy-ready text and field values for the CurseForge and Wago projects. Create th
 
 ## Description
 
-Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered).
+Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). Image URLs point to `main` on GitHub so they render automatically on both sites once merged.
 
 ---
 
-**A gentle nudge, right when you need it.**
+![Closest Vendor — Always routed to the nearest vendor for your immediate need](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/hero-banner.jpg)
 
-Closest Vendor tells you when it is a good time to repair, restock or make bag space. It offers the closest vendor and always asks first. You do not have to remember to check.
+**Always routed to the closest vendor for your immediate need.**
 
-**It speaks up when:**
+Stop tabbing out to look up where to repair, dump full bags, or restock mid-quest. Closest Vendor watches what matters, asks once when you run low, and drops a waypoint straight to the nearest friendly vendor, trainer, or auctioneer who can help.
 
-- Your bags are nearly full: it offers the closest vendor you can sell to.
-- Your gear is wearing out: it offers the closest repair vendor.
-- Your ammo is running low: it offers the closest vendor that sells it.
-- A class reagent is running low: it offers the closest vendor that sells it.
-- Food, water or pet food is running low: it offers the closest vendor that sells it. Mages and warlocks who can make their own get a reminder with a sound instead.
-- A profession is near its skill limit and you are high enough level to learn the next tier: it offers the closest trainer you have visited. With NorgannonDB installed, it offers only trainers who teach that tier, Artisan included; without it, Artisan is left to you.
+![How Closest Vendor works: Need Detected, Instant Prompt, Closest Route](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/workflow-routing.jpg)
 
-**Find it before you need it.** Type `/cvn find Moonberry Juice` (or use the box on Home) to see the closest known sellers of a food, drink, pet food or class reagent, and pick one to set a waypoint.
+### Speaks up only when you need it
 
-**Restock without the trip planning.** At any merchant, it can fill your quiver or ammo pouch. It can also top up your class reagents (off by default). It buys only what you can afford and tells you in chat.
+- **Full bags:** routes to the closest vendor you can sell to.
+- **Low durability:** routes to the closest repair vendor.
+- **Low ammo (hunters & ranged):** routes to the closest vendor selling arrows or bullets, and can automatically refill your quiver or ammo pouch at any merchant.
+- **Low class reagents:** watches reagents for spells you know, routes to the closest seller, and can optionally top you up at merchants (off by default).
+- **Low food, water, or pet food:** routes to the closest seller. Tracks hunter pet diets in every game language. Mages and warlocks who can conjure food/water or create a Healthstone get a reminder instead of a vendor trip.
+- **Profession skill caps:** routes to the closest trainer you have visited when you are ready for the next tier. With **NorgannonDB** installed, routes only to trainers who teach that tier (Artisan included).
 
-**See it at a glance.** An optional status window shows what is low. Click a row to set a waypoint, or click its arrow to pick another seller. You can make the background see-through, and the window is gentle on OLED screens.
+### Status window, alerts & safe previews
 
-**Get started.** Install it and type `/cvn`. Every threshold is a setting under Options, AddOns, **Closest Vendor**. The full command list is in the README.
+![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/ui-showcase.jpg)
 
-**Good to know**
+- **See what is low at a glance:** an optional, borderless, OLED-friendly status window highlights low items in red with a visible **Low** label. Click any row to set a waypoint immediately, or click its arrow to pick from other nearby sellers (or the closest auction house if enabled).
+- **Clean notifications & sounds:** every route message and class reminder shows as a compact **Toast** (default) or a **Warning**, with your choice of sound — including sounds from any LibSharedMedia pack (DBM, BigWigs, WeakAuras, SharedMedia).
+- **Find supplies before you run out:** type `/cvn find Moonberry Juice` (or use **Find supplies** on Home) to see the closest known sellers of any food, drink, pet food, or class reagent and set a waypoint in one click.
+- **Try it safely in 10 seconds:** type `/cvn demo` for an interactive tour of prompts, toasts, and routes (your previous waypoint is restored when it ends), or `/cvn preview notice/hud/prompt` for a single safe sample.
 
-- It ships with about 900 vendors and learns the ones you open.
-- Food, drink and pet food are found by category, not item by item, so `/cvn find` may list a seller that does not stock the exact item. Class reagents are exact.
-- TomTom and WaypointUI are optional. Classic Era needs TomTom to show an arrow. Choose the waypoint method with `/cvn nav` (for example, the game's own waypoint even when TomTom is installed).
-- Settings are saved per character. The vendors, trainers and auctioneers the addon learns are shared by the whole account.
-- One question at a time, and No means no: it moves on to your next need and does not ask again until things change. It waits while you are dead or in combat, and drops a question when you change zone or enter a dungeon.
-- Vendors, trainers and auction houses that will not deal with you (Unfriendly or Hostile) are skipped once you have seen them.
-- Pet food works for hunters with a pet out, in every game language.
-- Open a vendor or trainer once so the addon learns it. This matters most in WoW Forever's new zones.
-- For testers: it works with the CheckThat test runner, and works the same without it. `/cvn testsettings on` puts your own settings aside and uses the defaults; `/cvn testsettings off` brings them back. With a CheckThat that reports its runs, a test run turns them on when it starts and off when it ends.
-- If the NorgannonDB addon is installed, its vendors in WoW Forever's new zones and its profession trainers (with the tier each teaches) are used too. Nothing is copied from it.
-- Problems? Type `/cvn debug on`, repeat the problem, then type `/cvn log` and post the report.
+### Get started
+
+Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings (also under **Options > AddOns > Closest Vendor**). Every threshold, notification style, and restock rule is customizable per character. The full command list is in the [README](https://github.com/NullStatBonus/wow-closestvendor#commands).
+
+### Good to know
+
+- **Ships with about 900 vendors, smarter as you play:** learns every vendor, trainer, and auctioneer you open across your account — especially helpful in WoW Forever's new zones.
+- **Works with your favorite waypoint addon:** supports **TomTom**, **WaypointUI**, and the built-in map pin (choose your priority with `/cvn nav`). Classic Era requires TomTom to show a directional arrow.
+- **No nagging, combat- & instance-safe:** asks one question at a time, respects "No" until conditions change, waits while you are dead, in combat, or inside dungeons, raids, and battlegrounds, and automatically skips hostile or opposite-faction NPCs once seen.
+- **NorgannonDB integration (optional):** if NorgannonDB is installed, Closest Vendor automatically uses its vendors in WoW Forever's new zones and its tiered profession trainers without copying data.
+- **Item search note:** food, drink, and pet food are matched by vendor category rather than exact stock, so `/cvn find` may list a seller that does not carry a specific item. Class reagents are exact.
+- **Need help?** Type `/cvn debug on`, repeat the issue, then type `/cvn log` and post the report on [GitHub Issues](https://github.com/NullStatBonus/wow-closestvendor/issues).
 
 ---
 
-## Screenshots to capture
+## Gallery images & screenshots
+
+Ready-to-upload promotional assets in `docs/images/`:
+
+1. `docs/images/hero-banner.jpg` — Hero banner / store cover image.
+2. `docs/images/workflow-routing.jpg` — 3-step workflow visual ("Need Detected → Instant Prompt → Closest Route").
+3. `docs/images/ui-showcase.jpg` — Status window, prompt, and toast notification showcase.
+
+In-game screenshots to capture for additional gallery slots (1920×1080 or larger, UI scale unchanged, chat frame clear of private info):
 
 1. The question with a vendor name and zone (`/cvn test sell`).
 2. The repair question (`/cvn test repair`).
@@ -75,14 +87,8 @@ Closest Vendor tells you when it is a good time to repair, restock or make bag s
 7. The status window with a few lines, one of them red.
 8. The Status window settings page.
 
-Use 1920x1080 or larger, UI scale unchanged, with the chat frame showing nothing private.
-
 ## After creating the projects
 
-Both IDs are in both TOC files (`## X-Curse-Project-ID`, `## X-Wago-ID`). With the repository secrets `CF_API_TOKEN` and `WAGO_API_TOKEN` set, every `vX.Y.Z` tag publishes to both sites (see publishing.md). Update the pasted description and summary on each site whenever this file changes; the sites do not read it.
+Both IDs are in both TOC files (`## X-Curse-Project-ID`, `## X-Wago-ID`). With the repository secrets `CF_API_TOKEN` and `WAGO_API_TOKEN` set, every `vX.Y.Z` tag publishes to both sites (see [publishing.md](publishing.md)). Update the pasted description and summary on each site whenever this file changes; the sites do not read it.
 
-### Appearance and safe previews
-
-Every route message and reminder is a notification: a compact Toast (default) or a Warning, with one sound you choose, including sounds from any SharedMedia pack you have. Toasts wrap long routes and offer their own position, scale and dimming. Low status window rows are red with a visible Low label. `/cvn settings` opens the bundled settings tree with Home, feature pages, Appearance, Advanced and About. Settings remain per character.
-
-Use `/cvn demo` for a tour of real routes, questions and notifications that puts your waypoint back at the end, or `/cvn preview notice/hud/prompt` for one safe sample. Samples cannot buy or navigate. Move uses Done to save and Cancel/Escape to restore; lock blocks moving. `/cvn help appearance` lists typed settings commands. Clearing the debug report requires confirmation and keeps learned places and settings.
+For testers: Closest Vendor works with the CheckThat test runner (`/cvn testsettings on` / `off` isolates your settings during a test run) and behaves identically without it.
