@@ -32,11 +32,11 @@ requirements:
     probe: addon-loaded
     name: ClosestVendor
 offline:
-  level: 6
-  toc: wow-closest-vendor/ClosestVendor/ClosestVendor_Vanilla.toc
+  level: 7
+  toc: ClosestVendor/ClosestVendor_Vanilla.toc
   tocs:
-    era: wow-closest-vendor/ClosestVendor/ClosestVendor_Vanilla.toc
-    forever: wow-closest-vendor/ClosestVendor/ClosestVendor_Camelot.toc
+    era: ClosestVendor/ClosestVendor_Vanilla.toc
+    forever: ClosestVendor/ClosestVendor_Camelot.toc
   steps:
   - label: The CheckThat integration is working after a real load
     call:
@@ -174,7 +174,7 @@ sections:
     notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Run picks the chat line, so it wins even with TomTom installed. Check 1.5 puts the bag threshold back."
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
-    setup: "Needs: the sell question from check 1.1 or 1.2, answered Yes."
+    setup: "Needs: the sell question you answered with Yes."
     auto: true
     action:
       kind: manual
@@ -197,7 +197,7 @@ sections:
       label: "The vendor window opened and the vendor was learned (new, updated or unchanged)"
     - kind: log
       source: debug
-      contains: "it was not in the search pool"
+      pattern: "^vendor learned: .+; it was not in the search pool"
       diagnostic: true
       scope: attempt
       label: "The vendor was new to the search (not shipped, not from NorgannonDB, not learned before)"
@@ -364,12 +364,12 @@ sections:
       label: "The game reloaded"
     notes: "Check 6.2 needs a reload between learning the vendor and asking for it."
   - id: cv.s6.2
-    title: "After the reload, open the vendor from check 1.3 again"
-    setup: "Needs: the vendor you opened in check 1.3."
+    title: "After the reload, open the same vendor again"
+    setup: "Needs: the vendor you opened after the sell question."
     auto: true
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Open the window of the vendor you opened in check 1.3 and close it."
+      text: "Nothing appears. CheckThat checks by itself. Open the window of the vendor you opened after the sell question and close it."
     expect: "The step finishes by itself after the vendor window opens."
     verify:
     - assertions
@@ -402,8 +402,8 @@ sections:
       label: Test settings are off and your own settings are back
     - kind: log
       source: errors
-      pattern: "%[ClosestVendor%]"
+      contains: "[ClosestVendor]"
       absent: true
-      scope: session
+      scope: run
       label: ClosestVendor raised no Lua error in this run
-    notes: 'Scope session reads CheckThat''s whole error list. CheckThat keeps an error only while a run is open, across /reload, up to the last 100, so the check covers every step of this run. CheckThat 0.21.0 has no scope for one run, and starting a run keeps the list: a ClosestVendor error from an earlier run (also of another ClosestVendor plan) fails this step too. When it fails, compare the error time with the start of this run. It passes when the list has no ClosestVendor error after Run has finished. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'
+    notes: 'CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'

@@ -1,0 +1,51 @@
+-- The whole addon in TOC order, with the libraries it ships, on each client (make test-ct).
+local ct = ...
+
+-- Every bag has this many free slots. Hand-written: each case needs its own count.
+local function bags(free)
+    return { ["C_Container.GetContainerNumFreeSlots"] = { returns = { free, 0 } } }
+end
+
+ct.test("a fresh account loads with its modules, command and defaults", function(ctx)
+    for _, name in ipairs({ "Adapter", "Controller", "Search", "Nav", "Options", "Tracker", "CheckThat", "ShippedVendors" }) do
+        ctx.ok(ctx.ns[name], "module " .. name)
+    end
+    ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {} }, "account data")
+    ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "bag threshold")
+    ctx.eq(ClosestVendorCharDB.realSettings, nil, "test settings are off")
+    ctx.slash("/cvn get bags.threshold")
+    local said = ctx.said()
+    ctx.ok(said[#said] and said[#said]:find("2", 1, true), "/cvn answers")
+end)
+
+-- covers: Entries at login
+ct.test("login with room in the bags warns about nothing", { mocks = bags(4) }, function(ctx)
+    ctx.advance(6)
+    ctx.eq(ctx.ns.Adapter.freeSlots(), 20, "the bags were read")
+    ctx.eq(ctx.entry("integration"), "working", "the entries answer")
+    ctx.eq(ctx.entry("active"), nil, "no warning request")
+    ctx.eq(ctx.entry("window"), "hidden", "status window")
+end)
+
+-- covers: Bag space trigger
+ct.test("full bags show in the status window after login", { mocks = bags(0) }, function(ctx)
+    ctx.advance(6)
+    ctx.eq(ctx.entry("window"), "shown: bags low", "status window")
+end)
+
+-- covers: Blizzard waypoint fallback
+-- covers: Chat fallback
+ct.test("with no waypoint addon, each client picks its own method", function(ctx)
+    ctx.eq(ctx.entry("nav"), ct.client == "forever" and "native" or "chat", "waypoint method")
+    ctx.eq(ctx.entry("external"), "not found", "NorgannonDB")
+end)
+
+-- covers: Works without CheckThat
+for name, mode in pairs({ missing = "missing", late = "late", older = { api = 2 } }) do
+    ct.test("loads with CheckThat " .. name, { checkThat = mode, mocks = bags(4) }, function(ctx)
+        ctx.advance(6)
+        ctx.eq(ctx.ns.CheckThat.Status(), name == "missing" and "not detected" or "working", "integration")
+        ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "settings loaded")
+        ctx.eq(ClosestVendorCharDB.realSettings, nil, "test settings are off")
+    end)
+end

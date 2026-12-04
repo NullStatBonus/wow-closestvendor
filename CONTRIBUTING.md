@@ -16,7 +16,7 @@ Thank you for your help. Closest Vendor is a Lua addon for WoW Classic Era and W
 
 ## Setup
 
-1. Clone the repository into a folder named `wow-closest-vendor` (the plans' offline checks look for that name).
+1. Clone the repository.
 2. Link or copy `ClosestVendor/` into your AddOns folder (`_classic_era_` or the Forever folder).
 3. Install [LuaJIT](https://luajit.org) and Python 3.
 4. From the repository root, run these commands:
@@ -25,11 +25,14 @@ Thank you for your help. Closest Vendor is a Lua addon for WoW Classic Era and W
    make test                      # everything
    luajit tests/run.lua adapter   # test files whose name contains "adapter"
    make check                     # TOC, version and changelog checks
+   make test-ct                   # the whole addon in a fake client (needs the CheckThat tools)
    ```
+
+   To get the CheckThat tools, clone [CheckThat](https://github.com/NullStatBonus/wow-checkthat) and run `make install-skill BIN_DIR=$HOME/bin` there. Without them, `make test` skips the ct tests. CI always runs them.
 
 5. After a change, type `/reload` in the game.
 6. Type `/console scriptErrors 1` to show errors as popups.
-7. The in-game checks are CheckThat plans: the core plan `plans/closestvendor.yaml` is the release gate, and a feature plan `plans/closestvendor.<feature>.yaml` is added when a feature is built or changed (see AGENTS.md, CheckThat, and `docs/test-plan.md`). Run `make plan` to check each plan. Their offline checks find the addon as `wow-closest-vendor/` beside the other checkouts, so keep that folder name.
+7. The in-game checks are CheckThat plans: the core plan `plans/closestvendor.yaml` is the release gate, and a feature plan `plans/closestvendor.<feature>.yaml` is added when a feature is built or changed (see AGENTS.md, CheckThat, and `docs/test-plan.md`). Run `make plan` to check each plan.
 
 ## How changes are made
 
