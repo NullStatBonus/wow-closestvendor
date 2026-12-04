@@ -4,12 +4,12 @@
 
 When player-visible behavior, a setting, or a command changes, update the supporting docs in the same change.
 
-- Cover affected features, settings, commands, and “Good to know” limits in `README.md`.
+- Cover affected features, settings, commands, and “Good to know” limits in `README.md`, `docs/commands.md`, and `docs/guide.md`.
 - Update the CurseForge/Wago text in `docs/listing.md`. Update its summary when the headline behavior changes.
 - Update the in-game plan that covers the change (`plans/closestvendor*.yaml`, see CheckThat below) with the relevant checks.
-- Document every new setting in the README and include its value in the debug report.
+- Document every new setting in `docs/commands.md` (and `README.md` if headline) and include its value in the debug report.
 - The report header is built by `reportText` in `ClosestVendor/Core.lua`.
-- `tests/test_readme.lua` checks the README command list.
+- `tests/test_readme.lua` checks the command list and limits in `docs/commands.md`.
 
 ## Testing
 
@@ -20,6 +20,8 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.
 - Keep raw saved variables and debug output out of Git. Anonymize any fixture derived from them.
 - Each module has a `tests/test_*.lua` file.
+- Plain Lua logic gets a luajit unit test there. Behavior that needs the whole addon (load order, events, saved variables across a reload, combat, both clients) gets a ct test in `tests/ct/test_<area>.lua`. Run them with `make test-ct`, or one with `ct test ClosestVendor --tests tests/ct --name <text> --client era`.
+- In a ct test, take a mock from a recording (`{ recording = "..." }`, `--recordings`) when one exists, and put a `-- covers: <Requirement name>` comment above each test that proves a requirement.
 - Use only the commands the check needs, usually `/cvn debug on` and `/reload` before the first check and `/reload` at the end. Verify saved data in `ClosestVendorCharDB`. Mark destructive steps optional and identify behavior with no in-game check.
 
 ## CheckThat
@@ -33,8 +35,8 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - **Log lines.** Each behavior a plan checks writes one line at its decision point with the values that prove it. Log refusals and skips too, mark failures `FAILED:`, log toggles in both directions, and keep the wording stable: a reworded line is a plan change. Assert the literal text in the source (`pattern` with `%d`/`%a` for values, or `contains` on the literal part); do not retag lines to please `ct lines`. Never log character names or chat text.
 - **Facts.** Report a value with `ns.CheckThat.Report(key, value)` once, where the code decides it, never in a loop or an update handler. Report numbers as numbers.
 - **Entries.** Expose pure functions a plan should call with `CheckThat.Entry`, registered at `PLAYER_LOGIN` from `start()`, never at file scope. Each is side-effect free and returns scalars of at most 100 characters, never a character name. Cover them in the plan's `offline:` block, with only the cases a unit test cannot prove: real load order, saved variables, timers and the client's surface.
-- **One integration file.** All CheckThat calls sit in `ClosestVendor/CheckThat.lua`, which reads the `CheckThat` global only through `A.checkThat()` and guards each call, so ClosestVendor works when CheckThat is missing or old. Do not add CheckThat to `OptionalDeps`: CheckThat lists ClosestVendor, so ClosestVendor loads first. `make test` and `make check` never need CheckThat.
-- **Before a tester runs a plan:** `make plan` runs `ct validate`, `ct compile` (to `build/<plan name>.ct`), `ct replay-flow`, `ct lines --addon-src ClosestVendor` and `ct offline --client both` (the offline block at `level: 6`, once with each TOC in `tocs`) on each plan, and stops at the first failure. Then review the plans against what the card shows. Fix every finding. Read each run back with `ct collect --plan <plan file> --dest evidence` (kept out of Git) before asking for more in-game steps.
+- **One integration file.** All CheckThat calls sit in `ClosestVendor/CheckThat.lua`, which reads the `CheckThat` global only through `A.checkThat()` and guards each call, so ClosestVendor works when CheckThat is missing or old. It registers at `PLAYER_LOGIN`, which works in any load order, so `OptionalDeps: CheckThat` is not needed. `make test` and `make check` never need CheckThat.
+- **Before a tester runs a plan:** `make plan` runs `ct validate`, `ct compile` (to `build/<plan name>.ct`), `ct replay-flow`, `ct lines --addon-src ClosestVendor --strict` and `ct offline --client both` (the offline block at `level: 7`, once with each TOC in `tocs`) on each plan, and stops at the first failure. Then review the plans against what the card shows. Fix every finding. Read each run back with `ct collect --plan <plan file> --dest evidence` (kept out of Git) before asking for more in-game steps.
 - **Contracts.** A new log format, saved variable, entry or fact key goes in `docs/contracts.md` and in each plan's `logs:` block. Mark a line or entry that no plan step checks "Diagnostic, no plan step".
 - **Stay in this repository.** Run the tools; do not edit, create or leave files in CheckThat's. Write temporary copies only to the session scratchpad and delete them. When CheckThat lacks something, file an issue (`gh issue create -R NullStatBonus/wow-checkthat`) and note it in the change, instead of patching locally.
 

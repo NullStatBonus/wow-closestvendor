@@ -15,8 +15,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install LuaJIT
-        run: sudo apt-get update && sudo apt-get install -y luajit
+        run: sudo apt-get update && sudo apt-get install -y luajit python3-venv
       - name: Tests
         run: make test
+      # Pinned to a commit: ct test can change without a new CheckThat tag. To raise it, see docs/publishing.md.
+      - uses: actions/checkout@v5
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: 65cf4b4dd24e4154988a9edda205d23e19baf2b2 # v1.1.2
+          path: .checkthat
+      - name: Tests in the fake client
+        run: make test-ct CT=.checkthat/tools/ct
+      - name: In-game test plans
+        run: .checkthat/tools/ct setup && make plan CT=.checkthat/tools/ct
       - name: Checks
         run: make check

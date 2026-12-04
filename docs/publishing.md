@@ -18,6 +18,14 @@
 3. Add these repository secrets: `CF_API_TOKEN` and `WAGO_API_TOKEN`. The path is Settings > Secrets and variables > Actions. GitHub provides `GITHUB_TOKEN`.
 4. Select MIT as the license on each site. The package includes `LICENSE` and `THIRD_PARTY.md`. This keeps the pfQuest notice with the vendor data.
 
+## Raising the CheckThat pin
+
+CI and the release workflow run `make test-ct` with a pinned CheckThat commit. Raise the pin when a ct test needs a newer `ct test` or fake client.
+
+1. Clone CheckThat outside this repository and check out the new commit.
+2. Run `make test-ct CT=<clone>/tools/ct` here.
+3. Set `ref:` to that commit in `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
+
 ## Releasing
 
 1. Archive the change.

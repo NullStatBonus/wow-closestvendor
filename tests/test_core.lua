@@ -297,9 +297,7 @@ g.onEvent("MERCHANT_SHOW")
 local rec = g.env.ClosestVendorDB.learned[1]
 eq(rec, nil, "npc id comes from the npcID field, not a neighbouring one")
 rec = g.env.ClosestVendorDB.learned[1234]
-eq(rec[2], "Fresh Vendor", "learned by npc id")
-eq(rec[7], true, "repair capability recorded")
-eq(rec[6], 0, "neutral faction")
+eq(rec[6], 0, "neutral faction") -- the rest of the record: tests/ct/test_merchant.lua
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(lastPrinted(g):find("Fresh Vendor", 1, true) ~= nil, true, "learned vendor now nearest: " .. lastPrinted(g))

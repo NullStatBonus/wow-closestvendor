@@ -1,6 +1,8 @@
 .PHONY: test test-lua test-py
 
+# The ct tests run too when the CheckThat tools are installed; CI always runs them (make test-ct).
 test: test-lua test-py
+	@if command -v "$(CT)" >/dev/null 2>&1; then $(MAKE) --no-print-directory test-ct; else echo "skip  ct tests: $(CT) not found"; fi
 
 # luajit tests/run.lua [pattern] runs a subset, e.g. luajit tests/run.lua nav
 test-lua:
@@ -9,10 +11,17 @@ test-lua:
 test-py:
 	@PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools -p 'test_*.py' -v
 
-.PHONY: plan
-# The in-game test plans, checked with the installed CheckThat tools (AGENTS.md, CheckThat). make test and
-# make check never need them.
+# The installed CheckThat tools (AGENTS.md, CheckThat). make test and make check never need them.
 CT ?= ct
+
+.PHONY: test-ct
+# The whole-addon tests in CheckThat's fake client, on Classic Era and WoW Forever.
+test-ct:
+	@command -v "$(CT)" >/dev/null 2>&1 || { echo "test-ct: no CheckThat tools ($(CT) not found); see CONTRIBUTING.md, or set CT=<path to ct>" >&2; exit 1; }
+	@"$(CT)" test ClosestVendor --tests tests/ct
+
+.PHONY: plan
+# The in-game test plans.
 # The core plan, then any feature plans (AGENTS.md, CheckThat). Each gets its own build/<name>.ct.
 PLANS ?= plans/closestvendor.yaml
 plan:
@@ -24,8 +33,8 @@ plan:
 		"$(CT)" validate "$$plan"; \
 		"$(CT)" compile "$$plan" -o "build/$$name.ct"; \
 		"$(CT)" replay-flow "$$plan"; \
-		"$(CT)" lines "$$plan" --addon-src ClosestVendor; \
-		"$(CT)" offline "$$plan" --client both; \
+		"$(CT)" lines "$$plan" --addon-src ClosestVendor --strict; \
+		"$(CT)" offline "$$plan" --addons . --client both; \
 	done
 
 .PHONY: check

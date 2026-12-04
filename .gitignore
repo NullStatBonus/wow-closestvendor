@@ -12,6 +12,7 @@ tools/.cache/
 # CheckThat: make plan output and collected runs (never committed)
 build/
 evidence/
+.ct.env
 
 # Python
 __pycache__/

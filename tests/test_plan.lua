@@ -1,6 +1,6 @@
 -- The in-game test plans (plans/closestvendor*.yaml: the core plan, plus any feature plan) keep their numbers in order, and
 -- every reference to a check in the code, tests and docs names a step or section one of the plans has
--- (AGENTS.md, CheckThat). The plans are read with patterns: CI has no YAML library and no CheckThat. Each
+-- (AGENTS.md, CheckThat). The plans are read with patterns: make test needs no YAML library and no CheckThat. Each
 -- plan owns a range of section numbers, so "test plan check N.M" names one step across the set. Ids may
 -- have gaps (a removed step keeps its number unused, so no step is renumbered), and no doc points at a
 -- CheckThat checkout or a replay hooks file.
@@ -102,7 +102,7 @@ for _, plan in ipairs(PLANS) do
     eq(tail:find("contains: 'test settings: off (own settings restored)'\n      scope: attempt\n", 1, true) ~= nil, true, plan.path .. ": the last step asserts the off line, scoped to the attempt")
     eq(tail:find("timeout: 120", 1, true) ~= nil, true, plan.path .. ": the last step waits for the player to press Run (timeout 120)")
     eq(setup:find("title: Turn on Lua errors, debug logging and test settings, then reload", 1, true) ~= nil, true, setupId .. " is titled for test settings too")
-    eq(tail:find("scope: session", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
+    eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
     -- Assertion-first rules. Every step opens its action with one fixed sentence, and a timeout belongs only to
     -- a step with a required absence (the setup, version and last steps keep theirs).
