@@ -21,7 +21,7 @@ It asks first, asks once ("No means no"), stays quiet in combat and dungeons, an
 
 1. Copy the `ClosestVendor` folder into your AddOns directory:
    - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/` (`ClosestVendor_Vanilla.toc`)
-   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/` (`ClosestVendor_Camelot.toc`)
+   - **WoW Forever:** `World of Warcraft/_forever_/Interface/AddOns/` (`ClosestVendor_Camelot.toc`)
 2. Restart WoW or type `/reload`.
 
 </details>
