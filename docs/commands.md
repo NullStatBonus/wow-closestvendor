@@ -1,10 +1,14 @@
-# Commands & Settings Reference
+# Closest Vendor — Commands & Settings
 
-[← Back to README](../README.md) · [Player Guide & Limitations →](guide.md)
+![Closest Vendor — Always routed to the nearest vendor for your immediate need](images/hero-banner.jpg)
+
+**[Overview](../README.md)** · **[Player Guide](guide.md)** · **Commands & Settings** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
 
 Every Closest Vendor setting can be changed from the in-game settings window (`/cvn`) or with slash commands (`/cvn` or `/closestvendor`). Both edit the same per-character saved settings immediately.
 
-## Most-used commands
+## Everyday commands
 
 | Command | What it does |
 |---|---|
@@ -158,29 +162,35 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 - `/cvn hud color` opens the game color picker. `/cvn hud color <#rrggbb>` sets an exact hex color; `/cvn hud color black` or `reset` restores pure black.
 - `/cvn hud row <group> low|always|never` controls when a group of rows appears (`ammo`, `reagents`, `supplies`, `bags`, `durability`, or `professions`). Example: `/cvn hud row professions always`.
 
-### Presentation & typed settings
+### Settings keys (`/cvn get` & `/cvn set`)
 
 `/cvn get <key>` reads a setting without changing anything; `/cvn set <key> <value>` validates the value and updates it immediately.
 
-| Public key | Values | Default |
+| Key | Valid values | Default |
 |---|---|---|
-| `bags.threshold` | whole number 0–200 | `2` |
-| `appearance.notification-style` | `toast` / `warning` | `toast` |
-| `appearance.hud.background-opacity` | whole percent 0–100 | `80` |
-| `appearance.hud.text-opacity` | whole percent 20–100 | `100` |
-| `appearance.hud.scale` | whole percent 50–200 | `100` |
-| `appearance.hud.locked` | `on` / `off` | `off` |
-| `appearance.toast.background-opacity` | whole percent 0–100 | `100` |
-| `appearance.toast.text-opacity` | whole percent 20–100 | `100` |
-| `appearance.toast.scale` | whole percent 50–200 | `100` |
+| `bags.threshold` | Whole numbers `0`–`200` | `2` |
+| `appearance.notification-style` | `toast`, `warning` | `toast` |
+| `appearance.hud.background-opacity` | Whole numbers `0`–`100` | `80` |
+| `appearance.hud.text-opacity` | Whole numbers `20`–`100` | `100` |
+| `appearance.hud.scale` | Whole numbers `50`–`200` | `100` |
+| `appearance.hud.locked` | `on` or `off` | `off` |
+| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.text-opacity` | Whole numbers `20`–`100` | `100` |
+| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 
-### Previews, testing & debug
+Example:
 
+```text
+/cvn set appearance.hud.background-opacity 60
+```
+
+### Debug, previews & tester commands
+
+- `/cvn debug on` / `off` toggles diagnostic recording.
+- `/cvn log` opens a copyable diagnostic report window (contains no character name). `/cvn log clear` clears recorded diagnostic entries after confirmation while keeping your settings and learned places. See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step instructions.
 - `/cvn demo` runs a live 5-second-per-step tour using your real vendor data, waypoint method, and notification style (with sample rows in the status window). When it finishes, your previous waypoint is restored and none of your settings change.
 - `/cvn preview notice|hud|prompt` displays a single safe sample for 10 seconds without buying anything or changing waypoints.
 - `/cvn test sell|repair|arrows|bullets|reagent|food|water|petfood|trainer|remind` triggers a live prompt or reminder immediately (accepting a prompt sets a real waypoint; opening any vendor clears it).
-- `/cvn debug on|off` toggles diagnostic recording.
-- `/cvn log` opens a copyable diagnostic report window (contains no character name). `/cvn log clear` clears recorded diagnostic entries after confirmation while keeping your settings and learned places.
 - `/cvn testsettings on|off` *(for testers)* temporarily sets your own settings and window positions aside to test with clean defaults, then restores them exactly on `off`. (With CheckThat installed, test runs manage this automatically.)
 
 ---

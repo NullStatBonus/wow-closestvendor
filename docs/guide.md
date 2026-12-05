@@ -1,6 +1,10 @@
-# Player Guide & Limitations
+# Closest Vendor — Player Guide
 
-[← Back to README](../README.md) · [Commands & Settings →](commands.md)
+![Closest Vendor — Always routed to the nearest vendor for your immediate need](images/hero-banner.jpg)
+
+**[Overview](../README.md)** · **Player Guide** · **[Commands & Settings](commands.md)** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
 
 Everything you need to get the most out of Closest Vendor — how it chooses vendors, how the status window and auto-restock behave, and why certain edge cases work the way they do.
 
@@ -14,7 +18,7 @@ Everything you need to get the most out of Closest Vendor — how it chooses ven
 - [Dungeons, raids & battlegrounds](#dungeons-raids--battlegrounds)
 - [Auction house routing](#auction-house-routing)
 - [How it finds vendors & trainers](#how-it-finds-vendors--trainers)
-- [Limitations & good to know](#limitations--good-to-know)
+- [Limitations & good to know](faq.md)
 
 ---
 
@@ -135,26 +139,4 @@ Priority order for the same NPC: **your own visit > NorgannonDB > shipped list**
 
 ## Limitations & good to know
 
-### Vendors, trainers & reputation
-- **Reputation & faction:** Opposite-faction vendors are always skipped. Each character remembers vendors, trainers, and auctioneers seen as **Unfriendly or Hostile** (target, mouseover, or nameplate) — including goblin auction houses — and skips them. Neutral vendors taught by another character (such as faction/clan quartermasters) are used only after the current character has seen them at Neutral or better or opened them.
-- **Unvisited trainers:** Without NorgannonDB, you must open a profession trainer once before Closest Vendor can route to one. It watches only professions it has seen at a trainer or in your crafting window, and re-learns trainer names if you change client language.
-- **WoW Forever custom/reshaped zones:** Vendors unique to WoW Forever are unknown until visited (unless NorgannonDB is installed; Darkspear Islands has no shipped/NorgannonDB vendors). Coordinates in reshaped Vanilla zones may be slightly off until you visit the NPC.
-
-### Profession skill tiers
-- Caps at **300** (never prompts once your limit is 300) and waits until your character meets the level requirement for the next tier (level 10 for Journeyman, 20 for Expert).
-- Without NorgannonDB, **Artisan** (after 225) is not routed because only a few specific trainers teach it; with NorgannonDB installed, Artisan trainers are routed by tier title.
-
-### Ammo, reagents & supplies
-- **Ammo:** Counts equipped ammo (including bags). Does not watch thrown weapons or wands. Auto-buying fills only matching quivers/ammo pouches (never ordinary bags), ignores the ammo slot stack, and ranks `best` by required item level (the game does not expose ammo DPS).
-- **Reagents:** Counts bags only (not bank), tracks only your highest known rank of each spell, and does not cover rogue poisons. Reagent auto-buying places items in ordinary bags only and buys whole vendor stacks/batches without exceeding your target count, taking any ammo purchase at the same merchant into account.
-- **Food, water & pet food:** Counts bags only (not bank) and never auto-buys. Some pets eat only meat or fish, which few vendors sell.
-
-### Distance, maps & instances
-- Distances are **straight-line** on your current continent, not walking paths. Cities count as their own map separate from the surrounding zone.
-- Auction house routing uses straight-line distance and does not check item prices or whether an item is listed.
-- TomTom may refuse waypoints set while you are still inside an instance (chat tells you if it does).
-
-### Other
-- The status window may lag a fraction of a second behind rapid bag/ammo/skill changes. If a UI scale change pushes it off-screen, run `/cvn hud reset`.
-- SharedMedia sounds require the addon providing them to stay enabled; if disabled, Closest Vendor falls back to Whisper ping while preserving your saved choice.
-- Addon text is currently English only — see [localization.md](localization.md) to contribute translations.
+For edge cases, reputation and tier rules, ammo/reagent details, and bug-reporting instructions, see [FAQ & Troubleshooting](faq.md).
