@@ -39,6 +39,10 @@ offline:
   tocs:
     era: ClosestVendor/ClosestVendor_Vanilla.toc
     forever: ClosestVendor/ClosestVendor_Camelot.toc
+  predicts:
+    cv.s0.1: [offline.1]
+    cv.s1.1: [offline.2, offline.4]
+    cv.s1.2: [offline.2, offline.4]
   steps:
   - label: The CheckThat integration is working after a real load
     call:
