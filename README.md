@@ -2,17 +2,29 @@
 
 ![Closest Vendor — Always routed to the nearest vendor for your immediate need](docs/images/hero-banner.jpg)
 
+**[Player Guide](docs/guide.md)** · **[Commands & Settings](docs/commands.md)** · **[FAQ & Troubleshooting](docs/faq.md)** · **[Changelog](CHANGELOG.md)**
+
+---
+
 **Never waste a trip or tab out looking for a vendor again.** Closest Vendor is a World of Warcraft addon for **Classic Era** and **WoW Forever** that always routes you to the closest vendor, trainer, or auctioneer that fulfills your immediate need — right when your gear wears down, your bags fill up, or your ammo, reagents, food, water, or profession skill runs low.
 
 It asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
 
-[Quick start](#quick-start) · [What it watches](#what-it-watches) · [Status window](#status-window--notifications) · [Install](#install) · [Commands & Settings](docs/commands.md) · [Player Guide](docs/guide.md)
+## Install & quick start
 
-## Quick start
-
-1. Install **Closest Vendor** from CurseForge or Wago, or copy the `ClosestVendor` folder into your AddOns folder (see [Install](#install)).
+1. Install **Closest Vendor** from CurseForge or Wago with your addon manager.
 2. Type `/cvn demo` in chat for a safe, interactive tour of prompts, notifications, and routes (your previous waypoint is restored when it finishes).
 3. Type `/cvn` to open settings, or `/cvn find Moonberry Juice` to locate a supply before you run low.
+
+<details>
+<summary>Manual installation</summary>
+
+1. Copy the `ClosestVendor` folder into your AddOns directory:
+   - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/` (`ClosestVendor_Vanilla.toc`)
+   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/` (`ClosestVendor_Camelot.toc`)
+2. Restart WoW or type `/reload`.
+
+</details>
 
 ![How Closest Vendor works: Need Detected, Instant Prompt, Closest Route](docs/images/workflow-routing.jpg)
 
@@ -55,29 +67,29 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 - **Vendor database:** Ships with **about 900** vendors and learns every vendor, trainer, and auctioneer you visit across your account. If **NorgannonDB** is installed, Closest Vendor also uses its WoW Forever new-zone vendors and tiered profession trainers automatically.
 - **Respects your gameplay:** Prompts wait during combat, death, dungeons, raids, and battlegrounds; hostile and opposite-faction NPCs are skipped automatically.
 
-## Install
+## Essential commands
 
-Install via CurseForge or Wago, or copy the `ClosestVendor` folder into your AddOns directory:
+`/closestvendor` works the same as `/cvn`.
 
-- **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/` (`ClosestVendor_Vanilla.toc`)
-- **WoW Forever:** `World of Warcraft/<forever folder>/Interface/AddOns/` (`ClosestVendor_Camelot.toc`)
-
-## Documentation
-
-| Guide | What you'll find |
+| Command | What it does |
 |---|---|
-| [Commands & Settings Reference](docs/commands.md) | Most-used commands cheat sheet, every `/cvn` command and limit, and the settings window walkthrough. |
-| [Player Guide & Limitations](docs/guide.md) | Priority rules, cross-map prompts, auto-buying, Status window, instances, Auction house, NorgannonDB, and edge cases. |
+| `/cvn` | Opens the settings window (**Home**). |
+| `/cvn demo` | Runs a safe interactive tour (restores your waypoint afterward). |
+| `/cvn find <item>` | Lists the closest known sellers of a food, drink, pet food, or reagent. |
+| `/cvn nav <method>` | Picks your preferred waypoint method (`auto`, `tomtom`, `waypointui`, `native`). |
+| `/cvn hud lock` / `unlock` | Locks or unlocks dragging the status window (`/cvn hud reset` resets position). |
+| `/cvn debug on` / `/cvn log` | Records diagnostics and opens a copyable bug report. |
 
-## Problems?
+See [Commands & Settings](docs/commands.md) for every `/cvn` command, threshold limit, and `/cvn get`/`set` key.
 
-1. Type `/cvn debug on`.
-2. Repeat what went wrong.
-3. Type `/cvn log` to open the report window (no character name is included).
-4. Copy the report (`Ctrl+A`, `Ctrl+C`) and open an [issue](https://github.com/NullStatBonus/wow-closestvendor/issues) with a short description and your client (Classic Era or WoW Forever).
-5. Type `/cvn debug off` to stop recording.
+## Guides & help
 
-## For developers & license
+- **[Player Guide](docs/guide.md)** — Priority rules, cross-map prompts, auto-buying, Status window, instances, Auction house routing, and NorgannonDB.
+- **[Commands & Settings](docs/commands.md)** — Complete `/cvn` command reference, `/cvn get`/`set` keys, and the settings window walkthrough.
+- **[FAQ & Troubleshooting](docs/faq.md)** — Limitations, good-to-know edge cases, and step-by-step bug reporting.
+- **[Changelog](CHANGELOG.md)** — Release history.
+
+## Contributing & license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/publishing.md](docs/publishing.md), and [docs/localization.md](docs/localization.md). Run `make test` for Lua and Python tests and `make check` for TOC/version checks.
 

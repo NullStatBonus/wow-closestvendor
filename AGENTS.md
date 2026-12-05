@@ -4,7 +4,8 @@
 
 When player-visible behavior, a setting, or a command changes, update the supporting docs in the same change.
 
-- Cover affected features, settings, commands, and “Good to know” limits in `README.md`, `docs/commands.md`, and `docs/guide.md`.
+- Cover affected features, settings, commands, and “Good to know” limits in `README.md`, `docs/guide.md`, `docs/commands.md`, and `docs/faq.md`.
+- Keep the shared documentation style across the addon suite: `# <Addon> — <Page>` H1, banner image, bold `·`-separated nav bar (`Overview`, `Player Guide`, `Commands & Settings`, `FAQ & Troubleshooting`, `Changelog`, with the current page bold and unlinked), `---` divider, and sentence-case H2/H3 headings. Keep `docs/listing.md` in the `# Store listing` (`## Fields` table + `## Description`) format.
 - Update the CurseForge/Wago text in `docs/listing.md`. Update its summary when the headline behavior changes.
 - Update the in-game plan that covers the change (`plans/closestvendor*.yaml`, see CheckThat below) with the relevant checks.
 - Document every new setting in `docs/commands.md` (and `README.md` if headline) and include its value in the debug report.
