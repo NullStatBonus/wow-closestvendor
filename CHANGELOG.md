@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.2
+
+- **Fixed: Your own settings come back after a test run with an old CheckThat.** Before, the test settings stayed on when CheckThat had no run end.
+
 ## 1.14.1
 
 - **Fixed: Your own settings come back when you remove CheckThat during a test run.** Before, the test settings stayed on.
