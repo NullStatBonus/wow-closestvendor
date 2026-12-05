@@ -18,7 +18,7 @@
 --     "error: <message>" and leaves the integration on.
 local _, ns = ...
 
-local CT = { ADDON = "ClosestVendor", ORDER = {}, entries = {}, TEXT = 100 }
+local CT = { ADDON = "ClosestVendor", ORDER = {}, entries = {}, TEXT = 100, COMMANDS = { "/cvn", "/closestvendor" } }
 ns.CheckThat = CT
 
 local ctx = {}
@@ -271,6 +271,19 @@ function CT.RegisterRunHook()
     return CT.runHook
 end
 
+-- Declares the slash prefixes (Core's SLASH_CLOSESTVENDOR1 and 2) that a plan's Run buttons may send, once.
+-- CheckThat.Commands is not ns.Commands (the addon's own /cvn parser). A CheckThat without it changes nothing.
+function CT.RegisterCommands()
+    if CT.commands ~= nil or failed then return CT.commands end
+    local t = api()
+    if not t or type(t.Commands) ~= "function" then return nil end
+    local ok, stored = pcall(t.Commands, CT.ADDON, CT.COMMANDS)
+    if not ok then CT.Fail("Commands: " .. tostring(stored)) return false end
+    CT.commands = stored == true
+    if not CT.commands then log("checkthat: commands refused") end
+    return CT.commands
+end
+
 function CT.Start(c)
     ctx = type(c) == "table" and c or {}
     if type(ctx.version) == "function" then
@@ -278,5 +291,6 @@ function CT.Start(c)
         version = ok and v or nil
     end
     CT.RegisterRunHook()
+    CT.RegisterCommands()
     return CT.RegisterEntries()
 end
