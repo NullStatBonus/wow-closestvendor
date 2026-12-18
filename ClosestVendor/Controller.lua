@@ -1213,7 +1213,7 @@ function C.New(env)
         if before and before.v and not handle then
             if before.native and unreadable then
                 log("demo: previous waypoint not set again: the game would not tell what is there now")
-            elseif before.native and theirs then
+            elseif before.native and (theirs or before.game) then
                 log("demo: previous waypoint not set again: the game waypoint is yours now")
             else
                 pin(before.v, before.trade, before.kind, before.id)

@@ -192,23 +192,23 @@ local function run(cfg, over)
 end
 local b, s, _, bl, n = run()
 eq(table.concat(b, ","), "3:5,4:10", "buys each up to the target, single items in one call each")
-eq(bl[#bl], "reagent buy: bought 17020x5 17031x10", "the purchase is logged: item ids and counts")
+eq(bl[#bl], "reagent buy: requested 17020x5 17031x10", "the purchase is logged: item ids and counts")
 eq(n, 15, "returns the purchases")
 -- A purchase call the game did not take is not counted: only the calls that went through.
 local function boughtIn(ls)
-    for _, t in ipairs(ls) do if t:find("bought", 1, true) then return t end end
+    for _, t in ipairs(ls) do if t:find("requested", 1, true) then return t end end
 end
 local fb, fs, _, fl, fn = run(nil, { buy = function(i, q) if i == 3 then return true end end })
-eq(boughtIn(fl), "reagent buy: bought 17020x5", "a failed call: only what went through is logged")
+eq(boughtIn(fl), "reagent buy: requested 17020x5", "a failed call: only what went through is logged")
 eq(fl[#fl - 1], "reagent buy: FAILED: did not go through: 17031x10", "the failed call is logged")
-eq(fn .. "/" .. fs[1], "5/Bought 5 Arcane Powder for 5s 0c.", "chat and the count name only what went through")
+eq(fn .. "/" .. fs[1], "5/Requested 5 Arcane Powder for 5s 0c.", "chat and the count name only what went through")
 local single = function() return { offer(17020, "Arcane Powder", 3, 100, { maxBuy = false }) } end
 local tries = 0
 fb, fs, _, fl = run(nil, { offers = single, buy = function() tries = tries + 1; return tries > 2 or nil end })
-eq(boughtIn(fl), "reagent buy: bought 17020x3", "one purchase per call: the two that failed are not counted")
+eq(boughtIn(fl), "reagent buy: requested 17020x3", "one purchase per call: the two that failed are not counted")
 fb, fs, _, fl = run(nil, { buy = function() end })
-eq(tostring((boughtIn(fl))) .. "/" .. #fs, "nil/0", "every call failed: no bought line and no Bought chat line")
-eq(s[1], "Bought 5 Arcane Powder, 10 Rune of Teleportation for 1g 5s 0c.", "one chat line: what and the cost")
+eq(tostring((boughtIn(fl))) .. "/" .. #fs, "nil/0", "every call failed: no bought line and no Requested chat line")
+eq(s[1], "Requested 5 Arcane Powder, 10 Rune of Teleportation for 1g 5s 0c.", "one chat line: what and the cost")
 b = run({ reagentBuyTarget = 45 })
 eq(table.concat(b, ","), "3:20,3:20,4:20,4:20", "more than one stack: calls of at most maxBuy (and four slots hold 80)")
 b = run(nil, { offers = function() return { offer(17020, "Arcane Powder", 3, 100, { maxBuy = false }) } end })
@@ -235,11 +235,11 @@ eq(#b .. l[#l], "0reagent buy: bags or money unknown", "unknown bags buy nothing
 b, s = run(nil, { money = function() return 50 end })
 eq(#b .. "/" .. s[1], "0/You cannot afford any reagents here.", "no gold: says so")
 b, s = run(nil, { money = function() return 1000 end })
-eq(table.concat(b, ",") .. "/" .. s[1], "3:5/Bought 5 Arcane Powder for 5s 0c (all you could afford).", "partial: says so")
+eq(table.concat(b, ",") .. "/" .. s[1], "3:5/Requested 5 Arcane Powder for 5s 0c (all you could afford).", "partial: says so")
 b, s = run(nil, { slots = function() return { { 999, 1 } } end })
 eq(#b .. "/" .. s[1], "0/Your bags have no room for reagents.", "full bags: says so")
 b, s = run(nil, { slots = function() return { false } end })
-eq(table.concat(b, ",") .. "/" .. s[1], "3:5/Bought 5 Arcane Powder for 5s 0c (all that fits in your bags).", "the one free slot holds the powder, none left for runes: says so")
+eq(table.concat(b, ",") .. "/" .. s[1], "3:5/Requested 5 Arcane Powder for 5s 0c (all that fits in your bags).", "the one free slot holds the powder, none left for runes: says so")
 b, s = run(nil, { watched = function() return { { item = AP, count = 10 } } end })
 eq(#b + #s, 0, "already stocked: silent")
 local asked
@@ -247,13 +247,13 @@ b, s, asked = run({ reagentBuyPrompt = true })
 eq(#b .. #s, "00", "ask first: nothing bought yet")
 eq(asked[1][1], "Buy 5 Arcane Powder, 10 Rune of Teleportation for 1g 5s 0c?", "the question names reagents, counts and price")
 asked[1][2]()
-eq(table.concat(b, ",") .. "/" .. s[1], "3:5,4:10/Bought 5 Arcane Powder, 10 Rune of Teleportation for 1g 5s 0c.", "bought after Yes")
+eq(table.concat(b, ",") .. "/" .. s[1], "3:5,4:10/Requested 5 Arcane Powder, 10 Rune of Teleportation for 1g 5s 0c.", "bought after Yes")
 -- Yes answered after the merchant window changed: nothing is bought if any slot changed.
 local slot = { [3] = 17020, [4] = 17031 }
 b, s, asked = run({ reagentBuyPrompt = true }, { sells = function(i) return slot[i] end })
 slot[4] = 99
 asked[1][2]()
-eq(#b .. "/" .. #s, "0/0", "one slot changed: nothing bought and no Bought line")
+eq(#b .. "/" .. #s, "0/0", "one slot changed: nothing bought and no Requested line")
 slot = { [3] = 17020, [4] = 17031 }
 b, s, asked = run({ reagentBuyPrompt = true }, { sells = function(i) return slot[i] end })
 asked[1][2]()
@@ -268,16 +268,16 @@ local yl
 b, s, asked, yl = run({ reagentBuyPrompt = true }, { watched = watchedNow })
 carried[2] = 8 -- bought 8 runes by hand
 asked[1][2]()
-eq(table.concat(b, ",") .. "/" .. s[1], "3:5,4:2/Bought 5 Arcane Powder, 2 Rune of Teleportation for 25s 0c.", "Yes after buying by hand: only what is still needed")
-eq(yl[#yl], "reagent buy: bought 17020x5 17031x2", "Yes after buying by hand: the log names the smaller amount")
+eq(table.concat(b, ",") .. "/" .. s[1], "3:5,4:2/Requested 5 Arcane Powder, 2 Rune of Teleportation for 25s 0c.", "Yes after buying by hand: only what is still needed")
+eq(yl[#yl], "reagent buy: requested 17020x5 17031x2", "Yes after buying by hand: the log names the smaller amount")
 eq(yl[#yl - 1], "reagent buy: at Yes: fewer than asked: 17020x5 17031x2 (asked 17020x5 17031x10)", "Yes after buying by hand: the smaller plan is logged")
-eq(yl[#yl - 1]:match("fewer than asked: (.-) %(asked"), yl[#yl]:match("bought (.+)$"), "the fewer line names what went through")
+eq(yl[#yl - 1]:match("fewer than asked: (.-) %(asked"), yl[#yl]:match("requested (.+)$"), "the fewer line names what went through")
 -- A call that failed at Yes writes no fewer line: the FAILED line says what happened.
 carried = { 5, 0 }
 b, s, asked, yl = run({ reagentBuyPrompt = true }, { watched = watchedNow, buy = function(i) return i == 3 end })
 carried[2] = 8
 asked[1][2]()
-eq(yl[#yl], "reagent buy: bought 17020x5", "a failed call at Yes: only what went through is bought")
+eq(yl[#yl], "reagent buy: requested 17020x5", "a failed call at Yes: only what went through is bought")
 for _, t in ipairs(yl) do eq(t:find("fewer than asked", 1, true), nil, "a failed call at Yes writes no fewer line: " .. t) end
 carried = { 5, 0 }
 b, s, asked, yl = run({ reagentBuyPrompt = true }, { watched = watchedNow })
@@ -288,7 +288,7 @@ local m = 1e6
 b, s, asked = run({ reagentBuyPrompt = true }, { watched = watchedNow, money = function() return m end })
 carried = { 10, 10 }
 asked[1][2]()
-eq(#b .. "/" .. #s, "0/0", "already stocked at Yes: nothing bought and no Bought line")
+eq(#b .. "/" .. #s, "0/0", "already stocked at Yes: nothing bought and no Requested line")
 carried = { 5, 0 }
 b, s, asked = run({ reagentBuyPrompt = true, reagentBuyTarget = 10 }, { watched = watchedNow, money = function() return m end })
 carried = { 0, 0 } -- more needed now than asked

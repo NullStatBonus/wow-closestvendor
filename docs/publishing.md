@@ -20,10 +20,10 @@
 
 ## Raising the CheckThat pin
 
-CI and the release workflow run `make test-ct` with a pinned CheckThat commit. Raise the pin when a ct test needs a newer `ct test` or fake client.
+CI and the release workflow run `make test-ct` and `make plan` with a pinned CheckThat commit. Each plan runs offline on Era and Forever. Raise the pin when a ct test needs a newer `ct test` or fake client.
 
 1. Clone CheckThat outside this repository and check out the new commit.
-2. Run `make test-ct CT=<clone>/tools/ct` here.
+2. Run `make test-ct plan CT=<clone>/tools/ct` here.
 3. Set `ref:` to that commit in `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
 
 ## Releasing

@@ -21,7 +21,8 @@ end
 -- built or changed, joins this list with its own section range from s30 on: s10 to s29 belonged to the removed
 -- ui and addons plans, and their ids stay retired.
 local PLANS = {
-    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11401 },
+    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11403 },
+    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11403 },
 }
 local MAX_STEPS = 24
 
@@ -110,14 +111,10 @@ for _, plan in ipairs(PLANS) do
     eq(setup:find("title: Turn on Lua errors and debug logging, then reload", 1, true) ~= nil, true, setupId .. " has its title")
     eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
-    -- Assertion-first rules. Every step opens its action with one fixed sentence, and a timeout belongs only to
-    -- a step with a required absence (the setup, version and last steps keep theirs).
-    local OPENERS = {
-        "A question appears. Click Yes.",
-        "A question appears. Click No.",
-        "Nothing appears. CheckThat checks by itself.",
-        "Look, then press Pass or Fail.",
-    }
+    if plan.core then
+        local off = setup:find('"/cvn buy off"', 1, true)
+        eq(off ~= nil and off < cReload, true, "no automatic ammo orders during core checks")
+    end
     local all, cur = {}, nil
     for line in (text .. "\n- id: end\n"):gmatch("([^\n]*)\n") do
         local id = line:match("^  %- id: (cv%.s%d+%.%d+)$")
@@ -133,9 +130,7 @@ for _, plan in ipairs(PLANS) do
     for _, st in ipairs(all) do
         local actionText = st.body:match("\n    action:\n      kind: manual\n      text: ([^\n]*)") or ""
         actionText = actionText:gsub('^"', ""):gsub("^'", "")
-        local ok = false
-        for _, o in ipairs(OPENERS) do if actionText:sub(1, #o) == o then ok = true end end
-        eq(ok, true, st.id .. ": the action text opens with one of the four fixed sentences: " .. actionText:sub(1, 60))
+        eq(actionText ~= "" and not actionText:find("[.!?] "), true, st.id .. ": one action sentence")
         if plan.core then
             -- The core plan reads like player steps: the commands sit behind Run, never in the sentence.
             eq(actionText:find("/cvn", 1, true) == nil and actionText:find("|cff", 1, true) == nil, true, st.id .. ": the action text has no slash command or color code: " .. actionText:sub(1, 80))

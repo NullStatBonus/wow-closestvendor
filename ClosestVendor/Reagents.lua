@@ -219,7 +219,7 @@ function R.OnMerchant(cfg, env)
         -- A question answered later: buy only if this merchant still offers every item at its slot.
         if env.sells then
             for _, l in ipairs(lines) do
-                if env.sells(l.offer.index) ~= l.offer.id then log("purchase dropped: the merchant window changed") return end
+                if env.sells(l.offer.index, later and l.offer) ~= l.offer.id then log("purchase dropped: the merchant window changed") return end
             end
         end
         local asked, fewer = {}, false -- what the question named, and whether Yes plans less
@@ -247,7 +247,7 @@ function R.OnMerchant(cfg, env)
             if #kept == 0 then log("nothing left to buy") return end
             lines, list, coins, short = kept, table.concat(keptParts, ", "), ns.Ammo.Coins(keptCost), short2
         end
-        -- Only the calls the game took count: a call that raised bought nothing.
+        -- Count submitted requests only. The server can still refuse them.
         local bought, missed, doneParts, doneCost = {}, {}, {}, 0
         for _, l in ipairs(lines) do
             local o = l.offer
@@ -277,15 +277,15 @@ function R.OnMerchant(cfg, env)
             list, coins, short = table.concat(doneParts, ", "), ns.Ammo.Coins(doneCost), nil
         end
         if #bought == 0 then return end
-        -- Written from the purchases that went through, after them: buying the asked amount writes
+        -- Written after submission: buying the asked amount writes
         -- no such line, so an in-game check can tell an overbuy from the smaller amount.
         if fewer and #missed == 0 then
             log(("at Yes: fewer than asked: %s (asked %s)"):format(table.concat(bought, " "), table.concat(asked, " ")))
         end
-        log("bought " .. table.concat(bought, " "))
-        local text = L["Bought %s for %s."]
-        if short == "money" then text = L["Bought %s for %s (all you could afford)."]
-        elseif short == "bags" then text = L["Bought %s for %s (all that fits in your bags)."] end
+        log("requested " .. table.concat(bought, " "))
+        local text = L["Requested %s for %s."]
+        if short == "money" then text = L["Requested %s for %s (all you could afford)."]
+        elseif short == "bags" then text = L["Requested %s for %s (all that fits in your bags)."] end
         env.say(text:format(list, coins))
     end
     if cfg.reagentBuyPrompt then

@@ -1,9 +1,10 @@
 -- The whole addon in TOC order, with the libraries it ships, on each client (make test-ct).
 local ct = ...
 
--- Every bag has this many free slots. Hand-written: each case needs its own count.
-local function bags(free)
-    return { ["C_Container.GetContainerNumFreeSlots"] = { returns = { free, 0 } } }
+-- Give each scenario its own backpack. A missing bag size used to suppress food checks.
+local function bags(free, food)
+    local slots = { { id = 117, count = food or 20 } }
+    return { state = { bags = { [0] = { size = 1 + free, slots = slots } } } }
 end
 
 ct.test("a fresh account loads with its modules, command and defaults", function(ctx)
@@ -19,7 +20,7 @@ ct.test("a fresh account loads with its modules, command and defaults", function
 end)
 
 -- covers: Entries at login
-ct.test("login with room in the bags warns about nothing", { mocks = bags(4) }, function(ctx)
+ct.test("login with room in the bags warns about nothing", bags(20), function(ctx)
     ctx.advance(6)
     ctx.eq(ctx.ns.Adapter.freeSlots(), 20, "the bags were read")
     ctx.eq(ctx.entry("integration"), "working", "the entries answer")
@@ -29,9 +30,16 @@ ct.test("login with room in the bags warns about nothing", { mocks = bags(4) }, 
 end)
 
 -- covers: Bag space trigger
-ct.test("full bags show in the status window after login", { mocks = bags(0) }, function(ctx)
+ct.test("full bags show in the status window after login", bags(0), function(ctx)
     ctx.advance(6)
     ctx.eq(ctx.entry("window"), "shown: bags low", "status window")
+end)
+
+-- covers: Food and water trigger
+ct.test("login with low food and room in the bags", bags(20, 1), function(ctx)
+    ctx.advance(6)
+    ctx.eq(ctx.entry("active"), "food", "food warning")
+    ctx.eq(ctx.entry("window"), "shown: supply:food low", "food row only")
 end)
 
 -- covers: Blizzard waypoint fallback
@@ -43,7 +51,9 @@ end)
 
 -- covers: Works without CheckThat
 for name, mode in pairs({ missing = "missing", late = "late", older = { api = 2 } }) do
-    ct.test("loads with CheckThat " .. name, { checkThat = mode, mocks = bags(4) }, function(ctx)
+    local options = bags(20)
+    options.checkThat = mode
+    ct.test("loads with CheckThat " .. name, options, function(ctx)
         ctx.advance(6)
         ctx.eq(ctx.ns.CheckThat.Status(), name == "missing" and "not detected" or "working", "integration")
         ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "settings loaded")

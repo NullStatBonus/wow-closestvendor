@@ -66,12 +66,25 @@ local function run(cfg, over)
     M.OnMerchant(c, env)
     return bought, said, asked
 end
+-- covers: Required level not loaded yet
+for _, ask in ipairs({ true, false }) do
+    local mixed = { offers[2], { id = 13, index = 4, kind = "arrow", price = 2000, batch = 100 } }
+    local buys, chat, prompts = run({ arrowGrade = "best", ammoBuyPrompt = ask },
+        { offers = function() return mixed end, level = function() return 45 end })
+    eq(#buys + #chat + #prompts, 0, "wait even with equipped grade cached")
+    mixed[2].minLevel = 40
+    mixed[3] = { kind = "bullet" }
+    buys, chat, prompts = run({ arrowGrade = "best", ammoBuyPrompt = ask },
+        { offers = function() return mixed end, level = function() return 45 end })
+    if ask then prompts[1][2]() end
+    eq(table.concat(buys, ","), "4,4,4,4", "only the best matching grade")
+end
 local b, s = run()
 eq(#b, 4, "default: buys at once")
 local _, spentCost = M.OnMerchant({ ammoBuyEnabled = true, ammoBuyPrompt = false, arrowGrade = "equipped" }, { kind = function() return "arrow" end, equippedID = function() return 11 end, level = function() return 30 end, offers = function() return offers end, money = function() return 100000 end, space = function() return 400 end, buy = function() return true end, say = function() end })
 eq(spentCost, 1600, "returns what an immediate purchase cost")
 eq(b[1], 2, "buys the equipped item's offer")
-eq(s[1], "Bought 400 Sharp for 16s 0c.", "reports")
+eq(s[1], "Requested 400 Sharp for 16s 0c.", "reports")
 
 b = run({ ammoBuyEnabled = false })
 eq(#b, 0, "off")
@@ -92,7 +105,7 @@ b, s = run(nil, { offers = function() return { offers[5] } end })
 eq(#s, 0, "merchant without this kind of ammo is silent")
 b, s = run(nil, { money = function() return 900 end })
 eq(#b, 2, "partial buy")
-eq(s[1], "Bought 200 Sharp for 8s 0c (all you could afford).", "partial report")
+eq(s[1], "Requested 200 Sharp for 8s 0c (all you could afford).", "partial report")
 b, s = run(nil, { money = function() return 10 end })
 eq(#b, 0, "no gold")
 eq(s[1], "You cannot afford any ammo here.", "says no gold")
@@ -108,7 +121,7 @@ local slot = { [2] = 11 }
 b, s, asked = run({ ammoBuyPrompt = true }, { sells = function(i) return slot[i] end })
 slot[2] = 99
 asked[1][2]()
-eq(#b .. "/" .. #s, "0/0", "slot changed: nothing bought and no Bought line")
+eq(#b .. "/" .. #s, "0/0", "slot changed: nothing bought and no Requested line")
 slot = {}
 b, s, asked = run({ ammoBuyPrompt = true }, { sells = function(i) return slot[i] end })
 asked[1][2]()
@@ -127,7 +140,7 @@ local room = 400
 b, s, asked = run({ ammoBuyPrompt = true }, { space = function() return room end })
 room = 100
 asked[1][2]()
-eq(#b .. "/" .. s[1], "1/Bought 100 Sharp for 4s 0c.", "Yes after buying by hand: only the room left")
+eq(#b .. "/" .. s[1], "1/Requested 100 Sharp for 4s 0c.", "Yes after buying by hand: only the room left")
 -- The smaller amount at Yes is logged with the room left, so an in-game check can tell it from the asked one.
 local yl = {}
 room = 400
@@ -135,7 +148,7 @@ b, s, asked = run({ ammoBuyPrompt = true }, { space = function() return room end
 room = 100
 asked[1][2]()
 eq(yl[#yl - 1], "ammo buy: at Yes: fewer than asked: 1 of 4 purchases, space 100", "Yes after buying by hand: the smaller amount is logged")
-eq(yl[#yl], "ammo buy: bought 100 of item 11", "then the purchase")
+eq(yl[#yl], "ammo buy: requested 100 of item 11", "then the purchase")
 eq(yl[#yl - 1]:match("fewer than asked: (%d+) of"), tostring(#b), "the fewer line names the purchases that went through")
 -- A call that failed at Yes writes no fewer line: the FAILED line says what happened.
 yl = {}
@@ -162,7 +175,7 @@ room = 400
 b, s, asked = run({ ammoBuyPrompt = true }, { space = function() return room end })
 room = 0
 asked[1][2]()
-eq(#b .. "/" .. #s, "0/0", "full at Yes: nothing bought and no Bought line")
+eq(#b .. "/" .. #s, "0/0", "full at Yes: nothing bought and no Requested line")
 room = 400
 b, s, asked = run({ ammoBuyPrompt = true }, { space = function() return room end })
 room = 2000
@@ -180,14 +193,14 @@ eq(s[1], "This merchant does not sell the ammo your settings ask for.", "best wi
 -- A purchase is logged with how many and which item; a dropped one is not.
 lines = {}
 run(nil, { log = function(t) lines[#lines + 1] = t end })
-eq(lines[#lines], "ammo buy: bought 400 of item 11", "the purchase is logged")
+eq(lines[#lines], "ammo buy: requested 400 of item 11", "the purchase is logged")
 lines, slot = {}, { [2] = 11 }
 b, s, asked = run({ ammoBuyPrompt = true }, { sells = function(i) return slot[i] end, log = function(t) lines[#lines + 1] = t end })
 slot[2] = 99
 asked[1][2]()
 eq(lines[#lines], "ammo buy: purchase dropped: the merchant window changed", "a dropped purchase is logged")
 local function boughtLine(ls)
-    for _, t in ipairs(ls) do if t:find("bought", 1, true) then return t end end
+    for _, t in ipairs(ls) do if t:find("requested", 1, true) then return t end end
 end
 eq(boughtLine(lines), nil, "a dropped purchase logs no bought line anywhere")
 -- An immediate purchase whose slot cannot be read buys nothing, so it spends nothing either.
@@ -198,21 +211,21 @@ lines = {}
 local calls = 0
 b, s = run(nil, { log = function(t) lines[#lines + 1] = t end,
     buy = function() calls = calls + 1; return calls ~= 2 or nil end })
-eq(boughtLine(lines), "ammo buy: bought 300 of item 11", "a failed call in the batch: only 3 of 4 logged")
+eq(boughtLine(lines), "ammo buy: requested 300 of item 11", "a failed call in the batch: only 3 of 4 logged")
 eq(lines[#lines - 1], "ammo buy: FAILED: 1 of 4 purchases of item 11 did not go through", "the failed call is logged")
-eq(s[1], "Bought 300 Sharp for 12s 0c.", "chat names only what went through")
+eq(s[1], "Requested 300 Sharp for 12s 0c.", "chat names only what went through")
 lines = {}
 b, s = run(nil, { log = function(t) lines[#lines + 1] = t end, buy = function() end })
 eq(boughtLine(lines), nil, "every call failed: no bought line")
-eq(#s, 0, "every call failed: no Bought chat line")
+eq(#s, 0, "every call failed: no Requested chat line")
 -- The plan line names the mode and the ammo kind; a purchase cut short by gold says so in its bought line.
 lines = {}
 run({ arrowGrade = "best" }, { log = function(t) lines[#lines + 1] = t end })
 eq(lines[1], "ammo buy: best arrow item 12, price 900 per 100, space 400, money 100000", "plan line: mode and kind")
 lines = {}
 run(nil, { money = function() return 900 end, log = function(t) lines[#lines + 1] = t end })
-eq(lines[#lines], "ammo buy: bought 200 of item 11 (all you could afford)", "partial: the bought line says so")
+eq(lines[#lines], "ammo buy: requested 200 of item 11 (all you could afford)", "partial: the bought line says so")
 lines = {}
 run(nil, { log = function(t) lines[#lines + 1] = t end })
-eq(lines[#lines], "ammo buy: bought 400 of item 11", "a full purchase: no suffix")
+eq(lines[#lines], "ammo buy: requested 400 of item 11", "a full purchase: no suffix")
 print("ok")

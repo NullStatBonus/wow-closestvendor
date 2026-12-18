@@ -21,11 +21,15 @@ Edge cases, limitations, and how to report a problem.
 
 ## Ammo, reagents & supplies
 
+- **Missing refill?** A request in chat can still fail. Check your bags. Reopen the vendor if the price or batch changed, or if item data was missing. The addon skips offers with unclear currency costs. The `best` option waits for all matching grades to load.
+
 - **Ammo:** Counts equipped ammo (including bags). Does not watch thrown weapons or wands. Auto-buying fills only matching quivers/ammo pouches (never ordinary bags), ignores the ammo slot stack, and ranks `best` by required item level (the game does not expose ammo DPS).
 - **Reagents:** Counts bags only (not bank), tracks only your highest known rank of each spell, and does not cover rogue poisons. Reagent auto-buying places items in ordinary bags only and buys whole vendor stacks/batches without exceeding your target count, taking any ammo purchase at the same merchant into account.
 - **Food, water & pet food:** Counts bags only (not bank) and never auto-buys. Some pets eat only meat or fish, which few vendors sell.
 
 ## Distance, maps & instances
+
+- **Map pin still visible?** If the addon cannot read the pin, it leaves it alone. A pin you place during the demo takes precedence over the old route.
 
 - Distances are **straight-line** on your current continent, not walking paths. Cities count as their own map separate from the surrounding zone.
 - Auction house routing uses straight-line distance and does not check item prices or whether an item is listed.

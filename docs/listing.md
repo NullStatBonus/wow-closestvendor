@@ -59,6 +59,10 @@ Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings (also 
 
 ### Good to know
 
+- Ammo refills are automatic by default. Use `/cvn buy ask` for confirmation. Best-grade selection waits for matching ammo to load.
+- Ammo and reagent orders skip incomplete offers. Chat shows the request and quoted cost. Check your bags for delivery.
+- Your latest map pin takes precedence when the demo ends.
+
 - **Ships with about 900 vendors, smarter as you play:** learns every vendor, trainer, and auctioneer you open across your account — especially helpful in WoW Forever's new zones.
 - **Works with your favorite waypoint addon:** supports **TomTom**, **WaypointUI**, and the built-in map pin (choose your priority with `/cvn nav`). Classic Era requires TomTom to show a directional arrow.
 - **No nagging, combat- & instance-safe:** asks one question at a time, respects "No" until conditions change, waits while you are dead, in combat, or inside dungeons, raids, and battlegrounds, and automatically skips hostile or opposite-faction NPCs once seen.

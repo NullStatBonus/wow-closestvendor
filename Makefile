@@ -23,14 +23,14 @@ test-ct:
 .PHONY: plan
 # The in-game test plans.
 # The core plan, then any feature plans (AGENTS.md, CheckThat). Each gets its own build/<name>.ct.
-PLANS ?= plans/closestvendor.yaml
+PLANS ?= plans/closestvendor.yaml plans/closestvendor.merchant.yaml
 plan:
 	@command -v "$(CT)" >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build
 	@set -e; for plan in $(PLANS); do \
 		name=$$(basename "$$plan" .yaml); \
 		echo "== $$plan"; \
-		"$(CT)" validate "$$plan"; \
+		"$(CT)" validate "$$plan" --strict --addon-src ClosestVendor; \
 		"$(CT)" compile "$$plan" -o "build/$$name.ct"; \
 		"$(CT)" replay-flow "$$plan"; \
 		"$(CT)" lines "$$plan" --addon-src ClosestVendor --strict; \

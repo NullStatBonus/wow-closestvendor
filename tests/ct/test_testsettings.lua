@@ -66,12 +66,15 @@ ct.test("a run turns test settings on once and restores them at its end", functi
     ctx.run("start")
     ctx.eq(bags(), 2, "defaults during the run")
     ctx.slash("/cvn bags 5")
+    ctx.slash("/cvn buy off")
     ctx.reload() -- CheckThat sends the start again
+    ctx.eq(ClosestVendorCharDB.cfg.ammoBuyEnabled, false, "core merchant visits cannot auto-buy")
     ctx.eq(bags(), 5, "the repeated start resets nothing")
     ctx.eq(logged("test settings: run started"), 1, "one start")
     ctx.eq(logged("test settings: run already seen"), 1, "the repeat is seen")
     ctx.run("end", { reason = "ended" })
     ctx.eq(bags(), 7, "own settings back")
+    ctx.eq(ClosestVendorCharDB.cfg.ammoBuyEnabled, true, "original ammo preference restored")
     ctx.eq(logged("test settings: run ended: ended"), 1, "end logged")
 end)
 

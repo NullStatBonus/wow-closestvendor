@@ -71,8 +71,7 @@ end
 --   offers() -> list (see Pick)|nil      money() -> copper|nil
 --   space(id, kind) -> items|nil         buy(index)                 say(text)
 --   confirm(text, accept)                asks the player; calls accept() only on Yes
--- Returns the number of purchases made (0 when none, or when waiting for a Yes) and, when it
--- bought at once, what that cost (so a reagent purchase right after knows the money left).
+-- Return immediate requests and their quoted cost so the next order can reserve that amount.
 function M.OnMerchant(cfg, env)
     local function log(text) if env.log then env.log("ammo buy: " .. text) end end
     if not cfg.ammoBuyEnabled then log("off") return 0 end
@@ -86,13 +85,13 @@ function M.OnMerchant(cfg, env)
 
     local mode, equippedID = cfg[kind .. "Grade"] or "equipped", env.equippedID()
     local level = env.level()
-    local o = M.Pick(mode, kind, offers, equippedID, level)
-    if not o and mode == "best" and level then
+    if mode == "best" and level then
         -- An offer whose required level has not loaded may be the best one: wait for its data.
         for _, x in ipairs(offers) do
             if x.kind == kind and not x.minLevel then log("item data not loaded") return 0 end
         end
     end
+    local o = M.Pick(mode, kind, offers, equippedID, level)
     if not o then
         log(("no %s offer for mode %s, equipped item %s"):format(kind, mode, tostring(equippedID)))
         env.say(L["This merchant does not sell the ammo your settings ask for."])
@@ -110,7 +109,7 @@ function M.OnMerchant(cfg, env)
     end
     local function buy(later)
         -- A question answered later: buy only if this merchant still offers the item at that slot.
-        if env.sells and env.sells(o.index) ~= o.id then
+        if env.sells and env.sells(o.index, later and o) ~= o.id then
             log("purchase dropped: the merchant window changed")
             n, items, cost = 0, 0, 0 -- nothing bought: the money stays for the reagents
             return
@@ -125,22 +124,22 @@ function M.OnMerchant(cfg, env)
             if n2 < n then n, items, cost, partial = n2, n2 * o.batch, n2 * o.price, partial2 end
             if n == 0 then log("nothing left to buy") return end
         end
-        -- Only the calls the game took count: a call that raised bought nothing.
+        -- Count submitted requests only. The server can still refuse them.
         local done = 0
         for _ = 1, n do if env.buy(o.index) then done = done + 1 end end
         if done < n then
             log(("FAILED: %d of %d purchases of item %s did not go through"):format(n - done, n, tostring(o.id)))
             partial = false
         end
-        -- Written from the purchases that went through, after them: buying the asked amount writes
+        -- Written after submission: buying the asked amount writes
         -- no such line, so an in-game check can tell an overbuy from the smaller amount.
         if later and done == n and done < asked then
             log(("at Yes: fewer than asked: %d of %d purchases, space %s"):format(done, asked, tostring(space2)))
         end
         n, items, cost = done, done * o.batch, done * o.price
         if done == 0 then return end
-        log(("bought %d of item %s%s"):format(items, tostring(o.id), partial and " (all you could afford)" or ""))
-        env.say((partial and L["Bought %d %s for %s (all you could afford)."] or L["Bought %d %s for %s."])
+        log(("requested %d of item %s%s"):format(items, tostring(o.id), partial and " (all you could afford)" or ""))
+        env.say((partial and L["Requested %d %s for %s (all you could afford)."] or L["Requested %d %s for %s."])
             :format(items, o.name, M.Coins(cost)))
     end
     if cfg.ammoBuyPrompt then

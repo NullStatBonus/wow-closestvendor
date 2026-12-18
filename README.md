@@ -8,7 +8,11 @@
 
 **Never waste a trip or tab out looking for a vendor again.** Closest Vendor is a World of Warcraft addon for **Classic Era** and **WoW Forever** that always routes you to the closest vendor, trainer, or auctioneer that fulfills your immediate need — right when your gear wears down, your bags fill up, or your ammo, reagents, food, water, or profession skill runs low.
 
-It asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
+For routes, it asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
+
+Ammo refills are automatic by default. Use `/cvn buy ask` for confirmation. Chat shows the quantity requested and quoted price. Check your bags for delivery. The addon skips incomplete offers and waits for matching ammo grades to load in `best` mode.
+
+The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alone if it cannot verify ownership during cleanup.
 
 ## Install & quick start
 

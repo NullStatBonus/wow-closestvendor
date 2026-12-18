@@ -143,7 +143,11 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 - `/cvn anchor hearth|last` chooses where status-window clicks search from inside a dungeon or raid (`hearth` is default; `last` uses your last outdoor position).
 - `/cvn ah on|off` lets status-window clicks route to an auctioneer when closer than a vendor (`off` by default).
 
+The demo keeps the latest map pin you set. If the game rejects a native pin, the addon tries the next route method.
+
 ### Merchant buying
+
+Both ammo and reagent requests require a known gold-only price and batch size. A changed quote cancels confirmation. Chat shows requested quantities and quoted prices. Check your bags for delivery. In `best` mode, matching ammo grades must load before selection.
 
 - `/cvn buy on|off` toggles automatic ammo buying at merchants.
 - `/cvn buy ask|auto` chooses whether ammo buying asks first (`ask`) or buys immediately (`auto`, default).
