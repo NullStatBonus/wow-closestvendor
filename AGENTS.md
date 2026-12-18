@@ -27,9 +27,9 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## CheckThat
 
-CheckThat integration: doc 6, api 4, plan 4, offline 7, ctx 1
+CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
-- To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
+- Use the contract from the same release tag or review commit as the toolkit. To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
 - Before any change to `ClosestVendor/CheckThat.lua`, a plan or a ct test, fetch that file and compare its `ct-integration` block with the stamp above. If any number there is higher, follow its Procedure first.
 
 CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skill and read finished runs with `/ct-verify`. Install the skills once with `make install-skill BIN_DIR=$HOME/bin` in the CheckThat checkout, so `ct <command>` works from this repository. Never point ClosestVendor's files at a CheckThat checkout. CheckThat's docs are the contract: `docs/debug-logging.md`, `docs/features.md` ("Facts from other addons", "Entry points", "Automatic steps", "Unit-test checks") and `docs/authoring-plans.md`.
@@ -42,7 +42,7 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - **Facts.** Report a value with `ns.CheckThat.Report(key, value)` once, where the code decides it, never in a loop or an update handler. Report numbers as numbers.
 - **Entries.** Expose pure functions a plan should call with `CheckThat.Entry`, registered at `PLAYER_LOGIN` from `start()`, never at file scope. Each is side-effect free and returns scalars of at most 100 characters, never a character name. Cover them in the plan's `offline:` block, with only the cases a unit test cannot prove: real load order, saved variables, timers and the client's surface.
 - **One integration file.** All CheckThat calls sit in `ClosestVendor/CheckThat.lua`, which reads the `CheckThat` global only through `A.checkThat()` and guards each call, so ClosestVendor works when CheckThat is missing or old. It registers at `PLAYER_LOGIN`, which works in any load order, so `OptionalDeps: CheckThat` is not needed. `make test` and `make check` never need CheckThat.
-- **Before a tester runs a plan:** `make plan` runs `ct validate`, `ct compile` (to `build/<plan name>.ct`), `ct replay-flow`, `ct lines --addon-src ClosestVendor --strict` and `ct offline --client both` (the offline block at `level: 7`, once with each TOC in `tocs`) on each plan, and stops at the first failure. Then review the plans against what the card shows. Fix every finding. Read each run back with `ct collect --plan <plan file> --dest evidence` (kept out of Git) before asking for more in-game steps.
+- **Before a tester runs a plan:** Run the integration contract’s Verify commands on each plan. `make plan` runs `ct validate --strict --addon-src ClosestVendor`, `ct compile` (to `build/<plan name>.ct`), `ct replay-flow`, `ct lines --addon-src ClosestVendor --strict` and `ct offline --client both` (the offline block at `level: 9`, once with each TOC in `tocs`) on each plan, and stops at the first failure. Then review the plans against what the card shows. Fix every finding. Read each run back with `ct collect --plan <plan file> --dest evidence` (kept out of Git) before asking for more in-game steps.
 - **Contracts.** A new log format, saved variable, entry or fact key goes in `docs/contracts.md` and in each plan's `logs:` block. Mark a line or entry that no plan step checks "Diagnostic, no plan step".
 - **Stay in this repository.** Run the tools; do not edit, create or leave files in CheckThat's. Write temporary copies only to the session scratchpad and delete them. When CheckThat lacks something, file an issue (`gh issue create -R NullStatBonus/wow-checkthat`) and note it in the change, instead of patching locally.
 

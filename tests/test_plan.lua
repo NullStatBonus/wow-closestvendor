@@ -21,7 +21,8 @@ end
 -- built or changed, joins this list with its own section range from s30 on: s10 to s29 belonged to the removed
 -- ui and addons plans, and their ids stay retired.
 local PLANS = {
-    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11401 },
+    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11403 },
+    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11403 },
 }
 local MAX_STEPS = 24
 
@@ -91,7 +92,7 @@ for _, plan in ipairs(PLANS) do
     -- Setup turns the debug log on and reloads. The CheckThat run turned test settings on before, so no command does;
     -- the login after the reload proves it.
     local setupId = ("cv.s%d.2"):format(plan.first)
-    local setup = text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n  %- id: ") or text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n%- id: ") or ""
+    local setup = assert(text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n%- id: "))
     local cDebug, cReload = setup:find('"/cvn debug on"', 1, true), setup:find('"/reload"', 1, true)
     eq(cDebug ~= nil and cReload ~= nil and cDebug < cReload, true, setupId .. ": debug on, then /reload")
     eq(setup:find("/cvn testsettings", 1, true), nil, setupId .. " leaves test settings to the run")
@@ -107,17 +108,20 @@ for _, plan in ipairs(PLANS) do
     eq(tail:find('"/cvn testsettings off"', 1, true) ~= nil, true, plan.path .. ": the last step runs /cvn testsettings off")
     eq(tail:find("contains: 'test settings: off (own settings restored)'\n      scope: attempt\n", 1, true) ~= nil, true, plan.path .. ": the last step asserts the off line, scoped to the attempt")
     eq(tail:find("timeout: 120", 1, true) ~= nil, true, plan.path .. ": the last step waits for the player to press Run (timeout 120)")
-    eq(setup:find("title: Turn on Lua errors and debug logging, then reload", 1, true) ~= nil, true, setupId .. " has its title")
+    eq(setup:find("title: Turn on Lua errors and debug logging", 1, true) ~= nil, true, setupId .. " has its title")
     eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
-    -- Assertion-first rules. Every step opens its action with one fixed sentence, and a timeout belongs only to
-    -- a step with a required absence (the setup, version and last steps keep theirs).
-    local OPENERS = {
-        "A question appears. Click Yes.",
-        "A question appears. Click No.",
-        "Nothing appears. CheckThat checks by itself.",
-        "Look, then press Pass or Fail.",
-    }
+    if plan.core then
+        for _, name in ipairs({ "buy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+            local off = setup:find('"/cvn ' .. name .. ' off"', 1, true)
+            eq(off ~= nil and off < cReload, true, "isolate bag warning before reload: " .. name)
+        end
+        for i, provider in ipairs({ "native", "auto" }) do
+            local route = text:match("cv%.s1%." .. i .. "\n(.-)\n  %- id: ")
+            eq(route:find('"/cvn nav ' .. provider .. '"', 1, true) ~= nil, true, provider .. " route")
+            eq(route:find('"/cvn bags 2"\n      - "/cvn bags 200"', 1, true) ~= nil, true, "retry crosses threshold")
+        end
+    end
     local all, cur = {}, nil
     for line in (text .. "\n- id: end\n"):gmatch("([^\n]*)\n") do
         local id = line:match("^  %- id: (cv%.s%d+%.%d+)$")
@@ -131,11 +135,16 @@ for _, plan in ipairs(PLANS) do
     local lastId = all[#all] and all[#all].id
     eq(#all, count, plan.path .. ": the step scan sees every step (" .. #all .. " of " .. count .. ")")
     for _, st in ipairs(all) do
+        -- CheckThat App.MacroText hides Run above four lines or 255 bytes.
+        local commands = {}
+        for command in st.body:gmatch('\n      %- "(/[^"\n]+)"') do commands[#commands + 1] = command end
+        if st.body:find("      commands:", 1, true) then
+            eq(#commands >= 1 and #commands <= 4, true, st.id .. ": Run needs one to four visible commands")
+            eq(#table.concat(commands, "\n") <= 255, true, st.id .. ": Run fits the macro byte limit")
+        end
         local actionText = st.body:match("\n    action:\n      kind: manual\n      text: ([^\n]*)") or ""
         actionText = actionText:gsub('^"', ""):gsub("^'", "")
-        local ok = false
-        for _, o in ipairs(OPENERS) do if actionText:sub(1, #o) == o then ok = true end end
-        eq(ok, true, st.id .. ": the action text opens with one of the four fixed sentences: " .. actionText:sub(1, 60))
+        eq(actionText ~= "" and not actionText:find("[.!?] "), true, st.id .. ": one action sentence")
         if plan.core then
             -- The core plan reads like player steps: the commands sit behind Run, never in the sentence.
             eq(actionText:find("/cvn", 1, true) == nil and actionText:find("|cff", 1, true) == nil, true, st.id .. ": the action text has no slash command or color code: " .. actionText:sub(1, 80))
@@ -151,7 +160,7 @@ for _, plan in ipairs(PLANS) do
             end
         end
         if st.body:find("\n    timeout: ", 1, true) then
-            local exempt = st.id:match("^cv%.s%d+%.[12]$") ~= nil and (st.id:match("^cv%.s(%d+)") == tostring(plan.first)) or st.id == lastId
+            local exempt = st.id == vid or st.id == lastId or st.body:find("reload: after_action", 1, true) ~= nil
             eq(exempt or st.body:find("absent: true", 1, true) ~= nil, true, st.id .. ": a timeout needs a required absence check")
             eq(st.body:find("\n    auto: true", 1, true) ~= nil, true, st.id .. ": only an automatic step has a timeout")
         end
@@ -168,7 +177,7 @@ for _, id in ipairs(RETIRED) do
 end
 -- The core plan is exactly the foundation steps: each system that makes the addon work, in the real game.
 do
-    local want = { "cv.s0.1", "cv.s0.2", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.4", "cv.s1.5", "cv.s2.1", "cv.s2.4", "cv.s2.5", "cv.s2.7",
+    local want = { "cv.s0.1", "cv.s0.2", "cv.s0.3", "cv.s0.4", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.4", "cv.s1.5", "cv.s2.1", "cv.s2.4", "cv.s2.5", "cv.s2.7",
                    "cv.s6.1", "cv.s6.2", "cv.s6.3" }
     local have = {}
     for id in read("plans/closestvendor.yaml"):gmatch("\n  %- id: (cv%.s%d+%.%d+)") do have[#have + 1] = id end

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.14.3
+
+- **Fixed: Missing merchant data could cause too many ammo or reagent orders.** Closest Vendor now skips incomplete offers.
+- Fixed: Best ammo could select a lower grade before all grades loaded.
+- Fixed: Chat said you bought items even when the game refused the order. It now shows your request.
+- Fixed: The addon could clear your map pin when it could not read the pin.
+- Fixed: The addon could track a route after the game rejected its pin.
+- Fixed: The demo could restore an old route over your new map pin.
+
 ## 1.14.2
 
 - **Fixed: Your own settings come back after a test run with an old CheckThat.** Before, the test settings stayed on when CheckThat had no run end.

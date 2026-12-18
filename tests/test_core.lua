@@ -1463,7 +1463,16 @@ eq(g.popup.text, "Buy 17 Arcane Powder for 17s 0c?", "3 carried: 17 to reach 20"
 eq(#g.bought, 0, "nothing before Yes")
 g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, g.popup.accept)
 eq(table.concat(g.bought, ","), "1:17", "Yes buys, in one call")
-eq(has(lastPrinted(g), "Bought 17 Arcane Powder for 17s 0c."), true, "and says so: " .. lastPrinted(g))
+eq(has(lastPrinted(g), "Requested 17 Arcane Powder for 17s 0c."), true, "and says so: " .. lastPrinted(g))
+-- A change to the quote invalidates Yes even if the slot still contains the same item.
+for _, quote in ipairs({ { 200, 1, false }, { 100, 5, false }, { 100, 1, true }, { 100, 1 } }) do
+    local gg = reagentShop()
+    gg.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
+    gg.onEvent("MERCHANT_SHOW")
+    gg.env.GetMerchantItemInfo = function() return "Arcane Powder", "tex", quote[1], quote[2], -1, true, quote[3] end
+    gg.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, gg.popup.accept)
+    eq(#gg.bought, 0, "changed reagent quote dropped")
+end
 -- A purchase question ends with its merchant window; ammo has a dialog of its own.
 g = reagentShop()
 g.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
@@ -1591,7 +1600,7 @@ do
     eq(gg.popup.text, "Buy 17 Arcane Powder for 17s 0c?", "asked for 17")
     gg.counts[17020] = 15 -- 12 bought by hand before Yes
     gg.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, gg.popup.accept)
-    eq(table.concat(gg.bought, ",") .. "/" .. tostring(has(lastPrinted(gg), "Bought 5 Arcane Powder for 5s 0c.")), "1:5/true", "Yes buys only the 5 still needed")
+    eq(table.concat(gg.bought, ",") .. "/" .. tostring(has(lastPrinted(gg), "Requested 5 Arcane Powder for 5s 0c.")), "1:5/true", "Yes buys only the 5 still needed")
 end
 -- A merchant whose item kinds have not loaded does not overwrite a known arrow vendor.
 do
@@ -1630,6 +1639,35 @@ do
     e.GetItemInfo = function() return "Rough Arrow", "l", 1, 1, 5, "", "", 200 end
     gg.onEvent("GET_ITEM_INFO_RECEIVED", 200)
     eq(#gg.bought, 1, "bought once the data arrives")
+    gg.onEvent("MERCHANT_CLOSED")
+    gg.items[202] = { 6, 2 }
+    gg.stock, gg.bought = { 200, 202 }, {}
+    local loaded = false
+    e.GetItemInfo = function(link)
+        local better = tostring(link):find("item:202", 1, true)
+        if better and not loaded then return end
+        return "Arrow", "l", 1, 1, better and 20 or 5, "", "", 200
+    end
+    gg.onEvent("MERCHANT_SHOW")
+    eq(#gg.bought, 0, "cached lower grade waits")
+    loaded = true
+    gg.onEvent("GET_ITEM_INFO_RECEIVED", 202)
+    gg.onEvent("GET_ITEM_INFO_RECEIVED", 202)
+    eq(table.concat(gg.bought), "2", "one request for the higher grade")
+    gg.onEvent("MERCHANT_CLOSED")
+    loaded = false
+    gg.onEvent("MERCHANT_SHOW")
+    gg.onEvent("MERCHANT_CLOSED")
+    loaded = true
+    gg.onEvent("GET_ITEM_INFO_RECEIVED", 202)
+    eq(#gg.bought, 1, "ignore data after merchant closed")
+    gg.autoAccept = false
+    e.ClosestVendorCharDB.cfg.ammoBuyPrompt = true
+    gg.onEvent("MERCHANT_SHOW")
+    eq(gg.popup.which, "CLOSESTVENDOR_CONFIRM_AMMO", "best ammo quote")
+    e.GetMerchantItemInfo = function() return "Arrow", "tex", 500, 200, -1, true, false end
+    e.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_AMMO.OnAccept(nil, gg.popup.accept)
+    eq(#gg.bought, 1, "changed ammo price cancels the order")
 end
 
 g = boot({ db = { cfg = { reagentBuyTarget = 150 } } }); login(g)
@@ -2230,6 +2268,22 @@ do
     n = 0
     while #gn.timers > 0 and n < 20 do table.remove(gn.timers, 1)(); n = n + 1 end
     eq(gn.slot and gn.slot.uiMapID, 300, "a waypoint the player set during the tour stays")
+    -- covers: Native route ownership during cleanup
+    for _, stop in ipairs({ true, false }) do
+        gn = nativeDemo(nil, function(x) x.env.SlashCmdList.CLOSESTVENDOR("test sell") end)
+        gn.slot, gn.tracked = { uiMapID = 301, position = { x = 0.6, y = 0.6 } }, false
+        for i = 1, 20 do
+            if #gn.timers == 0 then break end
+            table.remove(gn.timers, 1)()
+            if stop and gn.slot and gn.slot.uiMapID ~= 301 then
+                gn.env.SlashCmdList.CLOSESTVENDOR("preview notice")
+                break
+            end
+        end
+        eq(logged(gn, "demo: previous waypoint restored"), false, "no stale native route")
+        eq(gn.slot and gn.slot.uiMapID, 301, "only the latest player point returns")
+        eq(gn.tracked, false, "preserve player tracking")
+    end
     -- Set in the last step: left as it is.
     gn = nativeDemo()
     gn.env.ClosestVendorCharDB.log.enabled = true

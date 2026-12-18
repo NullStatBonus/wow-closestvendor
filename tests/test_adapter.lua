@@ -481,6 +481,24 @@ eq(boot(reagentGame(false, { GetContainerNumFreeSlots = function(b) if b == 0 th
 eq(#boot(reagentGame(false, { GetContainerNumFreeSlots = function(b) if b == 2 then error("x") end return 1, b == 1 and 1 or 0 end })).bagSlots(), 2, "a bag of unknown kind is left out")
 eq(boot(reagentGame(false, { GetContainerItemInfo = boom, GetContainerItemID = boom })).bagSlots(), nil, "a slot unreadable: unknown")
 -- petDiet: the family id (second value of UnitCreatureFamily) maps to diets; no text is read.
+-- Both APIs must prove a gold-only offer before either purchase path sees it.
+for _, modern in ipairs({ false, true }) do
+    for _, row in ipairs({ { nil, 1, false }, { 100, nil, false }, { 100, 0, false }, { 100, 1.5, false },
+            { -1, 1, false }, { "1", 1, false }, { 100, 1 }, { 100, 1, true } }) do
+        local g = reagentGame(modern)
+        if modern then
+            g.C_MerchantFrame.GetItemInfo = function()
+                return { price = row[1], stackCount = row[2], hasExtendedCost = row[3] }
+            end
+        else
+            g.GetMerchantItemInfo = function() return "item", "tex", row[1], row[2], -1, true, row[3] end
+        end
+        local a = boot(g)
+        eq(#a.merchantAmmo(), 0, "unsafe ammo offer")
+        eq(#a.merchantReagents(), 0, "unsafe reagent offer")
+    end
+end
+
 local function dietNames(d) local n = {} for k in pairs(d or {}) do n[#n + 1] = k end table.sort(n) return table.concat(n, ",") end
 eq(dietNames(boot({ UnitCreatureFamily = function() return "Cat", 2 end }).petDiet()), "Fish,Meat", "Cat: Meat and Fish")
 eq(dietNames(boot({ UnitCreatureFamily = function() return "Bär", 4 end }).petDiet()), "Bread,Cheese,Fish,Fruit,Fungus,Meat", "a localized name changes nothing")

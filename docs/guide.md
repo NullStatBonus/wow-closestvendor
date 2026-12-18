@@ -66,8 +66,12 @@ If a vendor across a zone border is closer than the nearest vendor on your curre
 
 Both buying features close their confirmation popup automatically if you close the merchant window, and never buy if the merchant changes before you confirm.
 
-- **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports purchases in chat.
-- **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting purchases in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents.
+- **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports requests in chat.
+- **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting requests in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents.
+
+Both refill types require a known gold price and batch size. If the quote changes before you click Yes, reopen the vendor. In `best` mode, wait for matching grades to load. A request in chat shows the quoted cost. Check your bags to see what arrived.
+
+The built-in route falls back to another method if the game rejects the pin. The demo restores the latest pin you set, including its tracking state.
 
 ---
 

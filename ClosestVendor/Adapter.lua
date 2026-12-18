@@ -612,7 +612,7 @@ end
 -- returns values from GetMerchantItemInfo: name, texture, price, quantity, numAvailable, then either
 -- isUsable, extendedCost (7 values) or isPurchasable, isUsable, extendedCost, ... (8 or more), so the
 -- extended cost is found by the number of values.
-local function merchantItem(i)
+local function merchantInfo(i)
     if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
         local t = call("C_MerchantFrame.GetItemInfo", C_MerchantFrame.GetItemInfo, i)
         if type(t) == "table" then
@@ -625,6 +625,14 @@ local function merchantItem(i)
     return r[1], r[3], r[4], r[5], r[r.n >= 8 and 8 or 7]
 end
 
+-- Only a complete, gold-only offer can authorize a purchase.
+local function merchantItem(i)
+    local name, price, batch, stock, extended = merchantInfo(i)
+    if extended ~= false or type(price) ~= "number" or price < 0 or price % 1 ~= 0
+            or type(batch) ~= "number" or batch < 1 or batch % 1 ~= 0 then return end
+    return name, price, batch, stock
+end
+
 -- The open merchant's arrows and bullets: list of { index, id, name, price, batch, minLevel, kind, stock }.
 -- Price is per purchase of `batch` items. Items paid for with anything but gold are left out.
 function A.merchantAmmo()
@@ -632,15 +640,15 @@ function A.merchantAmmo()
     if not count then return end
     local list = {}
     for i = 1, count do
-        local name, price, batch, stock, extended = merchantItem(i)
+        local name, price, batch, stock = merchantItem(i)
         local link = call("GetMerchantItemLink", GetMerchantItemLink, i)
         local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
-        if id and price and not extended then
+        if id and price then
             local c, sc = A.itemClass(id)
             if c == 6 and (sc == 2 or sc == 3) then
                 local _, _, _, _, minLevel = itemInfo(link)
                 if type(minLevel) ~= "number" then minLevel = nil; uncached[id] = true end
-                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch or 1,
+                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch,
                     minLevel = minLevel, kind = sc == 2 and "arrow" or "bullet", stock = stock }
             end
         end
@@ -688,9 +696,12 @@ function A.ammoSpace(id, kind)
     if readable then return ns.Ammo.Space(slots, stack, id) end
 end
 
--- Buy one purchase (one batch) of merchant item `index`, or `quantity` single items of it.
--- The item id at a slot of the open merchant window, or nil (no merchant open, or no data).
-function A.merchantItemId(index)
+-- Recheck the quote before committing a delayed order, even if the slot still has the same item.
+function A.merchantItemId(index, quote)
+    if quote then
+        local _, price, batch, stock = merchantItem(index)
+        if not price or price ~= quote.price or batch ~= quote.batch or stock ~= quote.stock then return end
+    end
     local link = call("GetMerchantItemLink", GetMerchantItemLink, index)
     return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
 end
@@ -719,10 +730,10 @@ function A.merchantReagents()
         local link = call("GetMerchantItemLink", GetMerchantItemLink, i)
         local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
         if id and ns.Reagents.ById(id) then
-            local name, price, batch, stock, extended = merchantItem(i)
-            if price and not extended then
+            local name, price, batch, stock = merchantItem(i)
+            if price then
                 local maxBuy = GetMerchantItemMaxStack and call("GetMerchantItemMaxStack", GetMerchantItemMaxStack, i)
-                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch or 1,
+                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch,
                     stock = stock, maxBuy = type(maxBuy) == "number" and maxBuy or nil }
             end
         end

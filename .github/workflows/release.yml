@@ -18,17 +18,19 @@ jobs:
         with:
           fetch-depth: 0 # the packager reads tags and history
       - name: Install LuaJIT
-        run: sudo apt-get update && sudo apt-get install -y luajit
+        run: sudo apt-get update && sudo apt-get install -y luajit python3-venv
       - name: Tests
         run: make test
       # Pinned to a commit: ct test can change without a new CheckThat tag. To raise it, see docs/publishing.md.
       - uses: actions/checkout@v5
         with:
           repository: NullStatBonus/wow-checkthat
-          ref: 65cf4b4dd24e4154988a9edda205d23e19baf2b2 # v1.1.2
+          ref: 3141d43d9e97b337541e15d8a22b6b1e8498f197 # v1.5.0
           path: .checkthat
       - name: Tests in the fake client
         run: make test-ct CT=.checkthat/tools/ct
+      - name: Offline plans on Era and Forever
+        run: .checkthat/tools/ct setup && make plan CT=.checkthat/tools/ct
       - name: Checks
         run: |
           make check

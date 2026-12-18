@@ -32,7 +32,7 @@ While the log is on, the addon SHALL record the game events it reacts to (except
 - **THEN** the failing call and its error text are recorded, once per kind of failure
 
 ### Requirement: Warning decisions are recorded
-While the log is on, the addon SHALL record each warning decision a test plan checks, once per change so bursts do not fill the log: a request held back (in an instance, while dead, in combat, in that order), a vendor question closed because the merchant window opened, a purchase question closed with the merchant, the ammo it watches (or why none), and what a purchase bought. A failed purchase call, or a question still shown after the addon tried to close it, is recorded with `FAILED:`.
+While the log is on, the addon SHALL record each warning decision a test plan checks, once per change so bursts do not fill the log: a request held back (in an instance, while dead, in combat, in that order), a vendor question closed because the merchant window opened, a purchase question closed with the merchant, the ammo it watches (or why none), and what the addon requested. A failed purchase call, or a question still shown after the addon tried to close it, is recorded with `FAILED:`.
 
 #### Scenario: Held in combat
 - **WHEN** bags are nearly full while the player is in combat
@@ -48,7 +48,7 @@ While the log is on, the addon SHALL record each warning decision a test plan ch
 
 #### Scenario: Purchase
 - **WHEN** an ammo purchase goes through for some batches and a game call fails for another
-- **THEN** the bought line counts only the batches the game took, and the failure is recorded with `FAILED:`
+- **THEN** the requested line counts only the batches submitted, and the failure is recorded with `FAILED:`
 
 ### Requirement: Vendor, trainer and waypoint decisions are recorded
 While the log is on, the addon SHALL record each vendor, trainer and waypoint decision a test plan checks, after its effect: vendors and trainers learned or not, waypoints cleared, kept or not confirmed, trainer searches, profession checks skipped or skills left out, the choice between two candidates, and why a direct pin is not routed. A line repeats only when its text without ranks changes or after a quiet time. A clear that raises an error is recorded with `FAILED:`.

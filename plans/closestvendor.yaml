@@ -5,8 +5,8 @@ title: 'ClosestVendor in-game test plan: core'
 preamble: |-
   This is the release check: the few things that make ClosestVendor work in the real game. One ordinary character runs it, once on WoW Forever and once on Classic Era. Any class and any level works, and you need no profession.
   Stand in a capital city, such as Stormwind or Orgrimmar, where a vendor and a profession trainer are both within about 30 yards. Have at least 3 free bag slots, and play with no addon except ClosestVendor and CheckThat.
-  Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
-  Each step starts with one sentence that says what to expect: a question to answer, nothing (CheckThat checks by itself), or something to look at. CheckThat records the result of most steps from the debug log or a CheckThat entry. Only the steps that ask you to look wait for Pass or Fail.
+  Setup turns off ammo buying and warnings unrelated to bag space for this run. Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
+  Use Run when shown. Only visual checks need Pass or Fail.
   This plan is the release gate. A feature that needs deeper checks gets its own feature plan when it is built or changed.
   Import the plan, finish it and export it (|cff99ccff/ct export|r, optionally |cff99ccff/cvn debug off|r, then |cff99ccff/reload|r).
 commands:
@@ -34,15 +34,15 @@ requirements:
     probe: addon-loaded
     name: ClosestVendor
 offline:
-  level: 7
+  level: 9
   toc: ClosestVendor/ClosestVendor_Vanilla.toc
   tocs:
     era: ClosestVendor/ClosestVendor_Vanilla.toc
     forever: ClosestVendor/ClosestVendor_Camelot.toc
   predicts:
     cv.s0.1: [offline.1]
-    cv.s1.1: [offline.2, offline.4]
-    cv.s1.2: [offline.2, offline.4]
+    cv.s1.1: [offline.2]
+    cv.s1.2: [offline.2]
   steps:
   - label: The CheckThat integration is working after a real load
     call:
@@ -66,11 +66,11 @@ offline:
       - vendors
     returns:
     - 0
-  - label: The warning check at login opened no warning request
+  - label: An empty backpack triggers the food warning after login
     call:
       addon: ClosestVendor
       entry: active
-    returns: []
+    returns: [food]
 sections:
 - id: s0
   title: Setup
@@ -81,8 +81,8 @@ sections:
     auto: true
     action:
       kind: manual
-      text: Nothing appears. CheckThat checks by itself. CheckThat reads the ClosestVendor version.
-    expect: The ClosestVendor version is 1.14.1 or newer. If the step fails, copy ClosestVendor 1.14.1 into the game again.
+      text: "Check the installed Closest Vendor version."
+    expect: The ClosestVendor version is 1.14.3 or newer.
     verify:
     - assertions
     call:
@@ -95,19 +95,62 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11401
-      label: ClosestVendor is 1.14.1 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.14.1 is 11401. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11403
+      label: ClosestVendor is 1.14.3 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.14.3 is 11403. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s0.2
-    title: Turn on Lua errors and debug logging, then reload
+    title: Turn on Lua errors and debug logging
+    auto: true
     action:
       kind: manual
-      text: Nothing appears. CheckThat checks by itself. Press Run to turn on Lua error popups and the debug log, and to reload the game.
+      text: "Press Run to enable error reporting and debug logging and prevent automatic ammo purchases."
       commands:
       - "/console scriptErrors 1"
       - "/cvn debug on"
+      - "/cvn buy off"
+      - "/cvn ammo off"
+    expect: Ammo buying and ammo warnings are off for the test.
+    verify: [assertions]
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: debug log turned on
+      - contains: "setting changed: ammoBuyEnabled true -> false"
+      - contains: "setting changed: ammoEnabled true -> false"
+      scope: attempt
+      label: Debug logging started and ammo buying and warnings stopped
+  - id: cv.s0.3
+    title: Isolate bag space warnings
+    auto: true
+    action:
+      kind: manual
+      text: "Press Run to pause the other warnings for this test."
+      commands:
+      - "/cvn supplies off"
+      - "/cvn reagents off"
+      - "/cvn trade off"
+      - "/cvn dur off"
+    expect: Only bag space warnings remain on.
+    verify: [assertions]
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: "setting changed: suppliesEnabled true -> false"
+      - contains: "setting changed: reagentsEnabled true -> false"
+      - contains: "setting changed: tradeEnabled true -> false"
+      - contains: "setting changed: durEnabled true -> false"
+      scope: attempt
+      label: Supply, reagent, trade and durability warnings are off
+  - id: cv.s0.4
+    title: Reload with the test settings
+    action:
+      kind: manual
+      text: "Press Run to reload the game."
+      commands:
       - "/reload"
-    expect: The game reloads with no Lua error popup, and chat says test settings are on.
+    expect: The game reloads and chat says test settings are on.
     verify:
     - assertions
     auto: true
@@ -117,13 +160,12 @@ sections:
     - kind: log-sequence
       source: debug
       sequence:
-      - contains: debug log turned on
       - contains: "---- login ----"
       - contains: "test settings: on at login"
       - contains: "test settings: run already seen"
       - contains: "checkthat: run hook registered"
       scope: attempt
-      label: The debug log turned on, and the run had turned test settings on
+      label: Test settings survived the reload
     notes: No command turns test settings on, so the login line proves that the start of this run did. The debug log is off when the run starts, so the plan reads the lines of the login after the reload. If you repeat this step after the last step, test settings stay off and it fails. Then start a new run. Test settings put the tester's own settings aside for the whole plan, so every step sees the defaults it assumes; the last step turns them off. A Lua error popup is also caught by the last step of the plan, which reads CheckThat's error list.
 - id: s1
   title: 'Selling: a real warning, the waypoint, the vendor and the status window'
@@ -136,9 +178,10 @@ sections:
     setup: "Needs: at least 3 free bag slots, so the default bag threshold 2 leaves the sell warning off before the step. No question is open."
     action:
       kind: manual
-      text: "A question appears. Click Yes. Look, then press Pass or Fail. Press Run to make your bags count as almost full, click Yes on the sell question (or This map when it names two vendors), then look at your map."
+      text: "Press Run and accept the sell route with Yes or This map."
       commands:
       - "/cvn nav native"
+      - "/cvn bags 2"
       - "/cvn bags 200"
     expect: "A waypoint to the vendor shows on your map. Press Pass."
     verify:
@@ -158,13 +201,14 @@ sections:
     title: "Classic Era: make bag space low and click Yes"
     clients:
     - classic-era
-    setup: "Needs: at least 3 free bag slots, so the default bag threshold 2 leaves the sell warning off before the step. No question is open."
+    setup: "Use only Closest Vendor and CheckThat with at least 3 free bag slots and no open question."
     auto: true
     action:
       kind: manual
-      text: "A question appears. Click Yes. Press Run to make your bags count as almost full, then click Yes on the sell question (or This map when it names two vendors)."
+      text: "Press Run and accept the sell route with Yes or This map."
       commands:
-      - "/cvn nav chat"
+      - "/cvn nav auto"
+      - "/cvn bags 2"
       - "/cvn bags 200"
     expect: "A chat line names the vendor, its zone and its coordinates."
     verify:
@@ -178,15 +222,15 @@ sections:
       - pattern: "accepted: .+ via chat"
       scope: attempt
       label: "The real bag count crossed the threshold, the question named a vendor, and Yes gave the chat line"
-    notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Run picks the chat line, so it wins even with TomTom installed. Check 1.5 puts the bag threshold back."
+    notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Automatic navigation uses chat when only Closest Vendor and CheckThat are running. An external route cannot verify chat coordinates. Check 1.5 puts the bag threshold back."
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
     setup: "Needs: the sell question you answered with Yes."
     auto: true
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Walk to the vendor the sell question named, open its window and close it."
-    expect: "The waypoint goes away when the vendor window opens."
+      text: "Open the vendor window at the suggested destination."
+    expect: "The sell route ends when the vendor window opens."
     verify:
     - assertions
     assertions:
@@ -213,7 +257,7 @@ sections:
     title: "Look at the status window"
     action:
       kind: manual
-      text: "Look, then press Pass or Fail. Look at the status window on your screen."
+      text: "Look at the Bag space row in the status window."
     expect: "The status window shows the Bag space row in red with a Low label. Press Pass."
     verify:
     - player
@@ -231,7 +275,7 @@ sections:
     timeout: 10
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Press Run to put your bag warning back to normal."
+      text: "Press Run to clear the low bag space warning."
       commands:
       - "/cvn bags 2"
     expect: "The Bag space row leaves the status window."
@@ -251,7 +295,7 @@ sections:
       absent: true
       scope: attempt
       label: "The status window did not show the low Bag space row again"
-    notes: "The window line is written only when its text changes, so a line after the threshold change proves the low row left. No trigger clear line is written here: opening the vendor in check 1.3 already ended the sell warning, and a clear is logged only for a warning that is still open. Other rows, such as water, may stay in the window."
+    notes: "The window line is written only when its text changes, so a line after the threshold change proves the low row left. No trigger clear line is written here: opening the vendor in check 1.3 already ended the sell warning, and a clear is logged only for a warning that is still open. The window may close when the last row clears."
 - id: s2
   title: Questions from real vendor and trainer data
   intro: Each question comes from the real vendor and trainer data around you. Any class can ask for each one.
@@ -261,7 +305,7 @@ sections:
     auto: true
     action:
       kind: manual
-      text: "A question appears. Click No. Press Run to ask for a repair vendor, then click No."
+      text: "Press Run and decline the repair route."
       commands:
       - "/cvn test repair"
     expect: "A question names a repair vendor."
@@ -282,7 +326,7 @@ sections:
     auto: true
     action:
       kind: manual
-      text: "A question appears. Click No. Press Run to ask for a food vendor, then click No."
+      text: "Press Run and decline the food route."
       commands:
       - "/cvn test food"
     expect: "A question names a vendor that sells food."
@@ -300,11 +344,12 @@ sections:
     notes: "The count comes from the real bag contents, with the food items the addon knows. A character with no food shows 0 left."
   - id: cv.s2.5
     title: "Open a profession trainer"
+    setup: "Find a trainer who teaches a trade such as Herbalism or Mining. You need no training or skill points."
     auto: true
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Open the window of any profession trainer and close it."
-    expect: "The step finishes by itself after the trainer window opens."
+      text: "Open the profession training list and leave it open until this step passes."
+    expect: "The trainer lists available training and the check advances."
     verify:
     - assertions
     assertions:
@@ -332,10 +377,10 @@ sections:
     auto: true
     action:
       kind: manual
-      text: "A question appears. Click No. Press Run to ask for a trainer, then click No."
+      text: "Close the training list, press Run and decline the trainer route."
       commands:
       - "/cvn test trainer"
-    expect: "A question names the profession trainer you just opened."
+    expect: "A question names a profession trainer your account learned."
     verify:
     - assertions
     assertions:
@@ -347,7 +392,7 @@ sections:
       - contains: "question declined: trainer"
       scope: attempt
       label: "The trainer question named a trainer this account learned, with its distance, and No was answered"
-    notes: "The trainer from check 2.5 is learned and stands next to you, so it is the nearest one. The question is a test question: no skill threshold or profession is needed."
+    notes: "Stay on the same continent as the trainer from check 2.5. A known profession can take precedence. The question is a test question: no skill threshold or profession is needed."
 - id: s6
   title: Finish
   steps:
@@ -356,7 +401,7 @@ sections:
     auto: true
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Press Run to reload the game."
+      text: "Press Run to reload the game."
       commands:
       - "/reload"
     expect: "The game reloads."
@@ -376,7 +421,7 @@ sections:
     auto: true
     action:
       kind: manual
-      text: "Nothing appears. CheckThat checks by itself. Open the window of the vendor you opened after the sell question and close it."
+      text: "Open the same vendor window again."
     expect: "The step finishes by itself after the vendor window opens."
     verify:
     - assertions
@@ -393,7 +438,7 @@ sections:
     title: Turn test settings off, then check for Lua errors
     action:
       kind: manual
-      text: Nothing appears. CheckThat checks by itself. Press Run to turn test settings off, so your own settings come back, and to let CheckThat read its list of Lua errors for this run.
+      text: "Press Run to restore your settings and check for Lua errors."
       commands:
       - "/cvn testsettings off"
     expect: Chat says your own settings are back, and ClosestVendor raised no Lua error during this plan.
@@ -413,4 +458,4 @@ sections:
       absent: true
       scope: run
       label: ClosestVendor raised no Lua error in this run
-    notes: 'CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'
+    notes: 'The 120 seconds allow time to press Run. CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'
