@@ -69,14 +69,31 @@ sections:
       label: ClosestVendor is 1.14.3 or newer
     notes: The entry returns major*10000 + minor*100 + patch, so 1.14.3 is 11403. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s30.2
-    title: Turn on Lua errors and debug logging, then reload
+    title: Turn on Lua errors and debug logging
+    auto: true
     action:
       kind: manual
-      text: "Press Run to enable Lua errors and debug logging, require ammo confirmation and reload."
+      text: "Press Run to enable error reporting and debug logging and prevent automatic ammo purchases."
       commands:
       - "/console scriptErrors 1"
       - "/cvn debug on"
       - "/cvn buy ask"
+    expect: Ammo purchases require confirmation.
+    verify: [assertions]
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: debug log turned on
+      - contains: "setting changed: ammoBuyPrompt false -> true"
+      scope: attempt
+      label: Debug logging started and ammo buying requires confirmation
+  - id: cv.s30.3
+    title: Select the best ammo grade and reload
+    action:
+      kind: manual
+      text: "Press Run to select the best usable arrows and bullets and reload."
+      commands:
       - "/cvn arrows best"
       - "/cvn bullets best"
       - "/reload"
@@ -90,13 +107,12 @@ sections:
     - kind: log-sequence
       source: debug
       sequence:
-      - contains: debug log turned on
       - contains: "---- login ----"
       - contains: "test settings: on at login"
       - contains: "test settings: run already seen"
       - contains: "checkthat: run hook registered"
       scope: attempt
-      label: The debug log turned on, and the run had turned test settings on
+      label: Test settings survived the reload
     notes: No command turns test settings on, so the login line proves that the start of this run did. The debug log is off when the run starts, so the plan reads the lines of the login after the reload. If you repeat this step after the last step, test settings stay off and it fails. Then start a new run. Test settings put the tester's own settings aside for the whole plan, so every step sees the defaults it assumes; the last step turns them off. A Lua error popup is also caught by the last step of the plan, which reads CheckThat's error list.
 - id: s31
   title: Merchant and waypoint checks

@@ -92,7 +92,7 @@ for _, plan in ipairs(PLANS) do
     -- Setup turns the debug log on and reloads. The CheckThat run turned test settings on before, so no command does;
     -- the login after the reload proves it.
     local setupId = ("cv.s%d.2"):format(plan.first)
-    local setup = text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n  %- id: ") or text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n%- id: ") or ""
+    local setup = assert(text:match("\n  %- id: " .. setupId:gsub("%.", "%%.") .. "\n(.-)\n%- id: "))
     local cDebug, cReload = setup:find('"/cvn debug on"', 1, true), setup:find('"/reload"', 1, true)
     eq(cDebug ~= nil and cReload ~= nil and cDebug < cReload, true, setupId .. ": debug on, then /reload")
     eq(setup:find("/cvn testsettings", 1, true), nil, setupId .. " leaves test settings to the run")
@@ -108,7 +108,7 @@ for _, plan in ipairs(PLANS) do
     eq(tail:find('"/cvn testsettings off"', 1, true) ~= nil, true, plan.path .. ": the last step runs /cvn testsettings off")
     eq(tail:find("contains: 'test settings: off (own settings restored)'\n      scope: attempt\n", 1, true) ~= nil, true, plan.path .. ": the last step asserts the off line, scoped to the attempt")
     eq(tail:find("timeout: 120", 1, true) ~= nil, true, plan.path .. ": the last step waits for the player to press Run (timeout 120)")
-    eq(setup:find("title: Turn on Lua errors and debug logging, then reload", 1, true) ~= nil, true, setupId .. " has its title")
+    eq(setup:find("title: Turn on Lua errors and debug logging", 1, true) ~= nil, true, setupId .. " has its title")
     eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
     if plan.core then
@@ -135,6 +135,13 @@ for _, plan in ipairs(PLANS) do
     local lastId = all[#all] and all[#all].id
     eq(#all, count, plan.path .. ": the step scan sees every step (" .. #all .. " of " .. count .. ")")
     for _, st in ipairs(all) do
+        -- CheckThat App.MacroText hides Run above four lines or 255 bytes.
+        local commands = {}
+        for command in st.body:gmatch('\n      %- "(/[^"\n]+)"') do commands[#commands + 1] = command end
+        if st.body:find("      commands:", 1, true) then
+            eq(#commands >= 1 and #commands <= 4, true, st.id .. ": Run needs one to four visible commands")
+            eq(#table.concat(commands, "\n") <= 255, true, st.id .. ": Run fits the macro byte limit")
+        end
         local actionText = st.body:match("\n    action:\n      kind: manual\n      text: ([^\n]*)") or ""
         actionText = actionText:gsub('^"', ""):gsub("^'", "")
         eq(actionText ~= "" and not actionText:find("[.!?] "), true, st.id .. ": one action sentence")
@@ -153,7 +160,7 @@ for _, plan in ipairs(PLANS) do
             end
         end
         if st.body:find("\n    timeout: ", 1, true) then
-            local exempt = st.id:match("^cv%.s%d+%.[12]$") ~= nil and (st.id:match("^cv%.s(%d+)") == tostring(plan.first)) or st.id == lastId
+            local exempt = st.id == vid or st.id == lastId or st.body:find("reload: after_action", 1, true) ~= nil
             eq(exempt or st.body:find("absent: true", 1, true) ~= nil, true, st.id .. ": a timeout needs a required absence check")
             eq(st.body:find("\n    auto: true", 1, true) ~= nil, true, st.id .. ": only an automatic step has a timeout")
         end
@@ -170,7 +177,7 @@ for _, id in ipairs(RETIRED) do
 end
 -- The core plan is exactly the foundation steps: each system that makes the addon work, in the real game.
 do
-    local want = { "cv.s0.1", "cv.s0.2", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.4", "cv.s1.5", "cv.s2.1", "cv.s2.4", "cv.s2.5", "cv.s2.7",
+    local want = { "cv.s0.1", "cv.s0.2", "cv.s0.3", "cv.s0.4", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.4", "cv.s1.5", "cv.s2.1", "cv.s2.4", "cv.s2.5", "cv.s2.7",
                    "cv.s6.1", "cv.s6.2", "cv.s6.3" }
     local have = {}
     for id in read("plans/closestvendor.yaml"):gmatch("\n  %- id: (cv%.s%d+%.%d+)") do have[#have + 1] = id end

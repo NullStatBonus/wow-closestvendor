@@ -33,6 +33,7 @@ Class and profession checks that are not in the gate (ammo, reagents, pet food, 
 
 - **When:** run the core plan before each release, on WoW Forever and on Classic Era. Run a feature plan when you change its feature.
 - **Check and build them:** `make plan` (needs the installed `ct` tools; see AGENTS.md, CheckThat). It writes `build/<plan name>.ct` for each plan, and runs each plan's offline block at level 9 in the fake client twice, once as Classic Era and once as WoW Forever.
+- **Setup** uses three Run cards in the core plan and two in the merchant plan. Press Run on each card out of combat. The last setup card reloads the game. CheckThat hides Run above four command lines or 255 bytes.
 - **Run one** with the CheckThat addon (1.0.0 or newer, tested offline with toolkit 1.5.0) in game: type `/ct import`, paste the contents of one `.ct` file, type `/ct start ClosestVendor` and finish the run. Then type `/ct export` and `/reload` before you import another plan: a run uses the last plan imported. Steps marked automatic are judged from the debug log, CheckThat facts and ClosestVendor's entries; the others ask the player.
 - **Read a run back** with `ct collect --plan <plan file> --dest evidence` (the evidence folder is kept out of Git), or the `/ct-verify` skill.
 - **Cards** give one action and the expected result. Press Pass or Fail for visual checks.

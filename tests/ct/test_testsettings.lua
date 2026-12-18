@@ -57,12 +57,31 @@ ct.test("test settings hold across a reload, then give the player's own back", f
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "nothing left aside")
 end)
 
+-- covers: Plans run under test settings
+ct.test("merchant setup logs confirmation and keeps best grades after reload", function(ctx)
+    ctx.run("start")
+    ctx.slash("/cvn debug on")
+    ctx.slash("/cvn buy ask")
+    ctx.eq(logged("setting changed: ammoBuyPrompt false -> true"), 1, "merchant card evidence")
+    ctx.slash("/cvn arrows best")
+    ctx.slash("/cvn bullets best")
+    ctx.reload()
+    local cfg = ClosestVendorCharDB.cfg
+    ctx.eq(cfg.ammoBuyPrompt, true, "confirmation still required")
+    ctx.eq(cfg.arrowGrade, "best", "arrows")
+    ctx.eq(cfg.bulletGrade, "best", "bullets")
+end)
+
 -- covers: Deterministic release checks
 ct.test("core setup isolates the bag warning across reload", function(ctx)
     local before = mine()
     ctx.run("start")
+    ctx.slash("/cvn debug on")
+    ctx.eq(logged("debug log turned on"), 1, "setup begins")
     for _, command in ipairs({ "buy", "ammo", "supplies", "reagents", "trade", "dur" }) do
         ctx.slash("/cvn " .. command .. " off")
+        local key = command == "buy" and "ammoBuy" or command
+        ctx.eq(logged("setting changed: " .. key .. "Enabled true -> false"), 1, command .. " card evidence")
     end
     ctx.reload()
     ctx.advance(6)

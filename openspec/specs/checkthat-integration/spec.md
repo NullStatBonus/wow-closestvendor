@@ -96,7 +96,7 @@ The repository SHALL hold one core plan, `plans/closestvendor.yaml`, as the rele
 - **THEN** the automated tests fail
 
 ### Requirement: Plans run under test settings
-Each plan SHALL run under the test settings its CheckThat run turns on. Its setup step SHALL turn the debug log on and reload, without a test settings command, and SHALL assert that test settings were on at login and that the addon had already seen this run. Its last step SHALL turn test settings off and assert that the tester's own settings were restored. The core plan SHALL require ClosestVendor 1.14.1 and CheckThat 1.0.0 or newer.
+Each plan SHALL run under the test settings its CheckThat run turns on. Its setup cards SHALL turn the debug log on and reload once, without a test settings command, and SHALL assert that test settings were on at login and that the addon had already seen this run. Its last step SHALL turn test settings off and assert that the tester's own settings were restored. The core plan SHALL require ClosestVendor 1.14.3 and CheckThat 1.0.0 or newer.
 
 #### Scenario: Tester with own settings
 - **WHEN** a tester whose settings say "Navigate without asking" runs the core plan
@@ -109,6 +109,10 @@ Each plan SHALL run under the test settings its CheckThat run turns on. Its setu
 #### Scenario: CheckThat too old for the plan
 - **WHEN** a tester imports the core plan into a CheckThat older than 1.0.0
 - **THEN** CheckThat refuses the plan
+
+#### Scenario: Run commands fit the step card
+- **WHEN** a step supplies commands
+- **THEN** it SHALL use at most four lines and 255 bytes, including line breaks
 
 ### Requirement: Test settings follow the CheckThat run
 At login, register the CheckThat run callback when available. Each ClosestVendor run SHALL enable test settings once. On end, replacement or deletion, restore the original settings and both window positions, discarding test changes. Also restore them at login if CheckThat, its callback or the open run is missing. Manually enabled test settings SHALL stay on.
