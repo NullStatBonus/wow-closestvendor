@@ -5,7 +5,7 @@ title: 'ClosestVendor in-game test plan: core'
 preamble: |-
   This is the release check: the few things that make ClosestVendor work in the real game. One ordinary character runs it, once on WoW Forever and once on Classic Era. Any class and any level works, and you need no profession.
   Stand in a capital city, such as Stormwind or Orgrimmar, where a vendor and a profession trainer are both within about 30 yards. Have at least 3 free bag slots, and play with no addon except ClosestVendor and CheckThat.
-  Setup disables automatic ammo buying for this run. Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
+  Setup turns off ammo buying and warnings unrelated to bag space for this run. Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
   Use Run when shown. Only visual checks need Pass or Fail.
   This plan is the release gate. A feature that needs deeper checks gets its own feature plan when it is built or changed.
   Import the plan, finish it and export it (|cff99ccff/ct export|r, optionally |cff99ccff/cvn debug off|r, then |cff99ccff/reload|r).
@@ -102,11 +102,16 @@ sections:
     title: Turn on Lua errors and debug logging, then reload
     action:
       kind: manual
-      text: "Press Run to enable Lua errors and debug logging, disable ammo buying and reload."
+      text: "Press Run to enable Lua errors and debug logging, isolate bag warnings and reload."
       commands:
       - "/console scriptErrors 1"
       - "/cvn debug on"
       - "/cvn buy off"
+      - "/cvn ammo off"
+      - "/cvn supplies off"
+      - "/cvn reagents off"
+      - "/cvn trade off"
+      - "/cvn dur off"
       - "/reload"
     expect: The game reloads and chat says test settings are on.
     verify:
@@ -140,6 +145,7 @@ sections:
       text: "Press Run and accept the sell route with Yes or This map."
       commands:
       - "/cvn nav native"
+      - "/cvn bags 2"
       - "/cvn bags 200"
     expect: "A waypoint to the vendor shows on your map. Press Pass."
     verify:
@@ -159,13 +165,14 @@ sections:
     title: "Classic Era: make bag space low and click Yes"
     clients:
     - classic-era
-    setup: "Needs: at least 3 free bag slots, so the default bag threshold 2 leaves the sell warning off before the step. No question is open."
+    setup: "Use only Closest Vendor and CheckThat with at least 3 free bag slots and no open question."
     auto: true
     action:
       kind: manual
       text: "Press Run and accept the sell route with Yes or This map."
       commands:
-      - "/cvn nav chat"
+      - "/cvn nav auto"
+      - "/cvn bags 2"
       - "/cvn bags 200"
     expect: "A chat line names the vendor, its zone and its coordinates."
     verify:
@@ -179,7 +186,7 @@ sections:
       - pattern: "accepted: .+ via chat"
       scope: attempt
       label: "The real bag count crossed the threshold, the question named a vendor, and Yes gave the chat line"
-    notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Run picks the chat line, so it wins even with TomTom installed. Check 1.5 puts the bag threshold back."
+    notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Automatic navigation uses chat when only Closest Vendor and CheckThat are running. An external route cannot verify chat coordinates. Check 1.5 puts the bag threshold back."
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
     setup: "Needs: the sell question you answered with Yes."
@@ -252,7 +259,7 @@ sections:
       absent: true
       scope: attempt
       label: "The status window did not show the low Bag space row again"
-    notes: "The window line is written only when its text changes, so a line after the threshold change proves the low row left. No trigger clear line is written here: opening the vendor in check 1.3 already ended the sell warning, and a clear is logged only for a warning that is still open. Other rows, such as water, may stay in the window."
+    notes: "The window line is written only when its text changes, so a line after the threshold change proves the low row left. No trigger clear line is written here: opening the vendor in check 1.3 already ended the sell warning, and a clear is logged only for a warning that is still open. The window may close when the last row clears."
 - id: s2
   title: Questions from real vendor and trainer data
   intro: Each question comes from the real vendor and trainer data around you. Any class can ask for each one.
@@ -301,10 +308,11 @@ sections:
     notes: "The count comes from the real bag contents, with the food items the addon knows. A character with no food shows 0 left."
   - id: cv.s2.5
     title: "Open a profession trainer"
+    setup: "Find a trainer who teaches a trade such as Herbalism or Mining. You need no training or skill points."
     auto: true
     action:
       kind: manual
-      text: "Open a profession trainer’s training list and leave it open until this step passes."
+      text: "Open the profession training list and leave it open until this step passes."
     expect: "The trainer lists available training and the check advances."
     verify:
     - assertions

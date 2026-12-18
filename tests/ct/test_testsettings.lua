@@ -57,6 +57,25 @@ ct.test("test settings hold across a reload, then give the player's own back", f
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "nothing left aside")
 end)
 
+-- covers: Deterministic release checks
+ct.test("core setup isolates the bag warning across reload", function(ctx)
+    local before = mine()
+    ctx.run("start")
+    for _, command in ipairs({ "buy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+        ctx.slash("/cvn " .. command .. " off")
+    end
+    ctx.reload()
+    ctx.advance(6)
+    ctx.eq(ctx.entry("active"), nil, "no competing warning on empty bags")
+    local cfg = ClosestVendorCharDB.cfg
+    for _, key in ipairs({ "ammoBuy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+        ctx.eq(cfg[key .. "Enabled"], false, key .. " disabled during test")
+    end
+    ctx.eq(cfg.bagEnabled, true, "bag warning remains enabled")
+    ctx.run("end", { reason = "ended" })
+    ctx.same(mine(), before, "original preferences restored")
+end)
+
 -- covers: Test settings follow the CheckThat run
 ct.test("a run turns test settings on once and restores them at its end", function(ctx)
     ctx.slash("/cvn debug on")

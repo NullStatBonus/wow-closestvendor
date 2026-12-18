@@ -112,8 +112,15 @@ for _, plan in ipairs(PLANS) do
     eq(tail:find("scope: run", 1, true) ~= nil and tail:find("auto: true", 1, true) ~= nil, true, plan.path .. ": the no-Lua-error step is automatic and covers the run")
 
     if plan.core then
-        local off = setup:find('"/cvn buy off"', 1, true)
-        eq(off ~= nil and off < cReload, true, "no automatic ammo orders during core checks")
+        for _, name in ipairs({ "buy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+            local off = setup:find('"/cvn ' .. name .. ' off"', 1, true)
+            eq(off ~= nil and off < cReload, true, "isolate bag warning before reload: " .. name)
+        end
+        for i, provider in ipairs({ "native", "auto" }) do
+            local route = text:match("cv%.s1%." .. i .. "\n(.-)\n  %- id: ")
+            eq(route:find('"/cvn nav ' .. provider .. '"', 1, true) ~= nil, true, provider .. " route")
+            eq(route:find('"/cvn bags 2"\n      - "/cvn bags 200"', 1, true) ~= nil, true, "retry crosses threshold")
+        end
     end
     local all, cur = {}, nil
     for line in (text .. "\n- id: end\n"):gmatch("([^\n]*)\n") do

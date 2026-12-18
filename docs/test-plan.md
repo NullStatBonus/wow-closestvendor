@@ -25,7 +25,7 @@ One ordinary character runs it, once on each client. Any class and any level wor
 
 ## Feature plans
 
-A feature plan goes deep on one feature. Write one when you build or change a feature, as `plans/closestvendor.<feature>.yaml`, and run it then. It may need a character with a class, a profession or an addon, and each step says so first. Feature plans are not part of the release gate. The [merchant and waypoint plan](../plans/closestvendor.merchant.yaml) uses s30 to s32. Decline the hunter purchase prompt. On Forever, check that the map pin returns after the demo. The core plan disables automatic ammo buying during its vendor visits.
+A feature plan goes deep on one feature. Write one when you build or change a feature, as `plans/closestvendor.<feature>.yaml`, and run it then. It may need a character with a class, a profession or an addon, and each step says so first. Feature plans are not part of the release gate. The [merchant and waypoint plan](../plans/closestvendor.merchant.yaml) uses s30 to s32. Decline the hunter purchase prompt. On Forever, check that the map pin returns after the demo. The core plan turns off automatic ammo buying and unrelated warnings before reload. On Era, use only Closest Vendor and CheckThat so the route goes to chat. At the profession trainer, keep the training list open until the check passes.
 
 Class and profession checks that are not in the gate (ammo, reagents, pet food, reminders, buying, the combat and dungeon holds) are covered by the unit tests. Checks that need real game data move to the offline block with recorded calls (#74).
 
