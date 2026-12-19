@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "faults": {
+    "channel-not-saved": {
+      "scenario": "presentation",
+      "check": "channel saved",
+      "file": "Options.lua",
+      "source": "if channels[v] and v ~= cfg.soundChannel then cfg.soundChannel = v; onChange(); O.Refresh() end",
+      "operator": "eq",
+      "diagnostic": "channel saved: expected Master, got nil"
+    }
+  }
+}

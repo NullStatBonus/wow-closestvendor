@@ -4,6 +4,8 @@
 
 `.github/workflows/ci.yml` runs the tests and checks. It runs on every push to `main` and on every pull request.
 
+Before handing off the sound and vendor plan, run `make plan` and `make review-presentation` with the two pinned Blizzard UI sources configured for CheckThat. The latter checks the real settings workflow and a deliberate failure on each client. The report is in `build/presentation.review.json`. Audio and drawing need the game.
+
 ## One-time setup
 
 1. Create the addon project on each site. Use the text and field values in [listing.md](listing.md). Note the ID of each project.

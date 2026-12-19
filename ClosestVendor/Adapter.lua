@@ -492,6 +492,19 @@ local function scanExternal(DB, mapIds)
     return list, skipped
 end
 
+function A.vendorTitle(id)
+    local db = NorgannonDB
+    if type(id) ~= "number" or type(db) ~= "table" or type(db.RequireSchema) ~= "function"
+        or not call("NorgannonDB.RequireSchema", db.RequireSchema, db, 1, 1) then return end
+    local function read(method)
+        if type(db[method]) ~= "function" then return end
+        local rec = call("NorgannonDB." .. method, db[method], db, "npcs", id)
+        local role = type(rec) == "table" and rec.subName
+        if type(role) == "string" and role:find("%S") and not role:find("[|%c]") then return role end
+    end
+    return read("PeekLocale") or read("Peek")
+end
+
 function A.externalVendors(mapIds)
     local DB = NorgannonDB
     if type(DB) ~= "table" then return end
@@ -776,10 +789,26 @@ end
 
 -- Play a game sound by id (PlaySound), or, when file is true, a sound file by path or file id
 -- (PlaySoundFile). A missing or failing call is reported once and skipped.
-function A.playSound(id, file)
-    if file then
-        if type(id) == "string" or type(id) == "number" then call("PlaySoundFile", PlaySoundFile, id) end
-    elseif type(id) == "number" then call("PlaySound", PlaySound, id) end
+local routes = {Master=true, SFX=true, Music=true, Ambience=true, Dialog=true}
+function A.playSound(id, file, channel)
+    if type(id) ~= "number" and not (file and type(id) == "string") then return end
+    local name, fn = "PlaySound", PlaySound
+    if file then name, fn = "PlaySoundFile", PlaySoundFile end
+    if routes[channel] then return call(name, fn, id, channel) end
+    return call(name, fn, id)
+end
+
+function A.soundMuted(channel)
+    local get = C_CVar and C_CVar.GetCVar or GetCVar
+    if not get then return end
+    local function off(key)
+        return tonumber(call("GetCVar", get, "Sound_" .. key)) == 0
+    end
+    if off("EnableAllSound") or off("MasterVolume") then return true end
+    channel = routes[channel] and channel or "SFX"
+    if channel ~= "Master" then
+        return off("Enable" .. channel) or off(channel .. "Volume")
+    end
 end
 
 -- LibSharedMedia-3.0 when another addon provides it (Closest Vendor does not ship it), else nil.
@@ -864,9 +893,12 @@ end
 
 -- What the navigation adapters need from the game (late-loaded addons are looked up at use).
 function A.navApi(print)
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    local waypoint
+    if not loaded or call("IsAddOnLoaded", loaded, "WaypointUI") ~= false then waypoint = WaypointUIAPI end
     return {
         isAddOnLoaded = A.isAddOnLoaded,
-        TomTom = TomTom, WaypointUIAPI = WaypointUIAPI,
+        TomTom = TomTom, WaypointUIAPI = waypoint,
         C_Map = C_Map, C_SuperTrack = C_SuperTrack, UiMapPoint = UiMapPoint,
         print = print,
         mapName = A.mapName,
@@ -874,6 +906,28 @@ function A.navApi(print)
 end
 
 -- Choice menu ------------------------------------------------------------------------------
+
+-- Blizzard categories are launchers only. All pages use the same LTT host.
+function A.settingsLaunchers(o)
+    local lib = ns.LTTProvider(14, "NewControl")
+    if not lib or not Settings or not Settings.RegisterCanvasLayoutCategory then return end
+    local function register(id, parent)
+        local panel = call("CreateFrame", CreateFrame, "Frame")
+        if not panel then return end
+        local title = parent and o.tree.args[id].name or ns.L["Closest Vendor"]
+        local button = lib.NewControl(panel, {kind="button", title=title, run=function() o.Open(o.APP,id) end})
+        if not button then return end
+        button.frame:SetPoint("TOPLEFT", 16, -16)
+        if parent then
+            return call("Settings.RegisterCanvasLayoutSubcategory", Settings.RegisterCanvasLayoutSubcategory, parent, panel, title)
+        end
+        return call("Settings.RegisterCanvasLayoutCategory", Settings.RegisterCanvasLayoutCategory, panel, title)
+    end
+    local root = register("home")
+    if not root then return end
+    for _, id in ipairs(o.SUBPAGES) do register(id, root) end
+    call("Settings.RegisterAddOnCategory", Settings.RegisterAddOnCategory, root)
+end
 
 function A.hasMenu()
     if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then return true end

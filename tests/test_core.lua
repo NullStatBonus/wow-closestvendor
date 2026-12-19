@@ -141,6 +141,21 @@ local function boot(opts)
     env._G = env
 
     local ns = {}
+    if opts.settings then
+        local function register() g.settings.categories=g.settings.categories+1;return {} end
+        env.Settings.RegisterCanvasLayoutCategory=register
+        env.Settings.RegisterCanvasLayoutSubcategory=register
+        ns.LTTProvider=function(_,method)
+            if method=="NewControl" then return {NewControl=function() return {frame={SetPoint=function() end}} end} end
+            if method=="NewSettingsWindow" then return {NewSettingsWindow=function()
+                return {Open=function(id)
+                    g.settings.dialog.Open()
+                    g.settings.page=id
+                    return true
+                end}
+            end} end
+        end
+    end
     for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
         setmetatable(ns, nil)
         local chunk = assert(loadfile("ClosestVendor/" .. f .. ".lua"))
@@ -1002,22 +1017,15 @@ g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
 eq(has(win.box.text, "navigation: tomtom"), true, "report names the navigation method in use")
 
--- No window available: the facts and the newest entries go to chat; a pipe cannot escape.
+-- No window available: protect local history.
 g = boot(); login(g)
 g.env.SlashCmdList.CLOSESTVENDOR("debug on")
 g.env.ClosestVendorCharDB.log.entries[#g.env.ClosestVendorCharDB.log.entries + 1] = { t = 1, msg = "odd|text" }
 g.frameThrows = "ClosestVendorReport"
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 local chat = table.concat(g.printed, "\n")
-eq(has(chat, "addon version: 0.1.0"), true, "fallback prints the facts")
-eq(has(chat, "odd||text"), true, "fallback prints the entries, pipe doubled")
-for i = 1, 40 do g.env.ClosestVendorCharDB.log.entries[#g.env.ClosestVendorCharDB.log.entries + 1] = { t = i, msg = "filler " .. i } end
-g.printed = {}
-g.env.SlashCmdList.CLOSESTVENDOR("log")
-local filler = 0
-for _, line in ipairs(g.printed) do if line:find("filler", 1, true) then filler = filler + 1 end end
-eq(filler, 20, "fallback prints only the newest 20 entries")
-eq(has(table.concat(g.printed, "\n"), "filler 40"), true, "the newest is among them")
+eq(has(chat,"report window is unavailable"),true,"explain missing report window")
+eq(has(chat,"odd"),false,"never print history into chat")
 
 -- /cvn log clear.
 g = boot(); login(g)
@@ -2519,7 +2527,7 @@ do
     shared.Bell = nil
     gg.bag = { { 117, 1 }, { 159, 30 } }
     gg.env.SlashCmdList.CLOSESTVENDOR("test remind")
-    eq(table.concat(kits, ",") .. "|" .. gg.env.ClosestVendorCharDB.cfg.remindSound, "3081|lsm:Bell", "pack gone: the whisper ping plays and the choice stays saved")
+    eq(table.concat(kits, ",") .. "|" .. gg.env.ClosestVendorCharDB.cfg.remindSound, "|lsm:Bell", "pack gone: no replacement cue and the choice stays saved")
 end
 
 -- Status window: the Supplies rows follow the bags and the pet.
@@ -2791,9 +2799,14 @@ do
     eq(#menu.items >= 2 and #menu.items <= 4, true, "the default and up to three others: " .. #menu.items)
     eq(menu.items[1].checked, true, "the default is marked")
     eq(#g.tomtom, 0, "opening the menu sets no waypoint")
+    eq(has(menu.items[1].text," — "),false,"no inferred title without NorgannonDB")
+    g.env.NorgannonDB={RequireSchema=function() return true end,PeekLocale=function() return {subName="General Goods"} end}
+    more.scripts.OnClick()
+    eq(has(menu.items[1].text," — General Goods"),true,"the role is shown on the menu")
+    g.env.NorgannonDB=nil
     local second = menu.items[2].text
     menu.items[2].pick()
-    local name = second:match("^(.-) %(")
+    local name = second:match("^(.-) — ")
     eq(g.tomtom[#g.tomtom], name, "picking the second entry pins it")
     eq(has(lastPrinted(g), "Navigating to " .. name), true, "and chat names it: " .. lastPrinted(g))
 

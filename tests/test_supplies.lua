@@ -133,7 +133,7 @@ do
     id, file = S.SoundId("whisper")
     eq(tostring(id) .. "/" .. tostring(file), "3081/nil", "a built-in is a game sound id")
     id, file = S.SoundId("lsm:Gone")
-    eq(tostring(id) .. "/" .. tostring(file), "3081/nil", "a shared sound that is missing plays the default")
+    eq(tostring(id) .. "/" .. tostring(file), "nil/nil", "a missing shared sound stays silent")
     eq(S.FindSound("air HORN") .. "|" .. S.FindSound("bell (sound pack)") .. "|" .. S.FindSound("lsm:bell"), "lsm:Air Horn|lsm:Bell|lsm:Bell", "name, label or key, case ignored")
     eq(S.SoundLabel("lsm:Gone"), "Gone (sound pack)", "a missing saved sound keeps its name")
     eq(#S.SoundList("lsm:Gone"), 8, "and is listed once while it is saved")
@@ -146,7 +146,7 @@ do
     eq(#S.SoundList(), 5, "a library that shares nothing lists only the built-ins")
     S.media = nil
     eq(#S.SoundList(), 5, "no library: only the built-ins")
-    eq(S.SoundId("lsm:Bell"), 3081, "no library: a saved shared sound plays the default")
+    eq(S.SoundId("lsm:Bell"), nil, "no sound library stays silent")
     eq(S.FindSound("bell"), nil, "no library: not a choice")
 end
 

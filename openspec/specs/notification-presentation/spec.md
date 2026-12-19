@@ -87,3 +87,10 @@ Toast SHALL use the shared compact family with neutral title, secondary context 
 #### Scenario: Toast controls
 - **WHEN** Appearance displays toast settings
 - **THEN** black is the default surface; background and text/icon opacity accept 0–100, scale accepts 50–200, and Move and Reset position are offered, with no toast lock
+
+### Requirement: Notification sound channel
+Closest Vendor SHALL share one optional character channel between preview and actual playback.
+
+#### Scenario: Notification sound channel on a supported client
+- **WHEN** the player opens the relevant control
+- **THEN** selecting a channel is silent and Play uses the selected channel.

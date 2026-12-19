@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "cards": {
+    "cv.s33.1": {
+      "place": "here",
+      "action": false,
+      "scenario": "presentation",
+      "check": "version"
+    },
+    "cv.s33.2": {
+      "place": "here",
+      "after": [
+        "cv.s33.1"
+      ],
+      "scenario": "presentation",
+      "check": "restored after reload"
+    },
+    "cv.s34.1": {
+      "place": "here",
+      "after": [
+        "cv.s33.2"
+      ],
+      "live": "Sound opens silently with both selectors and Play visible.",
+      "window": "sound",
+      "scenario": "presentation",
+      "check": "sound opens"
+    },
+    "cv.s34.2": {
+      "place": "here",
+      "after": [
+        "cv.s34.1"
+      ],
+      "live": "Master is selected without playing a sound.",
+      "window": "sound",
+      "scenario": "presentation",
+      "check": "channel saved"
+    },
+    "cv.s34.3": {
+      "place": "here",
+      "after": [
+        "cv.s34.2"
+      ],
+      "live": "You hear one whisper ping.",
+      "window": "sound"
+    },
+    "cv.s34.4": {
+      "place": "here",
+      "after": [
+        "cv.s34.3"
+      ],
+      "live": "The Bag space row shows a right arrow.",
+      "window": "tracker",
+      "check": "bag row",
+      "scenario": "presentation"
+    },
+    "cv.s34.5": {
+      "place": "here",
+      "after": [
+        "cv.s34.4"
+      ],
+      "live": "Vendors show distances and available titles without changing your waypoint.",
+      "window": "tracker"
+    },
+    "cv.s35.1": {
+      "place": "here",
+      "after": [
+        "cv.s34.5"
+      ],
+      "scenario": "presentation",
+      "check": "settings restored"
+    }
+  }
+}

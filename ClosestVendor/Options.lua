@@ -9,6 +9,7 @@ local function library(name)
     if ok then return lib end
 end
 function O.Refresh()
+    if O.window and O.window.Refresh then return O.window.Refresh() end
     local reg = library("AceConfigRegistry-3.0")
     if reg then pcall(reg.NotifyChange, reg, O.APP) end
 end
@@ -16,8 +17,8 @@ end
 O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "about" }
 function O.Register(cfg, defaults, onChange, class, pickColor, note)
     if O.tree then return O.APP end
-    local reg, dialog = library("AceConfigRegistry-3.0"), library("AceConfigDialog-3.0")
-    if not (reg and dialog and library("AceGUI-3.0")) then
+    local reg = library("AceConfigRegistry-3.0")
+    if not (reg and ns.LTTProvider) then
         O.failure = "Required AceConfig/AceGUI libraries unavailable"
         if note then note(O.failure) end
         return
@@ -140,8 +141,14 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         get = function() return "" end,
         set = function(_, v) if type(v) == "string" and v:match("%S") then run("find " .. v) end end })
     public(notices, "appearance.notification-style", L["Style"])
-    local sound = select(soundPage, "remindSound", L["Notification sound"], sounds)
-    sound.set = function(_, v) cfg.remindSound = v; onChange(); run("sound " .. v) end
+    select(soundPage, "remindSound", L["Notification sound"], sounds)
+    local channels = { Master=L["Master"], SFX=L["Sound effects"], Music=L["Music"], Ambience=L["Ambience"], Dialog=L["Dialog"] }
+    local channel = select(soundPage, "soundChannel", L["Sound channel"], channels)
+    channel.sorting = {"Master", "SFX", "Music", "Ambience", "Dialog"}
+    channel.get = function() return channels[cfg.soundChannel] and cfg.soundChannel or "SFX" end
+    channel.set = function(_, v)
+        if channels[v] and v ~= cfg.soundChannel then cfg.soundChannel = v; onChange(); O.Refresh() end
+    end
     action(notices, "preview", L["Preview"], function() run("preview notice") end)
     local isWarning = function() return cfg.notificationStyle == "warning" end
     add(notices, "warningLook", { type = "description", fontSize = "small", hidden = function() return not isWarning() end,
@@ -264,7 +271,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     section(advanced, "debugHeading", L["Debug"], "debug")
     context(home, "noticeHelp", L["Turn On-screen notice off to keep only the chat line. Choose the style and sound under Appearance."], "autoNotice")
     context(notices, "styleHelp", L["Turn notifications on or off on Home. Set the sound on the Sound tab. Preview does not change your settings."], "appearance.notification-style")
-    intro(soundPage, L["Choose the sound that plays with every notification. Choosing a sound plays it; None is silent."])
+    intro(soundPage, L["Choose the sound that plays with every notification. Press Play to test it. None is silent."])
     context(soundPage, "soundHelp", L["Routes, class reminders and test messages all use this sound. No sound plays while On-screen notice is off. Questions play no notification sound."], "remindSound")
     context(notices, "toastHelp", L["Move shows a placeholder. Select Done to save. Select Cancel or press Escape to discard changes. Reset position changes only the position."], "appearance.toast.background-opacity")
     notices.toastHelp.hidden = isWarning
@@ -291,26 +298,58 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local ok, err = pcall(reg.RegisterOptionsTable, reg, O.APP, tree)
     if not ok then O.failure = tostring(err); if note then note(O.failure) end; return end
     O.tree = tree
-    -- Match KeepThat's initial size; Ace retains manual resizing between opens.
-    if dialog.SetDefaultSize then pcall(dialog.SetDefaultSize, dialog, O.APP, 600, 460) end
-    -- The game's AddOns list, as in KeepThat: the Closest Vendor entry shows Home and every other
-    -- top-level page is listed under it. Optional native registration must never prevent the
-    -- standalone tree from opening.
-    local registered, why = pcall(function()
-        dialog:AddToBlizOptions(O.APP, L["Closest Vendor"], nil, "home")
-        for _, key in ipairs(O.SUBPAGES) do
-            dialog:AddToBlizOptions(O.APP, pages[key].name, L["Closest Vendor"], key)
-        end
-    end)
-    if note then note(registered and "AceConfig registered; standalone settings available" or "AceConfig standalone only: " .. tostring(why)) end
+    O.cfg, O.changed, O.note = cfg, onChange, note
+    if ns.Adapter and ns.Adapter.settingsLaunchers then
+        local registered, why = pcall(ns.Adapter.settingsLaunchers, O)
+        if not registered and note then note("Settings launchers unavailable: " .. tostring(why)) end
+    end
     return O.APP
 end
 -- Where a page name lives in the tree.
 O.PATHS = { ammo = { "restock", "ammo" }, reagents = { "restock", "reagents" }, supplies = { "restock", "supplies" },
     sound = { "appearance", "sound" }, notifications = { "appearance", "notices" }, ["status-window"] = { "appearance", "hud" } }
+local function settings(lib)
+    local pages = {}
+    for _, id in ipairs({"home", "restock", "ammo", "reagents", "supplies", "navigation", "appearance",
+        "notifications", "status-window", "sound", "advanced", "about"}) do
+        local path = O.PATHS[id] or {id}
+        local node = O.tree
+        for _, key in ipairs(path) do node = node.args[key] end
+        local page = {id=id, title=node.name, path=path}
+        if ns.Shared then
+            page.render = ns.Shared.Page(lib, O, id)
+            if page.render then page.path = nil end
+        end
+        pages[#pages+1] = page
+    end
+    return lib.NewSettingsWindow({
+        app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
+        icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
+        scope=function() return L["Character"] end,
+        recovery={
+            message=function(_, title) return L["Could not load %s. Try again or select another page."]:format(title) end,
+            retry=L["Retry"],
+            report=function(id, phase, err)
+                O.failure = id .. " " .. phase .. " " .. tostring(err)
+                if O.note then O.note(O.failure) end
+            end,
+        },
+    })
+end
+
 function O.Open(_, page)
-    local dialog = library("AceConfigDialog-3.0")
-    if not (O.tree and dialog) then return false, O.failure end
-    local ok = pcall(function() dialog:Open(O.APP); dialog:SelectGroup(O.APP, unpack(O.PATHS[page or "home"] or { page or "home" })) end)
-    return ok
+    if not O.tree then return false, O.failure end
+    local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewForm", "NewFieldRow",
+        "NewControl", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
+        "NewChoiceCards", "NewAbout", "LibraryVersions")
+    if not lib then O.failure = minor; return false, minor end
+    if O.window and O.minor ~= minor then O.window.Close(); O.window, O.widgets = nil,nil end
+    if not O.window then
+        O.window, O.failure = settings(lib)
+        O.minor = minor
+    end
+    if not O.window then return false, O.failure end
+    local opened, why = O.window.Open(page or "home")
+    if not opened then O.failure = why end
+    return not not opened, why
 end

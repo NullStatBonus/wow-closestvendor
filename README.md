@@ -60,9 +60,9 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
-- **At-a-glance HUD:** Only appears when something qualifies, highlights low items in red with a **Low** label, and supports one-click routing (even in combat).
-- **Other sellers (`>` arrow):** Click a row's arrow to pick from up to three alternative nearby vendors (or the closest auctioneer if enabled).
-- **Clean notifications & sounds:** Compact **Toast** (default) or **Warning** text with your choice of sound, including any LibSharedMedia sound pack (SharedMedia, DBM, BigWigs, WeakAuras).
+- **Status window** · A Low label marks warnings. Select a row with alternatives to compare destinations.
+- **Other vendors** · Compare up to four destinations, then select **Set waypoint**. With NorgannonDB, known NPC titles appear beside names.
+- **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for this character. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup

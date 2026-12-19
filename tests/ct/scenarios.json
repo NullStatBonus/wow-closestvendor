@@ -1,0 +1,42 @@
+{
+  "era": {
+    "presentation": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "sound opens",
+        "channel saved",
+        "play available",
+        "bag row",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing",
+        "C_SuperTrack": "client routing",
+        "UiMapPoint": "client routing"
+      }
+    }
+  },
+  "forever": {
+    "presentation": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "sound opens",
+        "channel saved",
+        "play available",
+        "bag row",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing"
+      }
+    }
+  }
+}

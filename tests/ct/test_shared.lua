@@ -1,0 +1,125 @@
+local ct = ...
+
+-- covers: Character settings window
+-- covers: Shared controls
+-- covers: Notification sound channel
+ct.test("shared settings use the bundled provider without edits", function(ctx)
+    local ns = ctx.ns
+    local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewSoundPicker", "NewTracker", "NewCopyWindow")
+    ctx.ok(lib, tostring(minor))
+    local cfg, o = ClosestVendorCharDB.cfg, ns.Options
+    for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
+        local ok,why = o.Open(o.APP,id)
+        ctx.ok(ok, id .. " " .. tostring(why or o.failure))
+        ctx.eq(o.window.id,id,id)
+    end
+    ctx.eq(cfg.soundChannel,nil,"opening settings leaves the route implicit")
+    local audio = o.widgets.sound
+    ctx.ok(audio.play,"shared sound picker")
+    audio.sound.options.set("none")
+    ctx.eq(cfg.remindSound,"none","selection")
+    audio.channel.options.set("Dialog")
+    ctx.eq(cfg.soundChannel,"Dialog","channel selection")
+    ctx.eq(o.widgets.notifications.audio.channel.options.get(),"Dialog","same channel")
+    o.window.Close()
+end)
+
+-- covers: Compare destinations
+ct.test("shared choices require confirmation",function(ctx)
+    local chosen
+    local view = ctx.ns.Shared.Vendors("Other vendors", {
+        {id=1,text="Merchant",func=function() chosen=1 end},
+        {id=2,text="Merchant",func=function() chosen=2 end},
+    })
+    ctx.click(view.list.rows[2])
+    ctx.eq(chosen,nil,"selection is silent")
+    ctx.click(view.buttons[1])
+    ctx.eq(chosen,2,"pins only on explicit action")
+    local reopened=ctx.ns.Shared.Vendors("New search",{
+        {text="Other",func=function() chosen=3 end},
+    })
+    ctx.eq(reopened,view,"reuse one window")
+    ctx.click(view.list.rows[1])
+    ctx.type(view.list.search,"absent")
+    ctx.eq(#view.list.filtered,0,"no matching rows")
+    ctx.eq(view.buttons[1]:IsEnabled(),false,"filtered selection cleared")
+    view.Close()
+    ctx.eq(chosen,2,"cancel keeps the prior choice")
+    local third=ctx.ns.Shared.Vendors("Different order",{
+        {npc=302,text="Merchant",func=function() chosen=302 end},
+        {npc=301,text="Merchant",func=function() chosen=301 end}})
+    ctx.click(third.list.rows[1])
+    ctx.click(third.buttons[1])
+    ctx.eq(chosen,302,"identity belongs to NPC, not index")
+end)
+
+-- covers: Shared support copy
+ct.test("shared logging keeps time and bounds",function(ctx)
+    local store={enabled=true,entries={{t=5,msg="legacy"}}}
+    local log=ctx.ns.Log.New(store,function() return 0 end,2)
+    log.Add("test entry")
+    ctx.ok(store.entries[2].msg:find("%[Closest Vendor%] %[INFO%] %[Core%] test entry$"),"shared format")
+    ctx.eq(store.entries[2].t,0,"numeric clock")
+    log.SetEnabled(false);log.Add("off")
+    ctx.eq(store.entries[1].msg,"legacy","keeps previous entries")
+end)
+
+-- covers: Shared controls
+ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
+    local ns=ctx.ns
+    local clicks={}
+    local tracker=ns.Tracker.New({cfg={hudLocked=false},pos={},shiftDown=function() return false end,
+        choiceTitle=function() return "Other vendors" end,
+        choose=function(row) clicks[#clicks+1]=row.key end,go=function() error("unexpected navigation") end})
+    local function show(key)
+        tracker.Show({{key=key,text=key,routable=true}})
+    end
+    show("repair")
+    ctx.click(tracker.list.rows[1].secondary)
+    show("bag")
+    ctx.click(tracker.list.rows[1])
+    ctx.same(clicks,{"repair","bag"},"one callback per row")
+    tracker.Demo({{key="fake",text="preview",routable=true}})
+    ctx.click(tracker.list.rows[1])
+    ctx.eq(#clicks,2,"preview is inert")
+    tracker.Demo(nil)
+    local toast=ns.Toast.New({cfg={},pos={}})
+    toast.Show("test")
+    ctx.ok(toast.stack,"shared toast")
+    ctx.ok(toast.Move.Begin(),"start")
+    toast.Move.Cancel()
+    ctx.eq(toast.Move.active,false,"cancel")
+end)
+
+-- covers: Notification sound channel
+ct.test("explicit Play submits one request and silent choices submit none",
+    {mocks={PlaySound={returns={true,1}}}},function(ctx)
+    local o=ctx.ns.Options
+    ctx.slash("/cvn debug on")
+    ctx.ok(o.Open(nil,"sound"),"open")
+    local picker=o.widgets.sound
+    local function requests()
+        local count=0
+        for _,line in ipairs(ClosestVendorCharDB.log.entries) do
+            if line.msg:find("sound preview: channel=Master accepted=true",1,true) then count=count+1 end
+        end
+        return count
+    end
+    picker.channel.options.set("Master")
+    picker.sound.options.set("ping")
+    ctx.eq(requests(),0,"selection is silent")
+    ctx.click(picker.play)
+    ctx.eq(requests(),1,"one explicit request")
+    picker.sound.options.set("none")
+    ctx.eq(picker.play:IsEnabled(),false,"none disables Play")
+    o.window.Close()
+end)
+
+-- covers: Shared support copy
+ct.test("shared support copy opens with the packaged GUI",function(ctx)
+    local report=ctx.ns.Report
+    ctx.ok(report.Show("one · Ω"),"first")
+    ctx.eq(ClosestVendorReport,nil,"first shared window: "..tostring(report.reason))
+    ctx.ok(report.Show("two · Ω"),"replacement")
+    ctx.eq(ClosestVendorReport,nil,"no fallback frame: "..tostring(report.reason))
+end)

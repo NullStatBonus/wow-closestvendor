@@ -5,6 +5,16 @@ local function boot(opts, class, cfg)
     local stub, rec = fake.new(opts)
     local env = setmetatable({LibStub = stub}, {__index = _G})
     local ns = H.locale({})
+    ns.LTTProvider=function(_,method)
+        if method=="NewSettingsWindow" then return {NewSettingsWindow=function(host)
+            rec.host=host
+            return {Open=function(id)
+                for _,page in ipairs(host.pages) do
+                    if page.id==id then rec.page=table.concat(page.path or {id},"/");return true end
+                end
+            end}
+        end} end
+    end
     for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Options"}) do
         local chunk = assert(loadfile("ClosestVendor/"..name..".lua")); setfenv(chunk,env); chunk("ClosestVendor", ns)
     end
@@ -18,8 +28,7 @@ local function boot(opts, class, cfg)
 end
 local ns,r,c,p,changed,picker=boot()
 eq(p,ns.Options.APP,"namespaced app")
-eq(r.defaultSize.width,600,"settings starts at KT width")
-eq(r.defaultSize.height,460,"settings starts at KT height")
+eq(r.defaultSize,nil,"shared settings own window dimensions")
 local pages=r.tree.args
 local names={"home","restock","navigation","appearance","advanced","about"}
 for i,k in ipairs(names) do eq(pages[k].order,i,"landmark order"); eq(pages[k].args.scope,nil,"scope not repeated on pages") end
@@ -79,9 +88,14 @@ local runs={};ns.Options.Run=function(cmd) runs[#runs+1]=cmd end
 hud.preview.func();eq(runs[1],"preview hud","preview action")
 toast.preview.func();eq(runs[#runs],"preview notice","one notification preview")
 eq(toast.remindSound,nil,"no sound control on Appearance")
-pages.sound.args.remindSound.set(nil,"none");eq(c.remindSound,"none","one notification sound, on the Sound page")
+local beforeSound=#runs;pages.sound.args.remindSound.set(nil,"none");eq(c.remindSound,"none","one notification sound, on the Sound page")
 eq(pages.supplies.args.remindSound,nil,"no second sound control on Supplies")
-eq(runs[#runs],"sound none","choosing a sound plays it")
+eq(#runs,beforeSound,"choosing a sound is silent")
+local channel=pages.sound.args.soundChannel
+eq(channel.get(),"SFX","default client route")
+eq(c.soundChannel,nil,"no migration on read")
+channel.set(nil,"Music");eq(c.soundChannel,"Music","channel saved")
+channel.set(nil,"oops");eq(c.soundChannel,"Music","invalid channel ignored")
 do
     -- Find supplies: one standard input, last on Home, that runs /cvn find and saves nothing.
     local f=pages.home.args.findSupplies
@@ -122,23 +136,12 @@ local move;ns.Options.Move=function(k) move=k end;toast.move.func();eq(move,"toa
 local color=hud.color;color.func();local pick=picker();pick[4](1,0,.5);eq(c.hudColor,"ff0080","guarded picker callback")
 pick[4](pick[1],pick[2],pick[3]);eq(c.hudColor,"000000","cancel restores original")
 ns.Options.Register(c,{},function()end,"MAGE");eq(r.registrations,1,"no duplicate registration")
-ns.Options.Open(p);eq(r.page,"home","default Home")
+ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens through LTT")
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
 ns.Options.Open(p,"ammo");eq(r.page,"restock/ammo","a Restock page opens by its own name")
 ns.Options.Open(p,"sound");eq(r.page,"appearance/sound","the Sound tab opens by name")
--- The game's AddOns list: Closest Vendor opens Home, with each other top-level page under it.
-do
-    local e = r.entries or {}
-    eq(#e, 6, "one entry and five pages in the AddOns list")
-    eq(e[1] and (e[1].name .. "|" .. tostring(e[1].parent) .. "|" .. e[1].path), "Closest Vendor|nil|home", "the entry opens Home")
-    local seen = {}
-    for i = 2, #e do
-        eq(e[i].parent, "Closest Vendor", e[i].path .. " sits under Closest Vendor")
-        eq(e[i].name, r.tree.args[e[i].path].name, e[i].path .. " uses its page name")
-        seen[#seen + 1] = e[i].path
-    end
-    eq(table.concat(seen, ","), "restock,navigation,appearance,advanced,about", "pages in tree order")
-end
+eq(#r.host.pages,12,"all shared settings routes")
+eq(r.categories,0,"no second Ace settings UI")
 -- Reagent toggles name the item in the player's language when the game has it, English before.
 do
     local args = r.tree.args.restock.args.reagents.args

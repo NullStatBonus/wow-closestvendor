@@ -81,7 +81,7 @@ While the log is on, the addon SHALL record when the status window is shown or h
 - **THEN** no `declined` line is recorded
 
 ### Requirement: Copyable report
-`/cvn log` SHALL show a report that can be selected and copied, containing the addon version, client interface and build, locale, the waypoint method in use and the chosen preference, vendor counts, current settings, the CheckThat status (`working`, `not detected`, `too old` or `failed: <why>`), and the recorded entries. If a window cannot be created, it SHALL print the most recent entries to chat.
+`/cvn log` SHALL show a report that can be selected and copied, containing the addon version, client interface and build, locale, the waypoint method in use and the chosen preference, vendor counts, current settings, the CheckThat status (`working`, `not detected`, `too old` or `failed: <why>`), and the recorded entries. If a window cannot be created, it SHALL show a local error without printing any history.
 
 #### Scenario: Report with the log off
 - **WHEN** the player runs `/cvn log` with the log off
@@ -89,7 +89,7 @@ While the log is on, the addon SHALL record when the status window is shown or h
 
 #### Scenario: No window available
 - **WHEN** creating the window fails
-- **THEN** the latest entries are printed to chat and no error is raised
+- **THEN** chat shows a recovery message and no diagnostic entries
 
 #### Scenario: CheckThat status in the report
 - **WHEN** the player runs `/cvn log` without CheckThat installed
@@ -159,3 +159,10 @@ While the log is on, each `question shown:` line SHALL add, after the target's n
 #### Scenario: Trainer question
 - **WHEN** a trainer question names a shipped trainer 40 yards away
 - **THEN** the line reads `question shown: trainer for <profession>, <trainer> (npc <id>), shipped, 40 yd` followed by the points left when the question came from a skill check
+
+### Requirement: Shared support copy
+Closest Vendor SHALL render a read-only support snapshot through the shared copy window when available.
+
+#### Scenario: Shared support copy on a supported client
+- **WHEN** the player opens the relevant control
+- **THEN** the report includes the effective sound channel and remains selectable.

@@ -39,7 +39,10 @@ if StaticPopupDialogs then
             end,
             -- No or Escape (not a question replaced or withdrawn) is an answer.
             OnCancel = function(_, data, reason)
-                if reason == "clicked" and type(data) == "table" and data.decline then data.decline() end
+                if type(data) == "table" then
+                    if data.cancel then data.cancel()
+                    elseif reason == "clicked" and data.decline then data.decline() end
+                end
             end,
             timeout = which == "CLOSESTVENDOR_SAMPLE" and 10 or 0,
             whileDead = false,
@@ -86,7 +89,9 @@ local sampleToken, sampleKind = 0, nil
 
 -- Print to chat. "|" starts an escape code in chat, so it is doubled in the text.
 local function say(text)
-    print("|cff33ffccClosestVendor|r " .. (text:gsub("|", "||")))
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "FormatChatLine")
+    local line = lib and lib.FormatChatLine(L["Closest Vendor"], text)
+    print(line or ("[Closest Vendor] " .. text:gsub("|", "||")))
 end
 
 -- A merchant visit reads item data the game may not have loaded yet. A part (ammo, reagents) that
@@ -505,12 +510,17 @@ local function supplyState()
 end
 
 -- One report line: each supply switch with its threshold.
+local function playCue(key)
+    local id, file = ns.Supplies.SoundId(key)
+    if id and not A.soundMuted(CHAR.cfg.soundChannel) then return A.playSound(id, file, CHAR.cfg.soundChannel) end
+end
+
 local function supplyLine()
     local c = CHAR.cfg
     return ("supplies: %s; food %s (%d), water %s (%d), pet food %s (%d), healthstone reminder %s, notification sound %s"):format(
         c.suppliesEnabled and "on" or "off", c.foodEnabled and "on" or "off", c.foodThreshold, c.waterEnabled and "on" or "off", c.waterThreshold,
         c.petFoodEnabled and "on" or "off", c.petFoodThreshold, c.healthstoneRemind and "on" or "off",
-        tostring(c.remindSound))
+        tostring(c.remindSound)) .. ", channel " .. tostring(c.soundChannel or "SFX")
 end
 
 -- What ns.Reagents.OnMerchant needs when a merchant opens: the reagents the warning watches, with
@@ -676,6 +686,27 @@ local function openSettings(page)
     return ok and result ~= false
 end
 
+local function choiceMenu(title,items,anchor)
+    if items[1] and items[1].npc then
+        local roles = 0
+        for _, item in ipairs(items) do
+            local role=A.vendorTitle(item.npc)
+            if role then
+                roles=roles+1
+                local name = item.name or item.text
+                item.text=L["%s — %s%s"]:format(name,role,item.text:sub(#name+1))
+            end
+        end
+        log.Add(("vendor roles: %d of %d"):format(roles,#items))
+    end
+    if ns.Shared then
+        local ok, shown=pcall(ns.Shared.Menu,title,items)
+        if ok and shown then return true end
+        if not ok then log.Add("FAILED: shared menu " .. tostring(shown)) end
+    end
+    return A.hasMenu() and A.menu(anchor or "cursor",title,items)
+end
+
 local function buildWindow()
     local ok, t = pcall(ns.Tracker.New, {
         cfg = CHAR.cfg,
@@ -691,7 +722,7 @@ local function buildWindow()
         end,
         -- The row's arrow: shown with this tooltip title when there is another seller to choose.
         choiceTitle = function(row)
-            if not (controller and A.hasMenu()) then return nil end
+            if not (controller and (ns.Shared or A.hasMenu())) then return nil end
             return controller.ChoiceTitle(row.kind, row.id)
         end,
         choose = function(row, anchor)
@@ -699,14 +730,14 @@ local function buildWindow()
             if not c then return end
             local items = {}
             for i, e in ipairs(c.entries) do
-                items[i] = { text = e.label, checked = e.default, func = function()
+                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, checked = e.default, func = function()
                     log.Add("choice: " .. row.key .. " -> " .. tostring(e.v[2]))
                     endShows()
                     if not controller.Pick(row.kind, row.id, e) then log.Add("choice: nothing pinned") end
                     touchWindow()
                 end }
             end
-            if A.menu(anchor, c.title, items) then
+            if choiceMenu(c.title, items, anchor) then
                 log.Add(("choice menu shown: %s, %d entries"):format(row.key, #items))
             else
                 log.Add("choice: no menu control")
@@ -837,15 +868,16 @@ local function reportText()
     header[#header + 1] = ("toast: background %s%%, text/icons %s%%, scale %s%%, position %s/%s/%s/%s"):format(tostring(c.toastAlpha),tostring(c.toastTextAlpha),tostring(c.toastScale),tostring(CHAR.toast.point),tostring(CHAR.toast.relPoint),tostring(CHAR.toast.x),tostring(CHAR.toast.y))
     header[#header + 1] = "CheckThat: " .. (ns.CheckThat and ns.CheckThat.Status() or "not detected")
     header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false) .. ", toast " .. tostring(toast and toast.Move.active or false)
-    return ns.Log.Report(header, log.Entries(), log.Enabled()), header
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "VersionReport")
+    if lib then header[#header+1] = lib.VersionReport(ns.LibThatThatPins) end
+    return ns.Log.Report(header, log.Entries(), log.Enabled(), log.shared and log.shared.Lines())
 end
 
 local function showReport()
-    local text, header = reportText()
-    if pcall(ns.Report.Show, text) then return end
-    -- No window: the header and the newest entries go to chat instead.
-    for _, line in ipairs(header) do say(line) end
-    for _, line in ipairs(ns.Log.Format(log.Entries(), 20)) do say(line) end
+    local ok, shown = pcall(ns.Report.Show, reportText())
+    if not ok or not shown then
+        say(L["The report window is unavailable. Try again after reloading the interface."])
+    end
 end
 
 -- Where a vendor or trainer of a question came from, for the debug log: "learned" when this account
@@ -921,11 +953,11 @@ local function start()
                 A.screenMessage(text)
             end
         end,
-        playSound = function(key) A.playSound(ns.Supplies.SoundId(key)) end,
+        playSound = playCue,
         zoneName = A.mapName,
         itemName = A.itemName,
         itemIcon = A.itemIcon,
-        menu = function(title, items) return A.hasMenu() and A.menu("cursor", title, items) end,
+        menu = choiceMenu,
         instanceType = A.instanceType,
         anchor = anchor,
         after = A.after,
@@ -937,7 +969,7 @@ local function start()
             local gen = pickGen
             return A.pickColor(r, g, b, function(...) if gen == pickGen then onPick(...) end end)
         end or nil,
-        function(text) colorNote = text; log.Add(text) end, A.hasSwatchPicker())
+        function(text) colorNote = text; log.Add(text) end)
     if not ok then colorNote = "settings page failed: " .. tostring(category) end
     panel = ok and category or nil
     -- So is the status window: a client whose frames differ only loses the window.
@@ -951,6 +983,13 @@ local function start()
     ns.Options.Version = function() return A.clientInfo().addon end
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
+    ns.Options.Sample = function(text)
+        if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
+        elseif sampleToast then sampleToast.Show(text, 5) end
+    end
+    ns.Options.PreviewColor = function(rgb)
+        if tracker then tracker.Apply(rgb) end
+    end
     ns.Options.Move = function(kind)
         sampleToken = sampleToken + 1; sampleKind = nil
         if A.hideSamples then A.hideSamples() end
@@ -1012,6 +1051,9 @@ local function swapTestSettings(on)
     endShows()
     if tracker and tracker.StopDrag then tracker.StopDrag() end -- an ordinary drag would write into the other set
     retryParts, retryItems, relearnMerchant = {}, {}, false -- a purchase retry would buy under the other set
+    log.CancelClear()
+    if ns.Shared then ns.Shared.Close() end
+    if ns.Options.window then ns.Options.window.Close() end
     pickGen = pickGen + 1
     settingsWait, settingsPending = settingsWait + 1, false
     if controller then controller.OnSettingsSwap() end
@@ -1084,6 +1126,7 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
         return
     end
     if action and action[1] == "debug" then
+        if log.shared and log.shared.HandleCommand(action[2] and "debug on" or "debug off") then return end
         -- The off line is written before the log stops, so both directions are recorded.
         if not action[2] then log.Add("debug log turned off") end
         log.SetEnabled(action[2])
@@ -1091,13 +1134,20 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
         return
     end
     if action and action[1] == "log" then
-        if action[2] == "clear" then
-            A.showPopup("CLOSESTVENDOR_CLEAR_LOG", L["Clear recorded diagnostic entries? Learned places, settings and gameplay data are kept."], function() log.Clear() end)
+        local function confirm(accept,cancel)
+            log.CancelClear()
+            log.cancel=cancel
+            A.showPopup("CLOSESTVENDOR_CLEAR_LOG", L["Clear recorded diagnostic entries? Learned places, settings and gameplay data are kept."],
+                {accept=accept,decline=cancel,cancel=cancel})
+        end
+        if log.shared then
+            log.shared.HandleCommand(action[2]=="clear" and "log clear" or "log",{show=showReport,confirmClear=confirm})
+        elseif action[2]=="clear" then confirm(log.Clear)
         else showReport() end
         return
     end
     if action and action[1] == "sound" then
-        A.playSound(ns.Supplies.SoundId(CHAR.cfg.remindSound))
+        playCue(CHAR.cfg.remindSound)
         return
     end
     if action and action[1] == "find" then
@@ -1166,7 +1216,7 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
             if CHAR.cfg.notificationStyle == "warning" then
                 if A.sampleWarning then A.sampleWarning(text, 10) end
             elseif sampleToast then pcall(sampleToast.Show, text, 10) end
-            A.playSound(ns.Supplies.SoundId(CHAR.cfg.remindSound))
+            playCue(CHAR.cfg.remindSound)
         end
         if kind == "prompt" then
             A.showPopup("CLOSESTVENDOR_SAMPLE", L["Preview — Navigate to the sample vendor? These buttons perform no gameplay action."], function() end)

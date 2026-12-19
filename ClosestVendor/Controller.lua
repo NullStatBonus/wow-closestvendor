@@ -1107,7 +1107,7 @@ function C.New(env)
         end
         local items = {}
         for i, e in ipairs(c.entries) do
-            items[i] = { text = e.label, checked = e.default, func = function()
+            items[i] = { npc = e.v[1], name = e.v[2], text = e.label, checked = e.default, func = function()
                 log(("find: chosen %s"):format(tostring(e.v[2])))
                 self.StopDemo() -- a running demo's next step would replace the waypoint chosen now
                 if not self.Pick(kind, id, e, opts) then log("find: nothing pinned") end

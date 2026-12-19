@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0
+
+- **New: Compare nearby vendors before you set a waypoint.** Other vendors shows available titles from NorgannonDB.
+- New: Choose a sound channel for each character.
+- Changed: Settings, notices, the status window and debug reports use shared controls.
+- Changed: Choose a sound in Settings without playing it. Press Play to hear it.
+- Changed: Missing sound packs stay silent until they load again.
+
 ## 1.14.3
 
 - **Fixed: Missing merchant data could cause too many ammo or reagent orders.** Closest Vendor now skips incomplete offers.

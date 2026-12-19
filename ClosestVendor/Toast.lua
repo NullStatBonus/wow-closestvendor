@@ -11,22 +11,36 @@ function T.New(env)
     self.frame = f
     f:SetSize(280, 40); f:SetClampedToScreen(true); f:SetMovable(true); f:EnableMouse(false)
     f:SetFrameStrata("HIGH"); f:Hide()
-    local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints()
-    local icon = f:CreateTexture(nil, "ARTWORK"); icon:SetSize(28,28); icon:SetPoint("TOPLEFT",8,-8)
-    icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
-    local title = ns.Presentation.Font(f, "GameFontNormal")
-    title:SetPoint("TOPLEFT",44,-8); title:SetWidth(228); title:SetJustifyH("LEFT")
-    title:SetText(L["Closest Vendor"]); title:SetTextColor(.867,.867,.867)
-    local text = ns.Presentation.Font(f, "GameFontHighlightSmall")
-    text:SetPoint("TOPLEFT",44,-24); text:SetWidth(228); text:SetJustifyH("LEFT")
-    text:SetTextColor(.667,.667,.667)
+    local lib = ns.LTTProvider and ns.LTTProvider(14,"NewToastStack")
+    local stack = lib and lib.NewToastStack(f,280,1)
+    self.stack = stack
+    local bg, icon, title, text
+    if not stack then
+        bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints()
+        icon = f:CreateTexture(nil, "ARTWORK"); icon:SetSize(28,28); icon:SetPoint("TOPLEFT",8,-8)
+        icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+        title = ns.Presentation.Font(f, "GameFontNormal")
+        title:SetPoint("TOPLEFT",44,-8); title:SetWidth(228); title:SetJustifyH("LEFT")
+        title:SetText(L["Closest Vendor"]); title:SetTextColor(.867,.867,.867)
+        text = ns.Presentation.Font(f, "GameFontHighlightSmall")
+        text:SetPoint("TOPLEFT",44,-24); text:SetWidth(228); text:SetJustifyH("LEFT")
+        text:SetTextColor(.667,.667,.667)
+    end
     local controls = CreateFrame("Frame", nil, f)
     controls:SetSize(240,28); controls:SetPoint("TOP",f,"BOTTOM",0,-4); controls:Hide()
     local function apply()
         f:SetScale((cfg.toastScale or 100)/100)
         local alpha = (cfg.toastAlpha or 100)/100
-        if alpha == 0 then bg:Hide() else bg:SetColorTexture(0,0,0,alpha); bg:Show() end
-        for _, object in ipairs({title,text,icon}) do object:SetAlpha((cfg.toastTextAlpha or 100)/100) end
+        if stack then
+            if self.item then
+                local ink=(cfg.toastTextAlpha or 100)/100
+                stack.Render({self.item},alpha,ink,ink)
+                f:SetHeight(stack.height)
+            end
+        else
+            if alpha == 0 then bg:Hide() else bg:SetColorTexture(0,0,0,alpha); bg:Show() end
+            for _, object in ipairs({title,text,icon}) do object:SetAlpha((cfg.toastTextAlpha or 100)/100) end
+        end
         if self.Move and self.Move.active then
             return
         end
@@ -34,8 +48,12 @@ function T.New(env)
     end
     self.Apply = apply
     function self.Show(message, seconds)
-        apply(); text:SetText((message:gsub("|","||")))
-        f:SetHeight(math.max(40, 32 + (text:GetStringHeight() or 16) + 8))
+        self.item={text=L["Closest Vendor"],subtitle=message:gsub("|","||"),icon="Interface/Icons/INV_Misc_Map_01"}
+        apply()
+        if not stack then
+            text:SetText(self.item.subtitle)
+            f:SetHeight(math.max(40, 32 + (text:GetStringHeight() or 16) + 8))
+        end
         self.left = seconds or 5; f:Show()
     end
     function self.Hide() if not (self.Move and self.Move.active) then f:Hide() end end

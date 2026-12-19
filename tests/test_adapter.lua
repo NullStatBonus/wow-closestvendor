@@ -22,6 +22,32 @@ end
 
 local function boom() error("kaboom", 0) end
 
+do
+    local db = {RequireSchema=function() return true end,
+        Peek=function(_,kind,id) if kind=="npcs" and id==123 then return {subName="Armorsmith"} end end,
+        PeekLocale=function() return {subName="Armurier"} end}
+    local g = {}
+    local a = boot(g)
+    eq(a.vendorTitle(123),nil,"no DB, no role")
+    g.NorgannonDB=db
+    eq(a.vendorTitle(123),"Armurier","localized role first")
+    db.PeekLocale=boom
+    eq(a.vendorTitle(123),"Armorsmith","base role survives locale failure")
+    db.PeekLocale=function() return {subName="  "} end
+    eq(a.vendorTitle(456),nil,"no guessed role")
+    db.RequireSchema=function() return false end
+    eq(a.vendorTitle(123),nil,"unsupported schema")
+    local args
+    g.PlaySound=function(...) args={...};return true end
+    g.PlaySoundFile=g.PlaySound
+    a.playSound(1,false,"Dialog")
+    eq(args[2],"Dialog","built-in channel")
+    a.playSound("pack",true,"Music")
+    eq(args[2],"Music","pack channel")
+    a.playSound(1,false,"invalid")
+    eq(#args,1,"unselected route stays implicit")
+end
+
 -- isAddOnLoaded: new API, old API, missing, throwing.
 local A, errs = boot({ C_AddOns = { IsAddOnLoaded = function(n) return n == "TomTom" end } })
 eq(A.isAddOnLoaded("TomTom"), true, "C_AddOns.IsAddOnLoaded")
@@ -258,6 +284,7 @@ A = boot({ StaticPopup_Show = boom, StaticPopup_Hide = boom })
 A.showPopup("W", "text", "data"); A.hidePopup("W")
 
 -- navApi / clientInfo.
+eq(boot({IsAddOnLoaded=function() return false end,WaypointUIAPI="stale"}).navApi(print).WaypointUIAPI,nil,"ignore unloaded WaypointUI")
 local api = boot({ TomTom = "tt", WaypointUIAPI = "wui", C_Map = "cm", C_SuperTrack = "cs", UiMapPoint = "up" }).navApi(print)
 eq(api.TomTom .. api.WaypointUIAPI .. api.C_Map .. api.C_SuperTrack .. api.UiMapPoint, "ttwuicmcsup", "other addons' globals passed through")
 eq(api.print, print, "print passed through")

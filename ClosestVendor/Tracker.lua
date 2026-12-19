@@ -94,6 +94,22 @@ function T.New(env)
     cog:SetScript("OnClick", function() env.openSettings() end)
     self.cog = cog
 
+    local lib = ns.LTTProvider and ns.LTTProvider(14,"NewTracker")
+    local current, items = {}, {}
+    if lib then
+        local function activate(id, secondary)
+            local i=tonumber(id)
+            local row=current[i]
+            if not row or demo or moving or (transaction and transaction.active) or not row.routable then return end
+            if not cfg.hudLocked and env.shiftDown() then return end
+            if items[i].secondary then env.choose(row,self.list.rows[i].secondary)
+            elseif not secondary then env.go(row) end
+        end
+        self.list = lib.NewTracker(f,{search=false,rowHeight=ROW_H,items=function() return items end,
+            select=function(id) activate(id,false) end,secondary=function(id) activate(id,true) end})
+        if self.list then self.list.frame:SetPoint("TOPLEFT",PAD,-PAD-TITLE_H) end
+    end
+
     local function button(i)
         local b = CreateFrame("Button", nil, f)
         b:SetPoint("TOPLEFT", PAD, -(PAD + TITLE_H + (i - 1) * ROW_H))
@@ -146,7 +162,7 @@ function T.New(env)
     end
 
     -- Scale, background and text opacity and position from the settings and the saved position.
-    function self.Apply()
+    function self.Apply(preview)
         local scale = tonumber(cfg.hudScale) or 100
         f:SetScale(math.max(50, math.min(200, scale)) / 100)
         -- The player's colour, pure black unless one was chosen (or the saved one is not a colour).
@@ -154,6 +170,7 @@ function T.New(env)
         local back = math.max(0, math.min(100, tonumber(cfg.hudAlpha) or 80)) / 100
         if back > 0 then
             local r, g, b = ns.Status.Color(cfg.hudColor)
+            if type(preview) == "table" then r,g,b=unpack(preview) end
             if not r then r, g, b = 0, 0, 0 end
             bg:SetColorTexture(r, g, b, back)
             bg:Show()
@@ -164,6 +181,7 @@ function T.New(env)
         textAlpha = math.max(20, math.min(100, tonumber(cfg.hudTextAlpha) or 100)) / 100
         title:SetAlpha(textAlpha)
         cog:SetAlpha(textAlpha)
+        if self.list then self.list.frame:SetAlpha(textAlpha) end
         for _, b in ipairs(buttons) do b:SetAlpha(textAlpha) end
         if transaction and transaction.active then
             if cfg.hudLocked then transaction.Cancel() end
@@ -183,6 +201,24 @@ function T.New(env)
 
     local function draw(rows)
         if #rows == 0 then f:Hide() return end
+        if self.list then
+            current, items = rows, {}
+            for i,row in ipairs(rows) do
+                local tip = not demo and row.routable and env.choiceTitle and env.choiceTitle(row)
+                items[i] = {id=tostring(i), title=row.low and L["Low: %s"]:format(row.text) or row.text,
+                    secondary=tip and {title="›",tip=tip} or nil}
+            end
+            local list=self.list
+            list.selected=nil
+            local h=#items*ROW_H
+            assert(list.Refresh(MIN_W,h))
+            local extent=list.scroll:GetScrollChild():GetHeight()
+            if extent>h then h=extent;list.Refresh(MIN_W,h) end
+            for _,b in ipairs(list.rows) do draggable(b,true) end
+            f:SetSize(MIN_W+2*PAD,TITLE_H+2*PAD+h)
+            f:Show()
+            return
+        end
         local width, height = MIN_W, TITLE_H + 2 * PAD
         for i, row in ipairs(rows) do
             local b = buttons[i] or button(i)
@@ -224,7 +260,7 @@ function T.New(env)
     end
 
     -- The row buttons in use, for tests.
-    function self.Buttons() return buttons end
+    function self.Buttons() return self.list and self.list.rows or buttons end
 
     -- Whether the frame is on screen now, as the game says (nil when it cannot tell), and whether
     -- made-up rows (a demo, a preview or Move) are drawn in place of the real ones.

@@ -38,10 +38,13 @@ Edge cases, limitations, and how to report a problem.
 ## Other
 
 - The status window may lag a fraction of a second behind rapid bag/ammo/skill changes. If a UI scale change pushes it off-screen, run `/cvn hud reset`.
-- SharedMedia sounds require the addon providing them to stay enabled; if disabled, Closest Vendor falls back to Whisper ping while preserving your saved choice.
+- A saved sound pack that becomes unavailable keeps its name and stays silent. Play stays disabled until the pack returns or you select another cue. Check the volume slider for the selected channel. None is silent.
+- If a vendor has no title, NorgannonDB is absent, incompatible or missing the role. You can still compare distances and select a destination.
 - Addon text is currently English only — see [localization.md](localization.md) to contribute translations.
 
 ## Reporting a problem
+
+If the report window cannot open, reload the interface and try again. Your history stays out of chat.
 
 1. Type `/cvn debug on`.
 2. Repeat what went wrong.

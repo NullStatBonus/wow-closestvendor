@@ -1,38 +1,27 @@
--- Match KeepThat: standard AceGUI Frame with a scrollable, selectable, read-only report.
--- The bare edit box remains a fallback when settings libraries are unavailable; Core also
--- falls back to chat if neither renderer can be built.
+-- Use the native edit box if the shared copy window cannot be built.
 local _, ns = ...
 
 local R = {}
 ns.Report = R
 
 local NAME = "ClosestVendorReport"
-local frame, window
+local frame, window, provider
 local L = ns.L
 
-local function aceReport(text)
-    if not LibStub then return false end
-    local gui = LibStub("AceGUI-3.0", true)
-    if not (gui and gui.Create) then return false end
-    if window then gui:Release(window); window = nil end
-    window = gui:Create("Frame")
-    window:SetTitle(L["Closest Vendor debug report"])
-    window:SetStatusText(L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
-    window:SetLayout("Fill")
-    window:SetCallback("OnClose", function(w)
-        gui:Release(w)
-        if window == w then window = nil end
-    end)
-    local box = gui:Create("MultiLineEditBox")
-    box:SetLabel("")
-    box:DisableButton(true)
-    box:SetText(text)
-    box:SetCallback("OnTextChanged", function(b) b:SetText(text) end)
-    window:AddChild(box)
-    box:SetFocus()
-    box:HighlightText()
-    if frame then frame:Hide() end
-    return true
+local function sharedReport(text)
+    local lib, minor
+    if ns.LTTProvider then lib, minor = ns.LTTProvider(14, "NewCopyWindow") end
+    if not lib then return false end
+    if window and provider ~= minor then window.Close(); window = nil end
+    local gui = LibStub("AceGUI-3.0", true) -- LibStub also returns a minor, not copy options.
+    window = window or lib.NewCopyWindow(gui)
+    provider = minor
+    if not window then return false end
+    local shown, why = window.Show("diagnostics", L["Closest Vendor debug report"], text,
+        L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
+    if shown and frame then frame:Hide() end
+    R.reason = why
+    return shown or why == "busy"
 end
 
 local function build()
@@ -57,10 +46,11 @@ local function build()
 end
 
 function R.Show(text)
-    local ok, shown = pcall(aceReport, text)
+    local ok, shown = pcall(sharedReport, text)
     if ok and shown then return true end
+    if not ok then R.reason=shown end
     -- A partially constructed Ace window must not cover the working fallback.
-    if window then pcall(function() window:Release() end); window = nil end
+    if window then pcall(window.Close); window = nil end
     frame = frame or build()
     frame.box:SetText(text)
     frame.box:HighlightText()

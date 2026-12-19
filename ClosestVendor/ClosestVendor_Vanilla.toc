@@ -1,7 +1,7 @@
 ## Interface: 11509
 ## Title: Closest Vendor
 ## Notes: Designed for WoW Forever and Classic Era, this World of Warcraft addon directs you to the nearest relevant vendor whenever your gear needs repair or your bags are nearly full.
-## Version: 1.14.3
+## Version: 1.15.0
 ## Author: NullStatBonus
 ## SavedVariables: ClosestVendorDB
 ## SavedVariablesPerCharacter: ClosestVendorCharDB
@@ -40,6 +40,8 @@ Libs/AceGUI-3.0/widgets/AceGUIWidget-MultiLineEditBox.lua
 Libs/AceGUI-3.0/widgets/AceGUIWidget-Slider.lua
 Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua
 Libs/AceConfig-3.0/AceConfigDialog-3.0/AceConfigDialog-3.0.lua
+Libs/LibThatThat-1.0/LibThatThat-1.0.lua
+Libs/LibThatThat-1.0/Versions.lua
 
 Presentation.lua
 Move.lua
@@ -56,6 +58,7 @@ Discovery.lua
 Nav.lua
 Controller.lua
 Commands.lua
+Shared.lua
 Options.lua
 Log.lua
 Report.lua

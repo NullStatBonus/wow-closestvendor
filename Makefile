@@ -23,7 +23,7 @@ test-ct:
 .PHONY: plan
 # The in-game test plans.
 # The core plan, then any feature plans (AGENTS.md, CheckThat). Each gets its own build/<name>.ct.
-PLANS ?= plans/closestvendor.yaml plans/closestvendor.merchant.yaml
+PLANS ?= plans/closestvendor.yaml plans/closestvendor.merchant.yaml plans/closestvendor.presentation.yaml
 plan:
 	@command -v "$(CT)" >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build
@@ -36,6 +36,17 @@ plan:
 		"$(CT)" lines "$$plan" --addon-src ClosestVendor --strict; \
 		"$(CT)" offline "$$plan" --addons . --client both; \
 	done
+
+.PHONY: review-presentation
+# check-plan reads tests inside the addon. Stage only this scenario outside the package.
+review-presentation:
+	@mkdir -p build
+	@set -e; stage=$$(mktemp -d build/presentation.XXXXXX); \
+		trap 'rm -rf "$$stage"' EXIT; \
+		cp -R ClosestVendor "$$stage/"; \
+		mkdir "$$stage/ClosestVendor/tests"; \
+		cp tests/ct/test_presentation.lua tests/ct/scenarios.json tests/ct/faults.json "$$stage/ClosestVendor/tests/"; \
+		"$(CT)" check-plan --ui-source "$$stage/ClosestVendor" plans/closestvendor.presentation.yaml --out build/presentation.review.json
 
 .PHONY: check
 # The same checks the release workflow runs.

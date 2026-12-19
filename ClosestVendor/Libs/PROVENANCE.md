@@ -7,6 +7,10 @@ Local patches: none. Every file is copied from upstream unchanged.
 
 Don't Do That and KeepThat embed the same commit. When two addons ship one library, the game loads the copy with the highest MINOR, so keeping all three on one commit means each runs on the files it was tested with.
 
+## LibThatThat
+
+The runtime and license come from [LibThatThat minor 14](https://github.com/NullStatBonus/wow-libthatthat/tree/5de0f3eff1ec62d9abef9588ea747061f5dd2f89). Its embed tool generated `Versions.lua` against this folder’s Ace modules. The bundled LibStub loads once. An active newer provider may come from another addon.
+
 ## Modules
 
 | Library | MAJOR | MINOR |

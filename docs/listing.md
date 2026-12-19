@@ -8,7 +8,7 @@ Copy-ready text and field values for the CurseForge and Wago projects. Create th
 |---|---|
 | Project name | Closest Vendor |
 | Slug / URL name | closest-vendor (use whatever is free) |
-| Summary (one line, keep under 250 characters) | Always routes you to the closest vendor or trainer for your immediate need — repair, bags, ammo, reagents, food, water, or skills. Asks once, never nags. For Classic Era & WoW Forever. |
+| Summary (one line, keep under 250 characters) | Find nearby vendors and trainers for repairs, full bags and low supplies. Compare destinations, see known roles with NorgannonDB and choose the sound channel for alerts. |
 | Main category | Map & Minimap |
 | Additional categories | Bags & Inventory, Miscellaneous |
 | Game versions | Classic Era (1.15.x) and WoW Forever (1.60.x). The packager reads `## Interface` from each TOC: 11509 for `ClosestVendor_Vanilla.toc`, 16001 for `ClosestVendor_Camelot.toc`. |
@@ -48,8 +48,8 @@ Stop tabbing out to look up where to repair, dump full bags, or restock mid-ques
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/ui-showcase.jpg)
 
-- **See what is low at a glance:** an optional, borderless, OLED-friendly status window highlights low items in red with a visible **Low** label. Click any row to set a waypoint immediately, or click its arrow to pick from other nearby sellers (or the closest auction house if enabled).
-- **Clean notifications & sounds:** every route message and class reminder shows as a compact **Toast** (default) or a **Warning**, with your choice of sound — including sounds from any LibSharedMedia pack (DBM, BigWigs, WeakAuras, SharedMedia).
+- **Compare vendors** · A Low label marks rows that need attention. Open Other vendors to compare distances and known NPC titles from optional NorgannonDB. Select **Set waypoint** to start navigation.
+- **Notification sounds** · Choose Toast or Warning. Select a game or sound-pack cue, choose its volume channel and press Play to listen.
 - **Find supplies before you run out:** type `/cvn find Moonberry Juice` (or use **Find supplies** on Home) to see the closest known sellers of any food, drink, pet food, or class reagent and set a waypoint in one click.
 - **Try it safely in 10 seconds:** type `/cvn demo` for an interactive tour of prompts, toasts, and routes (your previous waypoint is restored when it ends), or `/cvn preview notice/hud/prompt` for a single safe sample.
 

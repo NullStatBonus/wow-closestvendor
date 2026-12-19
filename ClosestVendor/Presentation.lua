@@ -83,6 +83,11 @@ end
 
 -- Native button chrome first; a client without that template gets a text button.
 function P.Button(create, parent, label, click)
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "NewControl")
+    if lib then
+        local control = lib.NewControl(parent,{kind="button",title=label,run=click,width=112})
+        if control then return control.frame end
+    end
     local ok, button = pcall(create, "Button", nil, parent, "UIPanelButtonTemplate")
     if ok and button then button:SetText(label)
     else
