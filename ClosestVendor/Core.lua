@@ -448,17 +448,17 @@ local function normalize(cfg, existingUser)
     cfg.toastLocked = nil -- retired from the settings
 end
 
+local firstCharacter, beforeSwap, afterSwap
 local function init()
     local existingUser = type(ClosestVendorDB) == "table" or type(ClosestVendorCharDB) == "table"
     ClosestVendorDB = ClosestVendorDB or {}
     DB = ClosestVendorDB -- shared by the account: the vendors, trainers and auctioneers learned
-    -- Everything the player sets, and what is true of this character only, is saved per character. A
-    -- character met for the first time starts from the settings the account had before they were per
-    -- character (left in DB for the next one), or from the defaults.
-    local first = ClosestVendorCharDB == nil
+    -- Seed live settings before login, when the character and realm become available.
+    -- The first shared Default also inherits the legacy account settings.
+    firstCharacter = ClosestVendorCharDB == nil
     ClosestVendorCharDB = ClosestVendorCharDB or {}
     CHAR = ClosestVendorCharDB
-    if first then
+    if firstCharacter then
         local function copy(v)
             if type(v) ~= "table" then return v end
             local t = {}
@@ -838,6 +838,7 @@ local function reportText()
         "addon version: " .. tostring(info.addon),
         "game: " .. tostring(info.gameVersion) .. " build " .. tostring(info.build) .. ", interface " .. tostring(info.interface),
         "locale: " .. tostring(info.locale),
+        "profile scope: " .. (ns.Options.profiles and ns.Options.profiles.kind() or "unavailable"),
         "test settings: " .. (CHAR.realSettings and "on" or "off"),
         "navigation: " .. tostring(refreshNav()) .. " (preference " .. tostring(c.navProvider) .. ")",
         ("vendors: %d shipped, %d learned, per continent: %s"):format(#(ns.ShippedVendors or {}), learned, table.concat(continents, " ")),
@@ -864,7 +865,7 @@ local function reportText()
         ("instance anchor: %s, auction house routing: %s, auctioneers: %d shipped, %d learned"):format(tostring(c.instanceAnchor),
             c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers),
     }
-    header[#header + 1] = "presentation scope: This character; style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
+    header[#header + 1] = "presentation style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
     header[#header + 1] = ("toast: background %s%%, text/icons %s%%, scale %s%%, position %s/%s/%s/%s"):format(tostring(c.toastAlpha),tostring(c.toastTextAlpha),tostring(c.toastScale),tostring(CHAR.toast.point),tostring(CHAR.toast.relPoint),tostring(CHAR.toast.x),tostring(CHAR.toast.y))
     header[#header + 1] = "CheckThat: " .. (ns.CheckThat and ns.CheckThat.Status() or "not detected")
     header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false) .. ", toast " .. tostring(toast and toast.Move.active or false)
@@ -896,6 +897,9 @@ end
 local runStarted, runEnded, runGone
 
 local function start()
+    if ns.Profiles then
+        ns.Options.profiles=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
+    end
     log.Add("---- login ----")
     if CHAR.realSettings then
         log.Add("test settings: on at login")
@@ -1042,24 +1046,34 @@ end
 -- colour pick, the route question and the purchase questions. The tables CHAR.cfg, CHAR.hud and CHAR.toast
 -- are refilled in place (Commands.SwapSettings), so nothing that holds them needs rebuilding. The
 -- switch is not a setting change: the baseline for the setting log is taken again without logging.
-local function swapTestSettings(on)
-    if not on and not CHAR.realSettings then
-        log.Add("test settings: not on")
-        say(L["Test settings are not on."])
-        return
-    end
+beforeSwap = function()
     endShows()
     if tracker and tracker.StopDrag then tracker.StopDrag() end -- an ordinary drag would write into the other set
     retryParts, retryItems, relearnMerchant = {}, {}, false -- a purchase retry would buy under the other set
     log.CancelClear()
     if ns.Shared then ns.Shared.Close() end
-    if ns.Options.window then ns.Options.window.Close() end
     pickGen = pickGen + 1
     settingsWait, settingsPending = settingsWait + 1, false
     if controller then controller.OnSettingsSwap() end
     closeQuestions()
     A.hidePopup(POPUP_AMMO); A.hidePopup(POPUP_REAGENTS)
     A.hidePopup("CLOSESTVENDOR_CLEAR_LOG"); A.hidePopup("CLOSESTVENDOR_SAMPLE")
+end
+afterSwap = function()
+    if ns.Options.Refresh then ns.Options.Refresh() end
+    refreshNav()
+    evaluate()
+    applyWindow()
+    cfgSeen = flatSettings()
+end
+local function swapTestSettings(on)
+    if not on and not CHAR.realSettings then
+        log.Add("test settings: not on")
+        say(L["Test settings are not on."])
+        return
+    end
+    beforeSwap()
+    if ns.Options.window then ns.Options.window.Close() end
     local fresh = {}
     normalize(fresh, false)
     local result = ns.Commands.SwapSettings(CHAR, on, fresh)
@@ -1074,11 +1088,7 @@ local function swapTestSettings(on)
         log.Add("test settings: on (own settings put aside)")
         say(L["Test settings on: your own settings are put aside and the defaults are used. Type /cvn testsettings off to bring them back."])
     end
-    if ns.Options.Refresh then ns.Options.Refresh() end
-    refreshNav()
-    evaluate()
-    applyWindow()
-    cfgSeen = flatSettings()
+    afterSwap()
 end
 
 -- The run owns test settings while it is open (spec checkthat-integration). CHAR.testRun is the id of the
@@ -1277,6 +1287,7 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     end
     if event == "HEARTHSTONE_BOUND" or event == "PLAYER_LOGOUT" then
         -- Logout and reload also apply a bind the client did not announce, before the question is lost.
+        if event=="PLAYER_LOGOUT" and ns.Options.profiles then ns.Options.profiles.save() end
         if DB then learnHearth() end
         return
     end

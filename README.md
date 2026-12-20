@@ -44,7 +44,9 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 ## What it watches
 
-Every threshold is customizable per character in `/cvn` or via [slash commands](docs/commands.md):
+**Profiles** · Open `/cvn settings profiles` to share settings and window positions. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
+
+Change thresholds for the active profile in `/cvn` or via [slash commands](docs/commands.md):
 
 - **Durability** (default **20%**) — routes to the closest repair vendor (also covers selling).
 - **Bags** (default **2**) — routes to the closest vendor you can sell to when free slots run low.
@@ -62,7 +64,7 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 - **Status window** · A Low label marks warnings. Click a row to route to the closest eligible destination. Click the outlined arrow on the right to compare alternatives.
 - **Other vendors** · Compare up to four destinations, then select **Set waypoint**. With NorgannonDB, known NPC titles appear beside names.
-- **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for this character. Press **Play** to listen. The debug report includes the channel and library versions.
+- **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup

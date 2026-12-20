@@ -588,6 +588,14 @@ end
 -- Class reagents -------------------------------------------------------------------------------
 
 -- The player's class token ("MAGE"), or nil.
+function A.profileKey()
+    local name = call("UnitName", UnitName, "player")
+    local realm = call("GetRealmName", GetRealmName)
+    if type(name)=="string" and name~="" and type(realm)=="string" and realm~="" then
+        return name .. " - " .. realm
+    end
+end
+
 function A.classToken()
     local _, token = call("UnitClass", UnitClass, "player")
     return type(token) == "string" and token or nil
@@ -914,8 +922,10 @@ function A.settingsLaunchers(o)
     local function register(id, parent)
         local panel = call("CreateFrame", CreateFrame, "Frame")
         if not panel then return end
-        local title = parent and o.tree.args[id].name or ns.L["Closest Vendor"]
-        local button = lib.NewControl(panel, {kind="button", title=title, run=function() o.Open(o.APP,id) end})
+        local title = id=="profiles" and ns.L["Profiles"] or parent and o.tree.args[id].name or ns.L["Closest Vendor"]
+        local button = lib.NewControl(panel, {kind="button", title=title, run=function()
+            if id=="profiles" and o.Run then o.Run("settings profiles") else o.Open(o.APP,id) end
+        end})
         if not button then return end
         button.frame:SetPoint("TOPLEFT", 16, -16)
         if parent then

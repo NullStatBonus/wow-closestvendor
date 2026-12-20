@@ -10,6 +10,10 @@ Edge cases, limitations, and how to report a problem.
 
 ## Settings
 
+**Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.
+
+**Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. Profiles also needs LibThatThat 1.0.16 or later and a valid character and realm. Other settings remain usable if the widget is missing.
+
 **Where are the restock controls?** Open **Restock** and choose **Ammo**, **Reagents** or **Supplies**. The controls use the same settings window as Home. Turn on the matching warning on Home to edit its threshold.
 
 ## Vendors, trainers & reputation

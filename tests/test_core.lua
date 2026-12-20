@@ -670,7 +670,7 @@ local function setting(g, key)
 end
 g = boot({ settings = true }); login(g)
 eq(g.settings.registrations, 1, "one Ace tree registered")
-eq(g.settings.categories, 6, "listed under AddOns with its pages")
+eq(g.settings.categories, 7, "listed under AddOns with its pages")
 eq(setting(g, "ammoThreshold"):GetValue(), 200, "ammo default shown")
 eq(setting(g, "bagThreshold"):GetValue(), 2, "bag default shown")
 g.autoAccept = false
@@ -938,7 +938,7 @@ do
         return ""
     end
     local t = header()
-    for _, part in ipairs({ "presentation scope: This character; style toast; sample off", "on-screen notice on",
+    for _, part in ipairs({ "presentation style toast; sample off", "on-screen notice on",
                             "toast: background 100%, text/icons 100%, scale 100%, position ", "Move: hud false, toast false" }) do
         eq(has(t, part), true, "presentation report contains '" .. part .. "'")
     end
@@ -949,7 +949,7 @@ do
     local before = #gp.env.ClosestVendorCharDB.log.entries
     gp.env.SlashCmdList.CLOSESTVENDOR("preview notice")
     t = header()
-    eq(has(t, "presentation scope: This character; style toast; sample notice"), true, "a preview shows in the report as a sample, the style unchanged")
+    eq(has(t, "presentation style toast; sample notice"), true, "a preview shows in the report as a sample, the style unchanged")
     local added = {}
     for i = before + 1, #gp.env.ClosestVendorCharDB.log.entries do added[#added + 1] = gp.env.ClosestVendorCharDB.log.entries[i].msg end
     eq(has(table.concat(added, "\n"), "setting changed: "), false, "the preview changes no setting")

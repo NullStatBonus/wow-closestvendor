@@ -23,7 +23,7 @@ legacy.notificationStyle="toast";P.Migrate(legacy,true)
 eq(legacy.notificationStyle,"toast","existing saved Toast choice retained")
 local second=cfg();P.Migrate(second)
 for key,e in pairs(P.KEYS) do
-    eq(e.scope,"character","declared scope")
+    eq(e.scope,"profile","declared scope")
     local before=P.Value(c,key)
     for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "201", "nan"}) do
         C.Run(c,"set "..key.." "..bad)

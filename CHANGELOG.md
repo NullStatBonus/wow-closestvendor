@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.0
+
+- **New: Use Profiles to share settings and window positions or keep them separate for each character.**
+- New: Create, switch, copy, reset and delete profiles in Settings.
+- Changed: Existing characters keep their settings. New characters use the shared Default profile.
+
 ## 1.15.0
 
 - **New: Compare nearby vendors before you set a waypoint.** Other vendors shows available titles from NorgannonDB.

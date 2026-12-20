@@ -6,9 +6,11 @@ What other tools read from ClosestVendor. A change to anything here is a plan ch
 
 | Global | Scope | Holds |
 | --- | --- | --- |
-| `ClosestVendorDB` | account | learned vendors, trainers and auctioneers |
+| `ClosestVendorDB` | account | learned vendors, trainers, auctioneers and settings profiles |
 | `ClosestVendorCharDB` | character | settings (`cfg`), standing, professions, the hearthstone point, window positions, the debug log (`log`) |
 
+- `ClosestVendorDB.settingsProfiles.saved` maps profile names to independent copies of `cfg`, `hud` and `toast`. `assigned` maps character and realm keys to the active profile. Keys can contain player names. Never export them to diagnostics or test evidence. Login restores values in place. Switching and logout save a snapshot, using the stash when testing. Diagnostic, no plan step.
+- The report field `profile scope` uses `default`, `character`, `named`, `test` or `unavailable`. Diagnostic, no plan step.
 - `ClosestVendorCharDB.realSettings` is present only while test settings are on: `{ cfg, hud, toast }`, deep copies of the player's own settings and positions put aside. `ClosestVendorCharDB.cfg`, `hud` and `toast` then hold the test set. Plans never read it.
 - `ClosestVendorCharDB.testRun` is the id (text, at most 40 characters) of the CheckThat run whose start turned test settings on, kept until that run ends or a login finds no run open or no CheckThat. Test settings typed by hand leave it empty. Plans never read it.
 

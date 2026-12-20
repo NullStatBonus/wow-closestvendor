@@ -23,7 +23,7 @@ test-ct:
 .PHONY: plan
 # The in-game test plans.
 # The core plan, then any feature plans (AGENTS.md, CheckThat). Each gets its own build/<name>.ct.
-PLANS ?= plans/closestvendor.yaml plans/closestvendor.merchant.yaml plans/closestvendor.presentation.yaml
+PLANS ?= plans/closestvendor.yaml plans/closestvendor.merchant.yaml plans/closestvendor.presentation.yaml plans/closestvendor.profiles.yaml
 plan:
 	@command -v "$(CT)" >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build
@@ -37,17 +37,18 @@ plan:
 		"$(CT)" offline "$$plan" --addons . --client both; \
 	done
 
-.PHONY: review-presentation review-core
+.PHONY: review-presentation review-core review-profiles
+review-profiles: REVIEW_PLAN = closestvendor.profiles
 review-presentation: REVIEW_PLAN = closestvendor.presentation
 review-core: REVIEW_PLAN = closestvendor
 # check-plan reads the scenario suite inside the addon, outside the shipped package.
-review-presentation review-core:
+review-presentation review-core review-profiles:
 	@mkdir -p build
 	@set -e; stage=$$(mktemp -d build/presentation.XXXXXX); \
 		trap 'rm -rf "$$stage"' EXIT; \
 		cp -R ClosestVendor "$$stage/"; \
 		mkdir "$$stage/ClosestVendor/tests"; \
-		cp tests/ct/test_core.lua tests/ct/test_presentation.lua tests/ct/scenarios.json tests/ct/faults.json "$$stage/ClosestVendor/tests/"; \
+		cp tests/ct/test_profiles_plan.lua tests/ct/test_core.lua tests/ct/test_presentation.lua tests/ct/scenarios.json tests/ct/faults.json "$$stage/ClosestVendor/tests/"; \
 		"$(CT)" check-plan --ui-source "$$stage/ClosestVendor" plans/$(REVIEW_PLAN).yaml --out build/$(@:review-%=%).review.json
 
 .PHONY: check

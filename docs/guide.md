@@ -62,6 +62,14 @@ If a vendor across a zone border is closer than the nearest vendor on your curre
 
 ---
 
+## Settings profiles
+
+Open **Profiles** in Settings. The header shows your current profile. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
+
+**New** creates a profile with factory settings. **Existing Profiles** selects saved settings directly. Changes to a shared profile apply to all characters that use it when they next log in. Check buying preferences before visiting a merchant. A switch cancels pending questions and movement previews.
+
+Learned locations stay on your account. Your reputation observations, hearthstone, profession history and debug log stay with your character. Temporary test settings never replace a profile.
+
 ## Automatic buying at merchants
 
 Open **Restock** and select **Ammo**, **Reagents** or **Supplies**. The buttons open the same pages as the sidebar. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.

@@ -6,7 +6,7 @@ How every notification is shown and heard: one Toast or Warning style, one sound
 ## Requirements
 
 ### Requirement: Per-character notification style
-Appearance SHALL offer Notification style: Warning or Toast (default for fresh installs; existing users without a valid saved style retain Warning), saved per character and exposed as `appearance.notification-style` (`warning`/`toast`). The choice SHALL apply to every notification (automatic pins, row clicks, auction-house routes, class reminders and test messages) and preserve notice enabled state, triggers, priority, thresholds, timing, buying and routing.
+Appearance SHALL offer Notification style: Warning or Toast (default for fresh installs; existing users without a valid saved style retain Warning), saved in the active profile and exposed as `appearance.notification-style` (`warning`/`toast`). The choice SHALL apply to every notification (automatic pins, row clicks, auction-house routes, class reminders and test messages) and preserve notice enabled state, triggers, priority, thresholds, timing, buying and routing.
 
 #### Scenario: Default
 - **WHEN** the addon has no existing account or character SavedVariables

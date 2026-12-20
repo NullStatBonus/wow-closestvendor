@@ -14,7 +14,7 @@ function O.Refresh()
     if reg then pcall(reg.NotifyChange, reg, O.APP) end
 end
 -- Pages listed under the Closest Vendor entry in the game's AddOns list, in tree order.
-O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "about" }
+O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "profiles", "about" }
 function O.Register(cfg, defaults, onChange, class, pickColor, note)
     if O.tree then return O.APP end
     local reg = library("AceConfigRegistry-3.0")
@@ -60,7 +60,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     end
     local function public(dest, key, name, disabled)
         local e = P.KEYS[key]
-        local opt = { name = name, disabled = disabled, desc = disabled and L["Enable the related warning or On-screen notice to edit this value. Disabled values are retained."] or L["Changes apply to this character immediately."],
+        local opt = { name = name, disabled = disabled, desc = disabled and L["Enable the related warning or On-screen notice to edit this value. Disabled values are retained."] or L["Changes apply to the active profile immediately."],
             type = e.kind == "boolean" and "toggle" or e.kind == "enum" and "select" or "range",
             get = function() return e.get(cfg) end,
             set = function(_, v) P.Set(cfg, key, v, onChange); O.Refresh() end }
@@ -187,7 +187,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
             set = function(_, v) if not reason and ns.Status.MODES[v] then cfg.hudRow = cfg.hudRow or {}; cfg.hudRow[key] = v; onChange(); O.Refresh() end end })
     end
     surface("toast", L["Toast"])
-    add(advanced, "scopeInfo", { type = "description", name = L["Settings are saved for this character. Vendors, trainers and auctioneers you learn are shared by your account."] })
+    add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account. Debug history stays with this character."] })
     add(advanced, "debug", { type = "toggle", name = L["Record debug information"],
         get = function() return O.DebugEnabled and O.DebugEnabled() or false end,
         set = function(_, v) run(v and "debug on" or "debug off") end })
@@ -310,19 +310,22 @@ end
 -- Where a page name lives in the tree.
 O.PATHS = { ammo = { "restock", "ammo" }, reagents = { "restock", "reagents" }, supplies = { "restock", "supplies" },
     sound = { "appearance", "sound" }, notifications = { "appearance", "notices" }, ["status-window"] = { "appearance", "hud" } }
-local function settings(lib)
+local function settings(lib,provider)
     local pages = {}
     for _, id in ipairs({"home", "restock", "ammo", "reagents", "supplies", "navigation", "appearance",
         "notifications", "status-window", "sound", "advanced", "about"}) do
         local path = O.PATHS[id] or {id}
         local node = O.tree
         for _, key in ipairs(path) do node = node.args[key] end
+        if id=="about" and provider then
+            pages[#pages+1]=assert(provider.NewProfilesPage({read=O.profiles.read,apply=O.profiles.apply}))
+        end
         pages[#pages+1] = {id=id, title=node.name, sub=#path>1, render=ns.Shared.Page(lib, O, id, node)}
     end
     return lib.NewSettingsWindow({
         app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
-        scope=function() return L["Character"] end,
+        scope=function() return O.profiles and O.profiles.scope() or L["Character"] end,
         recovery={
             message=function(_, title) return L["Could not load %s. Try again or select another page."]:format(title) end,
             retry=L["Retry"],
@@ -340,9 +343,14 @@ function O.Open(_, page)
         "NewControl", "NewStatus", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
         "NewChoiceCards", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
+    local provider=O.profiles and ns.LTTProvider(16,"NewProfilesPage")
+    if page=="profiles" and not provider then
+        O.failure=L["Profile management is unavailable."]
+        return false,O.failure
+    end
     if O.window and O.minor ~= minor then O.window.Close(); O.window, O.widgets = nil,nil end
     if not O.window then
-        O.window, O.failure = settings(lib)
+        O.window, O.failure = settings(lib,provider)
         O.minor = minor
     end
     if not O.window then return false, O.failure end

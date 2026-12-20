@@ -22,17 +22,17 @@ local function load(order)
     return ns,peer
 end
 
-local ns,peer=load(14)
+local ns,peer=load(15)
 local lib,minor=ns.LTTProvider(14,"NewTracker","NewSoundPicker")
-eq(minor,15,"upgrade older peer")
+eq(minor,16,"upgrade older peer")
 eq(type(lib.NewTracker),"function","active tracker")
-peer(14)
-eq(ns.LTTProvider(15,"NewTracker"),lib,"older peer loaded later leaves the active provider intact")
-peer(16)
-eq(ns.LTTProvider(14,"NewSoundPicker").NewSoundPicker(),16,"later newer peer wins")
-eq(lib.VersionReport(ns.LibThatThatPins):find("embedded=15 active=16 status=newer",1,true)~=nil,true,"report reads active provider")
-ns=load(16)
-eq(ns.LTTProvider(14,"NewSoundPicker").NewSoundPicker(),16,"do not downgrade newer peer")
+peer(15)
+eq(ns.LTTProvider(16,"NewProfilesPage"),lib,"older peer loaded later leaves the active provider intact")
+peer(17)
+eq(ns.LTTProvider(14,"NewSoundPicker").NewSoundPicker(),17,"later newer peer wins")
+eq(lib.VersionReport(ns.LibThatThatPins):find("embedded=16 active=17 status=newer",1,true)~=nil,true,"report reads active provider")
+ns=load(17)
+eq(ns.LTTProvider(14,"NewSoundPicker").NewSoundPicker(),17,"do not downgrade newer peer")
 eq(ns.LTTProvider(14,"NewTracker"),nil,"reject missing methods")
 
 -- Registration and supplying the GUI dependency to NewCopyWindow remain host duties.

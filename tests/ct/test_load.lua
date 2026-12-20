@@ -8,10 +8,14 @@ local function bags(free, food)
 end
 
 ct.test("a fresh account loads with its modules, command and defaults", function(ctx)
-    for _, name in ipairs({ "Adapter", "Controller", "Search", "Nav", "Options", "Tracker", "CheckThat", "ShippedVendors" }) do
+    for _, name in ipairs({ "Adapter", "Controller", "Search", "Nav", "Profiles", "Options", "Tracker", "CheckThat", "ShippedVendors" }) do
         ctx.ok(ctx.ns[name], "module " .. name)
     end
-    ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {} }, "account data")
+    local state=ctx.ns.Options.profiles.read()
+    ctx.eq(state.active,"Default","fresh character starts shared")
+    ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {},
+        settingsProfiles={assigned={[state.character]="Default"},saved={Default={
+            cfg=ClosestVendorCharDB.cfg,hud={},toast={}}}} }, "account data")
     ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "bag threshold")
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "test settings are off")
     ctx.slash("/cvn get bags.threshold")

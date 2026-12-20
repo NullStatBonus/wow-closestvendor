@@ -1,5 +1,21 @@
 {
   "era": {
+    "profiles": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "profiles locked",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing",
+        "C_SuperTrack": "client routing",
+        "UiMapPoint": "client routing"
+      }
+    },
     "presentation": {
       "checks": [
         "base data",
@@ -54,6 +70,20 @@
     }
   },
   "forever": {
+    "profiles": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "profiles locked",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing"
+      }
+    },
     "presentation": {
       "checks": [
         "base data",

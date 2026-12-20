@@ -6,7 +6,7 @@ ns.Presentation = P
 P.DEFAULTS = { notificationStyle = "toast", toastAlpha = 100, toastTextAlpha = 100,
     toastScale = 100 }
 P.PAGES = { home = true, restock = true, ammo = true, reagents = true, supplies = true, navigation = true,
-    appearance = true, sound = true, advanced = true, about = true,
+    appearance = true, sound = true, advanced = true, profiles = true, about = true,
     notifications = true, ["status-window"] = true }
 P.KINDS = { notice = true, hud = true, prompt = true }
 P.KEYS = {
@@ -22,7 +22,7 @@ P.KEYS = {
 }
 for _, entry in pairs(P.KEYS) do
     local e = entry
-    e.scope = "character"
+    e.scope = "profile"
     e.get = function(cfg) if cfg[e.storage] == nil then return e.default end return cfg[e.storage] end
     e.set = function(cfg, value) cfg[e.storage] = value end
     e.refresh = function(refresh) if refresh then refresh() end end

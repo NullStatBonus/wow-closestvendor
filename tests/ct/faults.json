@@ -16,6 +16,14 @@
       "source": "cfg.ammoBuyEnabled = (arg == \"on\")",
       "operator": "eq",
       "diagnostic": "buying off: expected false, got true"
+    },
+    "profiles-unlocked": {
+      "scenario": "profiles",
+      "check": "profiles locked",
+      "file": "Profiles.lua",
+      "source": "if char.realSettings ~= nil then return nil,L[\"Profile changes are unavailable while test settings are on.\"] end",
+      "operator": "eq",
+      "diagnostic": "profiles locked: expected false, got true"
     }
   }
 }
