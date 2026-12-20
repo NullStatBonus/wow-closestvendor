@@ -37,16 +37,18 @@ plan:
 		"$(CT)" offline "$$plan" --addons . --client both; \
 	done
 
-.PHONY: review-presentation
-# check-plan reads tests inside the addon. Stage only this scenario outside the package.
-review-presentation:
+.PHONY: review-presentation review-core
+review-presentation: REVIEW_PLAN = closestvendor.presentation
+review-core: REVIEW_PLAN = closestvendor
+# check-plan reads the scenario suite inside the addon, outside the shipped package.
+review-presentation review-core:
 	@mkdir -p build
 	@set -e; stage=$$(mktemp -d build/presentation.XXXXXX); \
 		trap 'rm -rf "$$stage"' EXIT; \
 		cp -R ClosestVendor "$$stage/"; \
 		mkdir "$$stage/ClosestVendor/tests"; \
-		cp tests/ct/test_presentation.lua tests/ct/scenarios.json tests/ct/faults.json "$$stage/ClosestVendor/tests/"; \
-		"$(CT)" check-plan --ui-source "$$stage/ClosestVendor" plans/closestvendor.presentation.yaml --out build/presentation.review.json
+		cp tests/ct/test_core.lua tests/ct/test_presentation.lua tests/ct/scenarios.json tests/ct/faults.json "$$stage/ClosestVendor/tests/"; \
+		"$(CT)" check-plan --ui-source "$$stage/ClosestVendor" plans/$(REVIEW_PLAN).yaml --out build/$(@:review-%=%).review.json
 
 .PHONY: check
 # The same checks the release workflow runs.

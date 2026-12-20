@@ -8,6 +8,14 @@
       "source": "if channels[v] and v ~= cfg.soundChannel then cfg.soundChannel = v; onChange(); O.Refresh() end",
       "operator": "eq",
       "diagnostic": "channel saved: expected Master, got nil"
+    },
+    "buying-still-on": {
+      "scenario": "core",
+      "check": "buying off",
+      "file": "Commands.lua",
+      "source": "cfg.ammoBuyEnabled = (arg == \"on\")",
+      "operator": "eq",
+      "diagnostic": "buying off: expected false, got true"
     }
   }
 }
