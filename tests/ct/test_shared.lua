@@ -24,13 +24,30 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     o.window.Close()
 end)
 
+-- Reproduce the Forever capture state. The fake client defaults to keyboard off
+-- even after a frame registers OnKeyDown. Leave the shared library untouched.
+local function simulateCapture(ns)
+    local provider=ns.LTTProvider
+    ns.LTTProvider=function(...)
+        local lib,minor=provider(...)
+        if not lib then return lib,minor end
+        return setmetatable({NewTracker=function(...)
+            local list=lib.NewTracker(...)
+            if list.frame:GetScript("OnKeyDown") then list.frame:EnableKeyboard(true) end
+            return list
+        end},{__index=lib}),minor
+    end
+end
+
 -- covers: Compare destinations
 ct.test("shared choices require confirmation",function(ctx)
+    simulateCapture(ctx.ns)
     local chosen
     local view = ctx.ns.Shared.Vendors("Other vendors", {
         {id=1,text="Merchant",func=function() chosen=1 end},
         {id=2,text="Merchant",func=function() chosen=2 end},
     })
+    ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"vendor list leaves typing to search")
     ctx.click(view.list.rows[2])
     ctx.eq(chosen,nil,"selection is silent")
     ctx.click(view.buttons[1])
@@ -67,6 +84,7 @@ end)
 -- covers: Shared controls
 ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     local ns=ctx.ns
+    simulateCapture(ns)
     local clicks={}
     local tracker=ns.Tracker.New({cfg={hudLocked=false},pos={},shiftDown=function() return false end,
         choiceTitle=function() return "Other vendors" end,
@@ -76,6 +94,9 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
         tracker.Show({{key=key,text=key,routable=true}})
     end
     show("repair")
+    ctx.eq(tracker.list.frame:GetParent(),tracker.frame,"tracker owns list")
+    ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil,"HUD root has no key handler")
+    ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"idle list cannot block typing")
     ctx.click(tracker.list.rows[1].secondary)
     show("bag")
     ctx.click(tracker.list.rows[1])
@@ -91,6 +112,18 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     ctx.click(tracker.list.rows[1])
     ctx.eq(#clicks,2,"preview is inert")
     tracker.Demo(nil)
+    ctx.combat(true)
+    tracker.Show({})
+    show("bag")
+    ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"combat hide and show preserve keyboard state")
+    ctx.click(tracker.list.rows[1])
+    ctx.eq(clicks[3],"go bag","combat click still routes")
+    ctx.combat(false)
+    ctx.ok(tracker.list.Focus(1),"deliberate keyboard focus")
+    ctx.key(tracker.list.frame,"ESCAPE")
+    ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"Escape releases deliberate focus")
+    show("repair")
+    ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"refresh stays passive")
     local toast=ns.Toast.New({cfg={},pos={}})
     toast.Show("test")
     ctx.ok(toast.stack,"shared toast")

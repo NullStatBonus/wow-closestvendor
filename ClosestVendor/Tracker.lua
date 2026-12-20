@@ -108,7 +108,11 @@ function T.New(env)
         end
         self.list = lib.NewTracker(f,{search=false,rowHeight=ROW_H,items=function() return items end,
             select=function(id) activate(id,false) end,secondary=function(id) activate(id,true) end})
-        if self.list then self.list.frame:SetPoint("TOPLEFT",PAD,-ROW_TOP) end
+        if self.list then
+            -- LTT 14 binds OnKeyDown before focus. Only deliberate Focus may take keys.
+            self.list.frame:EnableKeyboard(false)
+            self.list.frame:SetPoint("TOPLEFT",PAD,-ROW_TOP)
+        end
     end
 
     local function button(i)

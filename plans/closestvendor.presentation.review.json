@@ -61,10 +61,16 @@
       "live": "Vendors show distances and available titles without changing your waypoint.",
       "window": "tracker"
     },
+    "cv.s34.6": {
+      "place": "here",
+      "after": ["cv.s34.5"],
+      "live": "The chat box shows all four characters.",
+      "window": "tracker"
+    },
     "cv.s35.1": {
       "place": "here",
       "after": [
-        "cv.s34.5"
+        "cv.s34.6"
       ],
       "scenario": "presentation",
       "check": "settings restored"

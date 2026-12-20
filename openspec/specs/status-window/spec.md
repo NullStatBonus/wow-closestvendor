@@ -289,7 +289,7 @@ When a row click or a seller choice closes a warning's open question, or replace
 - **THEN** the next low warning is asked as usual
 
 ### Requirement: Compare destinations
-Closest Vendor SHALL separate alternative selection from waypoint placement.
+Closest Vendor SHALL separate alternative selection from waypoint placement. The status window and vendor list SHALL leave keyboard input available to chat and text fields unless the player deliberately focuses a row.
 
 #### Scenario: Compare destinations on a supported client
 - **WHEN** the player opens the relevant control

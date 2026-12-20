@@ -169,6 +169,15 @@ sections:
       scope: attempt
       label: The menu checked the available vendor titles
     notes: Only the player sees the actual names and clipping.
+  - id: cv.s34.6
+    title: Check chat typing
+    setup: Close Other vendors and leave the status window visible.
+    action:
+      kind: manual
+      text: Type test in chat without sending it.
+    expect: The chat box shows all four characters. Press Pass.
+    verify: [player]
+    notes: Press Escape to discard the text. Do not record chat contents.
 - id: s35
   title: Finish
   steps:

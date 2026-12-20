@@ -220,6 +220,7 @@ function S.Vendors(title,items)
             if not win.list then
                 win.list=assert(lib.NewTracker(body,{rowHeight=36,items=function() return rows end,
                     select=function(id) selection=id;win.Refresh() end}))
+                win.list.frame:EnableKeyboard(false) -- The search box owns typing.
                 win.list.frame:SetPoint("TOPLEFT")
                 win.list.search:HookScript("OnTextChanged",function()
                     if not win.list.current then selection=nil;win.list.selected=nil end
