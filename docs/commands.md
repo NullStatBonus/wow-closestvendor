@@ -211,7 +211,7 @@ Type `/cvn`, click the cog button on the status window, or open **Options > AddO
   - **Status window:** **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, **Reset position**, and per-group visibility dropdowns (`Only when low`, `Always`, `Never`).
   - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, None or a LibSharedMedia sound. Press **Play** to hear it. **Notifications** shares this picker.
   - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This character setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.
-  - **Other vendors** · Click a row to route directly. Only the arrow at the right opens the comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
+  - **Other vendors** · Click a row to route directly. Only the outlined arrow on the right opens the comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
 - **Advanced & About:** Explains character vs account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
 
 **Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag anywhere on it.

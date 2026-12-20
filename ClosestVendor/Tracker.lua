@@ -95,7 +95,7 @@ function T.New(env)
     cog:SetScript("OnClick", function() env.openSettings() end)
     self.cog = cog
 
-    local lib = ns.LTTProvider and ns.LTTProvider(14,"NewTracker")
+    local lib = ns.LTTProvider and ns.LTTProvider(14,"NewTracker","SetButtonStyle")
     local current, items = {}, {}
     if lib then
         local function activate(id, secondary)
@@ -109,6 +109,7 @@ function T.New(env)
         self.list = lib.NewTracker(f,{search=false,rowHeight=ROW_H,items=function() return items end,
             select=function(id) activate(id,false) end,secondary=function(id) activate(id,true) end})
         if self.list then
+            lib.SetButtonStyle(self.list.frame, "outline")
             -- LTT 14 binds OnKeyDown before focus. Only deliberate Focus may take keys.
             if self.list.frame:GetScript("OnKeyDown") then self.list.frame:EnableKeyboard(false) end
             self.list.frame:SetPoint("TOPLEFT",PAD,-ROW_TOP)

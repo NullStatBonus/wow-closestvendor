@@ -150,7 +150,7 @@ sections:
       text: Press Run to show the Bag space row.
       commands:
       - "/cvn hud row bags always"
-    expect: Rows sit below the title with a small gap, right-aligned arrows and no scrollbar. Press Pass.
+    expect: Rows sit below the title with a small gap, small outlined arrows on the right and no scrollbar. Press Pass.
     verify: [player]
     notes: Only the player sees the arrow.
   - id: cv.s34.5

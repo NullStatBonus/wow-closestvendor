@@ -103,6 +103,9 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
         tracker.Show({{key=key,text=key,routable=true}})
     end
     show("repair")
+    local arrow=tracker.list.rows[1].secondary
+    ctx.eq(arrow.buttonStyle,"outline","HUD uses the subtle LTT outline")
+    ctx.eq(arrow.title:GetText(),"›","slim arrow")
     local scroll=tracker.list.scroll
     local bar=scroll.ScrollBar
     ctx.ok(bar,"template scrollbar")

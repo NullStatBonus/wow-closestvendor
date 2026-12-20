@@ -10,7 +10,7 @@ Edge cases, limitations, and how to report a problem.
 
 ## Vendors, trainers & reputation
 
-**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the arrow at the right edge to compare other vendors. The arrow appears only when alternatives exist.
+**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the outlined arrow at the right edge to compare other vendors. The arrow appears only when alternatives exist.
 
 - **Reputation & faction:** Opposite-faction vendors are always skipped. Each character remembers vendors, trainers, and auctioneers seen as **Unfriendly or Hostile** (target, mouseover, or nameplate) — including goblin auction houses — and skips them. Neutral vendors taught by another character (such as faction/clan quartermasters) are used only after the current character has seen them at Neutral or better or opened them.
 - **Unvisited trainers:** Without NorgannonDB, you must open a profession trainer once before Closest Vendor can route to one. It watches only professions it has seen at a trainer or in your crafting window, and re-learns trainer names if you change client language.

@@ -4,6 +4,7 @@
 
 - **New: Compare nearby vendors before you set a waypoint.** Other vendors shows available titles from NorgannonDB.
 - New: Choose a sound channel for each character.
+- Changed: A small outlined arrow opens Other vendors from the status window.
 - Changed: The status window has more space below the title and between rows.
 - Changed: The settings sidebar groups Notifications, Status window and Sound under Appearance.
 - Changed: Settings, notices, the status window and debug reports use shared controls.
