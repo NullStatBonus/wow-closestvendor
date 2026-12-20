@@ -51,7 +51,7 @@ Applicable controls SHALL use Background opacity, Text and icon opacity, Scale, 
 - **THEN** only position resets and colors, scale, opacity, thresholds and profile data remain unchanged
 
 ### Requirement: Embedded AceConfig migration
-The addon SHALL embed the required AceConfig, AceConfigDialog, AceGUI, LibStub and CallbackHandler dependencies with version and license provenance. Both TOCs SHALL load libraries before Options. Settings SHALL use the existing character configuration and shared validation/refresh, without converting persistence to AceDB or requiring sibling addons. Native control builders SHALL be replaced rather than duplicated.
+The addon SHALL package LibStub, CallbackHandler, AceConfigRegistry and LibThatThat with provenance for both clients. It SHALL use NewSettingsRegistry and one native LTT window over the existing values. The package SHALL omit AceGUI and AceConfigDialog.
 
 #### Scenario: Standalone release
 - **WHEN** a packaged release runs without sibling addons or externally installed Ace3
@@ -67,7 +67,7 @@ The addon SHALL embed the required AceConfig, AceConfigDialog, AceGUI, LibStub a
 
 #### Scenario: Unified settings entry points
 - **WHEN** /cvn settings, /cvn config, /cvn options or the HUD cog is used repeatedly
-- **THEN** one Ace settings tree opens on Home with no duplicate game categories or callbacks, and optional game-options entries show the same effective values
+- **THEN** one LTT settings window opens on Home with no duplicate game categories or callbacks, and optional game-options entries show the same effective values
 
 #### Scenario: Color picker and dependent controls
 - **WHEN** a background color change is cancelled or a feature disables its dependent controls
@@ -92,7 +92,7 @@ Every page and Appearance subpage SHALL explain its purpose before its controls 
 - **THEN** its purpose and related decisions are explained visibly, including confirmation consequences before enabling automatic buying
 
 ### Requirement: Consistent debug report window
-The debug report SHALL use the standard AceGUI Frame and MultiLineEditBox presentation used by KeepThat: titled chrome, scrolling, a close button, visible copy instructions and selected read-only text. Missing or failed AceGUI SHALL retain the existing native-window/chat fallback.
+The debug report SHALL use the native LTT copy window with selected read-only text. Failure SHALL leave the report available for a fresh request and give one chat explanation.
 
 #### Scenario: Copy and reopen
 - **WHEN** the report is opened, edited accidentally, closed and opened again
@@ -106,11 +106,11 @@ Both TOC files SHALL name the same Closest Vendor icon with `## IconTexture:`, a
 - **THEN** Closest Vendor shows its badge icon next to its name
 
 ### Requirement: AddOns list pages
-Where the game supports addon settings categories, the Closest Vendor entry in Options > AddOns SHALL open Home, and Restock, Navigation, Appearance, Advanced, Profiles and About SHALL be listed under it in tree order, each opening that page of the same settings tree. A failure to register these entries SHALL leave the standalone settings window working.
+Where supported, Game Settings SHALL list the parent and Restock, Navigation, Appearance, Advanced, Profiles and About. Each launcher SHALL open its own page in one window. Slash commands SHALL remain available without the category APIs.
 
 #### Scenario: Pages under the entry
 - **WHEN** the player opens Options > AddOns
-- **THEN** Closest Vendor shows its pages under its name, and selecting the entry shows Home
+- **THEN** Closest Vendor shows its pages under its name, and activating its launcher shows Home
 
 #### Scenario: Same values in both places
 - **WHEN** the player changes a setting on a page in the AddOns list and then opens `/cvn settings`

@@ -27,6 +27,21 @@ local function frame(kind,name,parent)
 end
 local env=setmetatable({CreateFrame=frame,UIParent={}},{__index=_G})
 local ns=H.locale({})
+local last
+ns.LTTProvider=function(_,method)
+    if method=="NewToastStack" then return {
+        NewToastStack=function()
+            local stack={}
+            stack.Render=function(items,bg,text,icon)
+                local title=items[1].subtitle
+                last={bg=bg,text=text,icon=icon,title=title}
+                stack.height=40+math.floor(#title/40)*16
+            end
+            return stack
+        end,
+        NewForm=function() return {frame=frame(),Refresh=function() end} end,
+    } end
+end
 for _,name in ipairs({"Presentation","Move","Toast"})do
     local c=assert(loadfile("ClosestVendor/"..name..".lua"));setfenv(c,env);c("ClosestVendor",ns)
 end
@@ -35,16 +50,16 @@ local toggle
 local t=ns.Toast.New({cfg=c,pos=pos,name="Toast",escape=function(_,cancel)toggle=cancel;return function()end end})
 local f=t.frame
 eq(f.w,280,"compact width");eq(f.clamped,true,"clamped");eq(f.mouse,false,"normal mouse transparency")
-t.Show("A short route",5);eq(f.scale,1.5,"scale");eq(f.textures[1].color[4],.8,"background alpha")
-eq(f.fonts[1].alpha,.4,"title alpha");eq(f.textures[2].alpha,.4,"icon alpha")
+t.Show("A short route",5);eq(f.scale,1.5,"scale");eq(last.bg,.8,"background alpha")
+eq(last.text,.4,"title alpha");eq(last.icon,.4,"icon alpha")
 local short=f.h;t.Show(string.rep("Long target zone reason alternative ",15),5)
-eq(f.h>short,true,"long content grows");eq(f.fonts[2].text:find("alternative",1,true)~=nil,true,"all context retained")
+eq(f.h>short,true,"long content grows");eq(last.title:find("alternative",1,true)~=nil,true,"all context retained")
 f.scripts.OnUpdate(f,4);eq(f.shown,true,"not expired")
 t.Show("replacement",5);f.scripts.OnUpdate(f,2);eq(f.shown,true,"replacement restarts time")
 f.scripts.OnUpdate(f,3);eq(f.shown,false,"five-second lifetime")
-c.toastAlpha=0;t.Show("again");eq(f.textures[1].shown,false,"zero draws no fill")
-eq(f.fonts[1].alpha,.4,"independent text alpha")
-eq(t.Move.Begin(),true,"Move placeholder");eq(f.strata,"TOOLTIP","Move renders above Ace FULLSCREEN_DIALOG");eq(f.shown,true,"Move shows placeholder even without a live notice");eq(f.mouse,true,"Move receives mouse")
+c.toastAlpha=0;t.Show("again");eq(last.bg,0,"zero draws no fill")
+eq(last.text,.4,"independent text alpha")
+eq(t.Move.Begin(),true,"Move placeholder");eq(f.strata,"TOOLTIP","Move renders above settings");eq(f.shown,true,"Move shows placeholder even without a live notice");eq(f.mouse,true,"Move receives mouse")
 f:SetPoint("TOP",{},"TOP",12,34);toggle()
 eq(pos.x,nil,"Escape cannot save");eq(f.strata,"HIGH","Cancel restores normal toast layer");eq(f.mouse,false,"Cancel restores mouse transparency")
 t.Move.Begin();f:SetPoint("TOP",{},"TOP",56,78);t.Move.Done();eq(pos.x,56,"Done persists anchor")

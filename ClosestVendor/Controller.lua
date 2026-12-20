@@ -61,6 +61,8 @@ function C.PromptText(kind, vendor, zone, count, trade, two, otherZone)
     local who = vendor[2] .. (zone and (" (" .. zone .. ")") or "")
     if two then
         local a, b = target(vendor, zone, two.dist), target(two.other, otherZone, two.otherDist)
+        a=L["%s — %s"]:format(two.mapFirst and L["This map"] or L["Closest"],a)
+        b=L["%s — %s"]:format(two.mapFirst and L["Closest"] or L["This map"],b)
         if kind == "trainer" then
             if count == nil then return L["Which %s trainer do you want to navigate to?\n\n%s\n%s"]:format(trade, a, b) end
             if count > 0 then

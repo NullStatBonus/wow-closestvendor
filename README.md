@@ -10,7 +10,7 @@
 
 For routes, it asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
 
-Ammo refills are automatic by default. Use `/cvn buy ask` for confirmation. Chat shows the quantity requested and quoted price. Check your bags for delivery. The addon skips incomplete offers and waits for matching ammo grades to load in `best` mode.
+Ammo refills are automatic by default. Use `/cvn buy ask` to review the merchant, quantity and cost before you click **Buy**. Chat shows the quantity requested and quoted price. Check your bags for delivery. The addon skips incomplete offers and waits for matching ammo grades to load in `best` mode.
 
 The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alone if it cannot verify ownership during cleanup.
 
@@ -62,7 +62,7 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
-- **Status window** · A Low label marks warnings. Click a row to route to the closest eligible destination. Click the outlined arrow on the right to compare alternatives.
+- **Status window** · A Low label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
 - **Other vendors** · Compare up to four destinations, then select **Set waypoint**. With NorgannonDB, known NPC titles appear beside names.
 - **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.

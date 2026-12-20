@@ -6,7 +6,17 @@ local function boot(opts, class, cfg)
     local env = setmetatable({LibStub = stub}, {__index = _G})
     local ns = H.locale({})
     ns.LTTProvider=function(_,method)
-        if method=="NewSettingsWindow" then return {NewSettingsWindow=function(host)
+        if method=="NewSettingsRegistry" then return {NewSettingsRegistry=function()
+            local reg=stub("AceConfigRegistry-3.0")
+            if reg then return {
+                Register=function(...) return pcall(reg.RegisterOptionsTable,reg,...) end,
+                Notify=function(app) reg:NotifyChange(app) end,
+            } end
+        end} end
+        if method=="NewSettingsWindow" then return {
+            NewFeaturePage=function() return function() end end,
+            NewFormPage=function(p) p.render=function() end;return p end,
+            NewSettingsWindow=function(host)
             rec.host=host
             return {Open=function(id)
                 for _,page in ipairs(host.pages) do

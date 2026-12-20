@@ -12,13 +12,15 @@ Edge cases, limitations, and how to report a problem.
 
 **Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.
 
-**Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. Profiles also needs LibThatThat 1.0.16 or later and a valid character and realm. Other settings remain usable if the widget is missing.
+**Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. Profiles needs a valid character and realm. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.
+
+**Why did a purchase wait?** Only one question can be open. Answer it, then reopen the merchant window to review the current offer. Closing a question never buys an item.
 
 **Where are the restock controls?** Open **Restock** and choose **Ammo**, **Reagents** or **Supplies**. The controls use the same settings window as Home. Turn on the matching warning on Home to edit its threshold.
 
 ## Vendors, trainers & reputation
 
-**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the outlined arrow at the right edge to compare other vendors. The arrow appears only when alternatives exist.
+**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the borderless chevron at the right edge to compare other vendors. The arrow appears only when alternatives exist.
 
 - **Reputation & faction:** Opposite-faction vendors are always skipped. Each character remembers vendors, trainers, and auctioneers seen as **Unfriendly or Hostile** (target, mouseover, or nameplate) — including goblin auction houses — and skips them. Neutral vendors taught by another character (such as faction/clan quartermasters) are used only after the current character has seen them at Neutral or better or opened them.
 - **Unvisited trainers:** Without NorgannonDB, you must open a profession trainer once before Closest Vendor can route to one. It watches only professions it has seen at a trainer or in your crafting window, and re-learns trainer names if you change client language.

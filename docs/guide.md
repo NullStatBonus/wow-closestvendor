@@ -46,7 +46,7 @@ Closest Vendor watches your immediate needs and **asks one question at a time** 
 
 ## Waypoints & cross-map choices
 
-When you click **Yes**, Closest Vendor sets your waypoint using the first available method (or your chosen priority from `/cvn nav`):
+When you click **Navigate**, Closest Vendor sets your waypoint using the first available method (or your chosen priority from `/cvn nav`):
 
 1. **TomTom** (Classic Era and WoW Forever)
 2. **WaypointUI** (WoW Forever)
@@ -74,12 +74,12 @@ Learned locations stay on your account. Your reputation observations, hearthston
 
 Open **Restock** and select **Ammo**, **Reagents** or **Supplies**. The buttons open the same pages as the sidebar. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
 
-Both buying features close their confirmation popup automatically if you close the merchant window, and never buy if the merchant changes before you confirm.
+Choose **Buy** to approve the displayed order. **Cancel**, Escape and closing the merchant window dismiss the review. If another question is open, finish it first. Reopen the merchant window for a new review.
 
 - **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports requests in chat.
 - **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting requests in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents.
 
-Both refill types require a known gold price and batch size. If the quote changes before you click Yes, reopen the vendor. In `best` mode, wait for matching grades to load. A request in chat shows the quoted cost. Check your bags to see what arrived.
+Both refill types require a known gold price and batch size. If the quote changes before you click **Buy**, reopen the vendor. In `best` mode, wait for matching grades to load. A request in chat shows the quoted cost. Check your bags to see what arrived.
 
 The built-in route falls back to another method if the game rejects the pin. The demo restores the latest pin you set, including its tracking state.
 
@@ -94,7 +94,7 @@ The status window is a lightweight, movable HUD that tracks your supplies and wa
 - **Never empty:** Only appears when at least one row qualifies. Rows turn red with a warning symbol and **Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
 - **Visibility per group:** Rows belong to six groups — **Ammo, Reagents, Supplies, Bag space, Durability, Professions** — each set to **Only when low** (default), **Always**, or **Never** in **Appearance > Status window** or with `/cvn hud row <group> low|always|never`.
 - **Routing** · The window expands to show every row without a scrollbar. Click a row to route directly to the closest eligible destination, even when alternatives exist. Preview rows cannot set waypoints. You can type in chat while the status window is visible.
-- **Other vendors** · Click the outlined arrow at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. Select a seller and press **Set waypoint**. Cancel keeps your current destination.
+- **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. Select a seller and press **Set waypoint**. Cancel keeps your current destination.
 - **Sound** · Open **Appearance → Sound**, choose a cue and channel, then press **Play**. Changing a selection in Settings is silent. Notifications shares the same cue and channel.
 - **Display-only rows:** **Soul Shards** (Warlock), **Blinding Powder** (Rogue), and **Conjured Food / Conjured Water** (Mage) appear when **Reagents** is set to **Always**. They show counts only and cannot be clicked to route.
 - **Move, lock & customize:** Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
