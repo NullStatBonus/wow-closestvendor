@@ -6,7 +6,7 @@ How the settings window is organized and behaves: the six-page AceConfig tree, p
 ## Requirements
 
 ### Requirement: Settings landmarks
-The addon SHALL expose six top-level pages in this order: Home, Restock (with Ammo, Reagents and Supplies as child pages), Navigation, Appearance (with Notifications, Status window and Sound tabs), Advanced and About, using AceConfig/AceConfigDialog and AceGUI. Home SHALL emphasize feature choices, Appearance SHALL own visuals/positioning, Advanced SHALL show diagnostics/scope, and About SHALL show name, version and purpose only. Existing feature controls SHALL remain reachable.
+The addon SHALL expose six top-level pages in this order: Home, Restock (with Ammo, Reagents and Supplies as child pages), Navigation, Appearance (with Notifications, Status window and Sound as child pages), Advanced and About, using the shared LTT settings window. Home SHALL emphasize feature choices, Appearance SHALL own visuals/positioning, Advanced SHALL show diagnostics/scope, and About SHALL show name, version and purpose only. Existing feature controls SHALL remain reachable.
 
 #### Scenario: Common landmarks
 - **WHEN** the settings UI opens
@@ -74,7 +74,7 @@ The addon SHALL embed the required AceConfig, AceConfigDialog, AceGUI, LibStub a
 - **THEN** the original color is restored and disabled controls retain values and explain prerequisites using supported Ace controls
 
 ### Requirement: Consistent and spacious settings layout
-Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL use compact standard controls, readable headings and section gaps. Dropdowns SHALL fit their labels and choices. Appearance SHALL have Notifications, Status window and Sound tabs. About SHALL show a large name, a muted version and one purpose sentence, with no command list.
+Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL use compact standard controls, readable headings and section gaps. Dropdowns SHALL fit their labels and choices. Appearance SHALL have Notifications, Status window and Sound subpages. About SHALL show a large name, a muted version and one purpose sentence, with no command list.
 
 #### Scenario: Scan and resize
 - **WHEN** any settings page is opened or resized
@@ -85,7 +85,7 @@ Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL
 - **THEN** it shows the name, the version and the purpose sentence, and no commands; `/cvn help` and the README list the commands
 
 ### Requirement: Context before settings decisions
-Every page and Appearance tab SHALL explain its purpose before its controls in player language. Visible section guidance SHALL precede choices with material consequences, including automatic purchases, warning thresholds versus buying targets, shared sound behavior, safe previews and diagnostic clearing. Labels SHALL state the decision; tooltips MAY provide further detail.
+Every page and Appearance subpage SHALL explain its purpose before its controls in player language. Visible section guidance SHALL precede choices with material consequences, including automatic purchases, warning thresholds versus buying targets, shared sound behavior, safe previews and diagnostic clearing. Labels SHALL state the decision; tooltips MAY provide further detail.
 
 #### Scenario: Understand without hovering
 - **WHEN** a player opens any page without prior documentation
@@ -128,7 +128,7 @@ Home SHALL end with a Find supplies section holding one standard text input labe
 - **THEN** the warning toggles and ranges come before the Find supplies section
 
 ### Requirement: Character settings window
-Closest Vendor SHALL open the chosen page in a single shared settings window.
+Closest Vendor SHALL open the chosen page in a single shared settings window. The sidebar SHALL indent Notifications, Status window and Sound under Appearance, and Ammo, Reagents and Supplies under Restock.
 
 #### Scenario: Character settings window on a supported client
 - **WHEN** the player opens the relevant control

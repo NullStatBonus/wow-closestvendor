@@ -20,7 +20,7 @@
       "after": [
         "cv.s33.2"
       ],
-      "live": "Sound opens silently with both selectors and Play visible.",
+      "live": "Sound opens silently under Appearance with both selectors and Play visible.",
       "window": "sound",
       "scenario": "presentation",
       "check": "sound opens"
@@ -48,7 +48,7 @@
       "after": [
         "cv.s34.3"
       ],
-      "live": "The Bag space row shows a right arrow.",
+      "live": "The arrow sits at the right edge of the Bag space row.",
       "window": "tracker",
       "check": "bag row",
       "scenario": "presentation"

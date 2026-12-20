@@ -104,12 +104,13 @@ sections:
   steps:
   - id: cv.s34.1
     title: Inspect the sound controls
+    setup: In the sidebar, look for Notifications, Status window and Sound indented under Appearance.
     action:
       kind: manual
       text: Press Run to open Sound.
       commands:
       - "/cvn settings sound"
-    expect: Sound opens silently with both selectors and Play visible. Press Pass.
+    expect: Sound opens silently under Appearance with both selectors and Play visible. Press Pass.
     verify: [player]
     notes: Only the player sees the layout and hears the game.
   - id: cv.s34.2
@@ -149,7 +150,7 @@ sections:
       text: Press Run to show the Bag space row.
       commands:
       - "/cvn hud row bags always"
-    expect: The Bag space row shows a right arrow. Press Pass.
+    expect: The arrow sits at the right edge of the Bag space row. Press Pass.
     verify: [player]
     notes: Only the player sees the arrow.
   - id: cv.s34.5

@@ -74,14 +74,14 @@ The addon SHALL track Soul Shards (Warlock), Blinding Powder (Rogue), Conjured F
 - **THEN** no waypoint is set and no question is shown
 
 ### Requirement: Click a row to navigate
-A row with alternatives SHALL open the seller picker. Otherwise a routable row SHALL immediately pin its eligible target by map preference, even in combat or Ask mode. A successful pin SHALL explain why, close any other question and count as handling the warning. With no known vendor, the addon SHALL say so in chat.
+A routable row SHALL immediately pin the closest eligible target by map preference, including in combat, in Ask mode and when alternatives exist. A successful pin SHALL explain why, close any other question and count as handling the warning. With no known vendor, the addon SHALL say so in chat.
 
 #### Scenario: Pin without asking
-- **WHEN** the choice mode is `ask` and the player clicks an arrows row with one destination
+- **WHEN** the choice mode is `ask` and the player clicks an arrows row with multiple destinations
 - **THEN** the closest arrow vendor is pinned and no question is shown
 
 #### Scenario: In combat
-- **WHEN** the player clicks a single-destination row in combat
+- **WHEN** the player clicks a routable row in combat
 - **THEN** the pin is set
 
 #### Scenario: Notice says why

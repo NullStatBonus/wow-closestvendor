@@ -69,7 +69,7 @@ A routable row with at least one alternative SHALL show a chevron at its right e
 - **THEN** the chevron is drawn at 40 percent too
 
 ### Requirement: Chevron click opens the list
-The chevron and row SHALL open the same list when alternatives exist. Drag and movement mode SHALL suppress activation.
+Only the right-aligned chevron SHALL open the list of alternatives. Clicking the row SHALL route directly. Drag and movement mode SHALL suppress activation.
 
 #### Scenario: Chevron click opens the list
 - **WHEN** the player opens the chevron

@@ -315,7 +315,7 @@ local function settings(lib)
         local path = O.PATHS[id] or {id}
         local node = O.tree
         for _, key in ipairs(path) do node = node.args[key] end
-        local page = {id=id, title=node.name, path=path}
+        local page = {id=id, title=node.name, path=path, sub=#path>1}
         if ns.Shared then
             page.render = ns.Shared.Page(lib, O, id)
             if page.render then page.path = nil end

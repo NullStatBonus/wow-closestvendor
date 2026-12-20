@@ -206,12 +206,12 @@ Type `/cvn`, click the cog button on the status window, or open **Options > AddO
 - **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box.
 - **Restock:** Subpages for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
 - **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
-- **Appearance:** Three tabs:
+- **Appearance** has three subpages in the settings sidebar.
   - **Notifications:** **Toast** (default, with opacity, scale, Move, and Reset position) or **Warning** (large centered game text), plus **Preview**.
   - **Status window:** **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, **Reset position**, and per-group visibility dropdowns (`Only when low`, `Always`, `Never`).
   - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, None or a LibSharedMedia sound. Press **Play** to hear it. **Notifications** shares this picker.
   - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This character setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.
-  - **Other vendors** · Rows with the arrow open a comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
+  - **Other vendors** · Click a row to route directly. Only the arrow at the right opens the comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
 - **Advanced & About:** Explains character vs account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
 
 **Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag anywhere on it.

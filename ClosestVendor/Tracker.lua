@@ -102,8 +102,8 @@ function T.New(env)
             local row=current[i]
             if not row or demo or moving or (transaction and transaction.active) or not row.routable then return end
             if not cfg.hudLocked and env.shiftDown() then return end
-            if items[i].secondary then env.choose(row,self.list.rows[i].secondary)
-            elseif not secondary then env.go(row) end
+            if secondary then env.choose(row,self.list.rows[i].secondary)
+            else env.go(row) end
         end
         self.list = lib.NewTracker(f,{search=false,rowHeight=ROW_H,items=function() return items end,
             select=function(id) activate(id,false) end,secondary=function(id) activate(id,true) end})
@@ -211,11 +211,13 @@ function T.New(env)
             local list=self.list
             list.selected=nil
             local h=#items*ROW_H
-            assert(list.Refresh(MIN_W,h))
+            -- LTT reserves 28 px for a scrollbar. Fit all rows and size the HUD to the visible column.
+            local width=MIN_W+28
+            assert(list.Refresh(width,h))
             local extent=list.scroll:GetScrollChild():GetHeight()
-            if extent>h then h=extent;list.Refresh(MIN_W,h) end
+            if extent>h then h=extent;assert(list.Refresh(width,h)) end
             for _,b in ipairs(list.rows) do draggable(b,true) end
-            f:SetSize(MIN_W+2*PAD,TITLE_H+2*PAD+h)
+            f:SetSize(list.scroll:GetWidth()+2*PAD,TITLE_H+2*PAD+h)
             f:Show()
             return
         end

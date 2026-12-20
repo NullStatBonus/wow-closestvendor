@@ -141,6 +141,12 @@ ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
 ns.Options.Open(p,"ammo");eq(r.page,"restock/ammo","a Restock page opens by its own name")
 ns.Options.Open(p,"sound");eq(r.page,"appearance/sound","the Sound tab opens by name")
 eq(#r.host.pages,12,"all shared settings routes")
+local parents={ammo="restock",reagents="restock",supplies="restock",notifications="appearance",["status-window"]="appearance",sound="appearance"}
+local parent
+for _,page in ipairs(r.host.pages) do
+    if not page.sub then parent=page.id end
+    eq(page.sub and parent or nil,parents[page.id],"sidebar parent for "..page.id)
+end
 eq(r.categories,0,"no second Ace settings UI")
 -- Reagent toggles name the item in the player's language when the game has it, English before.
 do

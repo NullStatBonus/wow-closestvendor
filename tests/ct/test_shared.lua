@@ -70,7 +70,8 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     local clicks={}
     local tracker=ns.Tracker.New({cfg={hudLocked=false},pos={},shiftDown=function() return false end,
         choiceTitle=function() return "Other vendors" end,
-        choose=function(row) clicks[#clicks+1]=row.key end,go=function() error("unexpected navigation") end})
+        choose=function(row) clicks[#clicks+1]="choose "..row.key end,
+        go=function(row) clicks[#clicks+1]="go "..row.key end})
     local function show(key)
         tracker.Show({{key=key,text=key,routable=true}})
     end
@@ -78,7 +79,10 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     ctx.click(tracker.list.rows[1].secondary)
     show("bag")
     ctx.click(tracker.list.rows[1])
-    ctx.same(clicks,{"repair","bag"},"one callback per row")
+    ctx.same(clicks,{"choose repair","go bag"},"only the arrow opens alternatives")
+    local row=tracker.list.rows[1]
+    local _,_,_,x=row.secondary:GetPoint(1)
+    ctx.eq(x+row.secondary:GetWidth(),tracker.frame:GetWidth()-16,"arrow reaches the right padding")
     tracker.Demo({{key="fake",text="preview",routable=true}})
     ctx.click(tracker.list.rows[1])
     ctx.eq(#clicks,2,"preview is inert")
