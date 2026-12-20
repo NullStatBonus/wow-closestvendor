@@ -8,6 +8,10 @@
 
 Edge cases, limitations, and how to report a problem.
 
+## Settings
+
+**Where are the restock controls?** Open **Restock** and choose **Ammo**, **Reagents** or **Supplies**. The controls use the same settings window as Home. Turn on the matching warning on Home to edit its threshold.
+
 ## Vendors, trainers & reputation
 
 **Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the outlined arrow at the right edge to compare other vendors. The arrow appears only when alternatives exist.

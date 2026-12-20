@@ -64,6 +64,8 @@ If a vendor across a zone border is closer than the nearest vendor on your curre
 
 ## Automatic buying at merchants
 
+Open **Restock** and select **Ammo**, **Reagents** or **Supplies**. The buttons open the same pages as the sidebar. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
+
 Both buying features close their confirmation popup automatically if you close the merchant window, and never buy if the merchant changes before you confirm.
 
 - **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports requests in chat.
@@ -94,7 +96,7 @@ The status window is a lightweight, movable HUD that tracks your supplies and wa
 
 ## Find a supply before you run low
 
-Type `/cvn find <name or item link>` (for example, `/cvn find Moonberry Juice`) or use the **Find supplies** box at the bottom of the **Home** settings page.
+Type `/cvn find <name or item link>` (for example, `/cvn find Moonberry Juice`) or use the **Find supplies** box at the bottom of the **Home** settings page. Press **Enter** or **Find** to run the search. The box clears after you search.
 
 - Searches food, drink, pet food, and your class reagents (case-insensitive partial names or pasted item links).
 - One matching item opens the seller list immediately; 2–8 matches open an item picker at your cursor; more than 8 asks for a more specific name.

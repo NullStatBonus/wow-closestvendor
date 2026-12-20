@@ -18,11 +18,11 @@ The addon SHALL expose six top-level pages in this order: Home, Restock (with Am
 
 #### Scenario: AceConfig and domain content
 - **WHEN** settings are reorganized
-- **THEN** AceConfig provides the standalone settings tree and game-options entries where supported; Appearance keeps a recognizable Status window section with Lock position first and old entry points resolve to an equivalent destination
+- **THEN** AceConfig supplies the option definitions and LTT draws the pages. The game lists launchers where supported. Appearance keeps a recognizable Status window section with Lock position first and old entry points resolve to an equivalent destination
 
 #### Scenario: Game options registration unavailable
 - **WHEN** native Settings or game-options registration APIs are missing
-- **THEN** the standalone AceConfigDialog remains accessible through settings commands and the HUD cog without errors
+- **THEN** the LTT settings window remains accessible through settings commands and the HUD cog without errors
 
 ### Requirement: Settings scope and immediate parity
 The title SHALL show only Closest Vendor, without scope suffixes. Advanced SHALL explain character settings and account-wide learned places. Persistence defaults SHALL remain unchanged. UI and slash setters SHALL share validation and refresh, applying valid changes without reload. A supported scope switch SHALL explain its effect, preserve both profiles and never silently copy or reset data.
@@ -128,7 +128,7 @@ Home SHALL end with a Find supplies section holding one standard text input labe
 - **THEN** the warning toggles and ranges come before the Find supplies section
 
 ### Requirement: Character settings window
-Closest Vendor SHALL open the chosen page in a single shared settings window. The sidebar SHALL indent Notifications, Status window and Sound under Appearance, and Ammo, Reagents and Supplies under Restock.
+Closest Vendor SHALL open the chosen page in a single shared settings window. Every page SHALL use an LTT renderer. Restock SHALL offer direct links to Ammo, Reagents and Supplies. The sidebar SHALL indent Notifications, Status window and Sound under Appearance, and Ammo, Reagents and Supplies under Restock.
 
 #### Scenario: Character settings window on a supported client
 - **WHEN** the player opens the relevant control

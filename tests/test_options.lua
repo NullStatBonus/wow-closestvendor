@@ -10,12 +10,12 @@ local function boot(opts, class, cfg)
             rec.host=host
             return {Open=function(id)
                 for _,page in ipairs(host.pages) do
-                    if page.id==id then rec.page=table.concat(page.path or {id},"/");return true end
+                    if page.id==id then assert(page.render and not page.path);rec.page=id;return true end
                 end
             end}
         end} end
     end
-    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Options"}) do
+    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Shared","Options"}) do
         local chunk = assert(loadfile("ClosestVendor/"..name..".lua")); setfenv(chunk,env); chunk("ClosestVendor", ns)
     end
     cfg = cfg or {bagThreshold=2,bagEnabled=true,hudAlpha=37,hudRow={},suppliesEnabled=true,reagentsEnabled=true}
@@ -138,8 +138,8 @@ pick[4](pick[1],pick[2],pick[3]);eq(c.hudColor,"000000","cancel restores origina
 ns.Options.Register(c,{},function()end,"MAGE");eq(r.registrations,1,"no duplicate registration")
 ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens through LTT")
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
-ns.Options.Open(p,"ammo");eq(r.page,"restock/ammo","a Restock page opens by its own name")
-ns.Options.Open(p,"sound");eq(r.page,"appearance/sound","the Sound tab opens by name")
+ns.Options.Open(p,"ammo");eq(r.page,"ammo","a Restock page opens by its own name")
+ns.Options.Open(p,"sound");eq(r.page,"sound","the Sound tab opens by name")
 eq(#r.host.pages,12,"all shared settings routes")
 local parents={ammo="restock",reagents="restock",supplies="restock",notifications="appearance",["status-window"]="appearance",sound="appearance"}
 local parent

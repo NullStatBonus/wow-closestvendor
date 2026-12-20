@@ -178,6 +178,17 @@ sections:
     expect: The chat box shows all four characters. Press Pass.
     verify: [player]
     notes: Press Escape to discard the text. Do not record chat contents.
+  - id: cv.s34.7
+    title: Inspect Restock
+    setup: Press Escape to discard any unsent chat text.
+    action:
+      kind: manual
+      text: Press Run to open Restock.
+      commands:
+      - "/cvn settings restock"
+    expect: Restock shows three buttons for Ammo, Reagents and Supplies without a second navigation panel. Press Pass.
+    verify: [player]
+    notes: Check the native layout only. Offline tests cover each button and its destination.
 - id: s35
   title: Finish
   steps:

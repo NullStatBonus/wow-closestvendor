@@ -203,8 +203,8 @@ Example:
 
 Type `/cvn`, click the cog button on the status window, or open **Options > AddOns > Closest Vendor**. Settings are saved **per character**, while learned vendors, trainers, and auctioneers are shared **across your account**.
 
-- **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box.
-- **Restock:** Subpages for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
+- **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box. Press **Enter** or **Find** to search once.
+- **Restock:** Three buttons open the same pages as the sidebar for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
 - **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
 - **Appearance** has three subpages in the settings sidebar.
   - **Notifications:** **Toast** (default, with opacity, scale, Move, and Reset position) or **Warning** (large centered game text), plus **Preview**.

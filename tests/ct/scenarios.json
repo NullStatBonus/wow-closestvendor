@@ -10,6 +10,7 @@
         "channel saved",
         "play available",
         "bag row",
+        "restock opens",
         "settings restored"
       ],
       "expectedAbsent": {
@@ -63,6 +64,7 @@
         "channel saved",
         "play available",
         "bag row",
+        "restock opens",
         "settings restored"
       ],
       "expectedAbsent": {

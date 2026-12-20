@@ -93,8 +93,10 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local noAmmoBuy = function() return not cfg.ammoBuyEnabled end
     toggle(ammo, "ammoBuyPrompt", L["Ask before buying ammo"], noAmmoBuy, L["Enable Buy ammo to edit this value."])
     local grades = { equipped = L["same as equipped"], best = L["best usable"], cheapest = L["cheapest"] }
-    select(ammo, "arrowGrade", L["Arrows to buy"], grades).disabled = noAmmoBuy
-    select(ammo, "bulletGrade", L["Bullets to buy"], grades).disabled = noAmmoBuy
+    for _,opt in ipairs({select(ammo, "arrowGrade", L["Arrows to buy"], grades),
+                        select(ammo, "bulletGrade", L["Bullets to buy"], grades)}) do
+        opt.disabled, opt.desc = noAmmoBuy, L["Enable Buy ammo to edit this value."]
+    end
     range(reagents, "reagentThreshold", L["Count of each reagent at or below"], "reagent", off("reagentsEnabled"))
     local items = ns.Reagents.ForClass(class)
     cfg.reagentOff = cfg.reagentOff or {}
@@ -137,7 +139,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     toggle(home, "autoNotice", L["On-screen notice"])
     -- Last on Home: a one-time search, not a setting. It saves nothing and runs the same lookup as /cvn find.
     add(home, "findSupplies", { type = "input", name = L["Item name or link"],
-        desc = L["Type part of an item name or paste an item link, then press Okay. Nothing is saved."],
+        desc = L["Type part of an item name or paste an item link, then press Enter. Nothing is saved."],
         get = function() return "" end,
         set = function(_, v) if type(v) == "string" and v:match("%S") then run("find " .. v) end end })
     public(notices, "appearance.notification-style", L["Style"])
@@ -315,12 +317,7 @@ local function settings(lib)
         local path = O.PATHS[id] or {id}
         local node = O.tree
         for _, key in ipairs(path) do node = node.args[key] end
-        local page = {id=id, title=node.name, path=path, sub=#path>1}
-        if ns.Shared then
-            page.render = ns.Shared.Page(lib, O, id)
-            if page.render then page.path = nil end
-        end
-        pages[#pages+1] = page
+        pages[#pages+1] = {id=id, title=node.name, sub=#path>1, render=ns.Shared.Page(lib, O, id, node)}
     end
     return lib.NewSettingsWindow({
         app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
@@ -340,7 +337,7 @@ end
 function O.Open(_, page)
     if not O.tree then return false, O.failure end
     local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewForm", "NewFieldRow",
-        "NewControl", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
+        "NewControl", "NewStatus", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
         "NewChoiceCards", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
     if O.window and O.minor ~= minor then O.window.Close(); O.window, O.widgets = nil,nil end

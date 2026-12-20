@@ -142,6 +142,7 @@ local function boot(opts)
 
     local ns = {}
     if opts.settings then
+        ns.Shared={Close=function() end,Page=function() return function() return 1 end end}
         local function register() g.settings.categories=g.settings.categories+1;return {} end
         env.Settings.RegisterCanvasLayoutCategory=register
         env.Settings.RegisterCanvasLayoutSubcategory=register

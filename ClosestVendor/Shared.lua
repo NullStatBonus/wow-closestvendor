@@ -126,11 +126,82 @@ local function surface(lib,o,parent,hud)
     return assert(lib.NewForm(parent,items))
 end
 
-function S.Page(lib,o,id)
-    if id~="sound" and id~="notifications" and id~="status-window" and id~="about" and id~="appearance" then return end
+-- Keep one source of settings, validation and localized help. Only LTT draws the pages.
+local kinds={toggle="check",range="range",select="choice",input="text"}
+local function settingsForm(lib,parent,node,window)
+    local items,keys,index,names={},{},{},{}
+    local form,help
+    for key,opt in pairs(node.args) do
+        if opt.name~=" " then keys[#keys+1]=key end
+    end
+    table.sort(keys,function(a,b) return node.args[a].order<node.args[b].order end)
+    for _,key in ipairs(keys) do
+        local opt=node.args[key]
+        local title=type(opt.name)=="function" and opt.name() or opt.name
+        if type(opt.name)=="function" then names[key]=title end
+        local item
+        if opt.type=="description" then
+            if opt.fontSize=="small" then
+                help=title
+            else
+                item={create=function(f)
+                    local status=assert(lib.NewStatus(f))
+                    status.Refresh=function(w) return status.Render(w,"info",node.name,title) end
+                    return status
+                end}
+            end
+        elseif opt.type=="header" then
+            item={heading=title}
+        elseif opt.type=="execute" or opt.type=="group" then
+            local target=key
+            item={actions={{title=title,run=opt.func or function() window.Select(target) end}}}
+        else
+            item={kind=assert(kinds[opt.type]),title=title,get=opt.get,
+                set=function(v) opt.set(nil,v) end,help=help,
+                min=opt.min,max=opt.max,step=opt.step,exact=opt.type=="range"}
+            help=nil
+            if opt.disabled then
+                item.disabled=function()
+                    if opt.disabled() then return opt.desc end
+                end
+            end
+            if opt.type=="select" then
+                item.choices={}
+                for id,name in pairs(opt.values) do
+                    item.choices[#item.choices+1]={id=id,title=name}
+                end
+                table.sort(item.choices,function(a,b) return a.title<b.title end)
+            end
+        end
+        if item then
+            items[#items+1]=item
+            index[key]=#items
+        end
+    end
+    if index.findSupplies then
+        items[#items+1]={actions={{title=L["Find"],run=function()
+            form.rows[index.findSupplies].Commit()
+        end}}}
+    end
+    form=assert(lib.NewForm(parent,items))
+    form.index,form.names=index,names
+    return form
+end
+
+function S.Page(lib,o,id,node)
     o.widgets=o.widgets or {}
     local widget, version
     return function(parent,width,window)
+        -- Item names can become available after the reagent page first opens.
+        if widget and id=="reagents" then
+            for key,title in pairs(widget.names) do
+                if node.args[key].name()~=title then
+                    widget.frame:Hide()
+                    widget=nil
+                    break
+                end
+            end
+        end
         if not widget then
             if id=="sound" then widget=assert(lib.NewSoundPicker(parent,audio(o)))
             elseif id=="about" then
@@ -149,9 +220,11 @@ function S.Page(lib,o,id)
                     items[#items+1]={actions={{title=node.name,run=function() window.Select(target) end}}}
                 end
                 widget=assert(lib.NewForm(parent,items))
-            else widget=surface(lib,o,parent,id=="status-window") end
+            elseif id=="notifications" or id=="status-window" then
+                widget=surface(lib,o,parent,id=="status-window")
+            else widget=settingsForm(lib,parent,node,window) end
             if widget.frame then widget.frame:SetPoint("TOPLEFT") end
-            if not o.widgets[id] then o.widgets[id]=widget end
+            if id~="notifications" then o.widgets[id]=widget end
         end
         if id=="about" then
             version:SetWidth(width)

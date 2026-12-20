@@ -10,6 +10,7 @@
 - Changed: Settings, notices, the status window and debug reports use shared controls.
 - Changed: Choose a sound in Settings without playing it. Press Play to hear it.
 - Changed: Missing sound packs stay silent until they load again.
+- Fixed: Restock and six other settings pages still showed the old controls. All settings pages now use shared controls.
 - Fixed: A scrollbar could appear beside the status window when all rows fit.
 - Fixed: The status window could block typing in chat and other text boxes.
 

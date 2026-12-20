@@ -67,10 +67,17 @@
       "live": "The chat box shows all four characters.",
       "window": "tracker"
     },
+    "cv.s34.7": {
+      "place": "here",
+      "after": ["cv.s34.6"],
+      "live": "Restock shows three buttons for Ammo, Reagents and Supplies without a second navigation panel.",
+      "scenario": "presentation",
+      "check": "restock opens"
+    },
     "cv.s35.1": {
       "place": "here",
       "after": [
-        "cv.s34.6"
+        "cv.s34.7"
       ],
       "scenario": "presentation",
       "check": "settings restored"

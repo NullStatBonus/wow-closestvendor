@@ -18,7 +18,7 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 1. Install **Closest Vendor** from CurseForge or Wago with your addon manager.
 2. Type `/cvn demo` in chat for a safe, interactive tour of prompts, notifications, and routes (your previous waypoint is restored when it finishes).
-3. Type `/cvn` to open settings, or `/cvn find Moonberry Juice` to locate a supply before you run low.
+3. Type `/cvn` to open settings and choose **Restock** for Ammo, Reagents and Supplies, or `/cvn find Moonberry Juice` to locate a supply before you run low.
 
 <details>
 <summary>Manual installation</summary>

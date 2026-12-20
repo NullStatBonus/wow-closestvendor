@@ -13,6 +13,8 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
         local ok,why = o.Open(o.APP,id)
         ctx.ok(ok, id .. " " .. tostring(why or o.failure))
         ctx.eq(o.window.id,id,id)
+        ctx.eq(o.window.pane,nil,id .. " must not create an AceConfigDialog pane")
+        ctx.ok(o.widgets and o.widgets[id],id .. " uses an LTT renderer")
     end
     ctx.eq(cfg.soundChannel,nil,"opening settings leaves the route implicit")
     local audio = o.widgets.sound
@@ -22,6 +24,69 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     audio.channel.options.set("Dialog")
     ctx.eq(cfg.soundChannel,"Dialog","channel selection")
     ctx.eq(o.widgets.notifications.audio.channel.options.get(),"Dialog","same channel")
+    o.window.Close()
+end)
+
+-- covers: Settings landmarks
+-- covers: Settings scope and immediate parity
+ct.test("shared forms route restock and commit existing settings",function(ctx)
+    local o,cfg=ctx.ns.Options,ClosestVendorCharDB.cfg
+    for i,id in ipairs({"ammo","reagents","supplies"}) do
+        ctx.ok(o.Open(o.APP,"restock"))
+        ctx.click(o.widgets.restock.rows[i+1].buttons[1])
+        ctx.eq(o.window.id,id,"Restock link")
+    end
+    local function field(page,key)
+        local form=o.widgets[page]
+        return form.rows[form.index[key]]
+    end
+    ctx.ok(o.Open(o.APP,"ammo"))
+    local buy=field("ammo","ammoBuyEnabled").control
+    local before=cfg.ammoBuyEnabled
+    ctx.click(buy)
+    ctx.eq(cfg.ammoBuyEnabled,not before,"toggle writes the character setting")
+    ctx.eq(field("ammo","arrowGrade").control:IsEnabled(),not before,"dependent choice refreshes")
+    ctx.click(buy)
+    ctx.ok(o.Open(o.APP,"home"))
+    local bags=field("home","bags.threshold")
+    ctx.type(bags.inputs.value,"17")
+    ctx.ok(bags.Commit())
+    ctx.eq(cfg.bagThreshold,17,"exact threshold")
+    ctx.type(bags.inputs.value,"201")
+    ctx.ok(not bags.Commit())
+    ctx.eq(cfg.bagThreshold,17,"invalid value rejected")
+    local command
+    o.Run=function(value) command=value end
+    local find=field("home","findSupplies")
+    ctx.type(find.inputs.value,"Water")
+    ctx.ok(find.Commit())
+    ctx.eq(command,"find Water","one-time search")
+    ctx.eq(find.inputs.value:GetText(),"","search clears")
+    ctx.type(find.inputs.value,"Bread")
+    local rows=o.widgets.home.rows
+    ctx.click(rows[#rows].buttons[1])
+    ctx.eq(command,"find Bread","Find button submits once")
+    ctx.ok(o.Open(o.APP,"advanced"))
+    ctx.click(field("advanced","log").buttons[1])
+    ctx.eq(command,"log","debug report action")
+    o.window.Close()
+end)
+
+-- covers: Settings scope and immediate parity
+ct.test("shared reagent labels follow the item cache",
+    {mocks={UnitClass={returns={"Mage","MAGE",8}}}},function(ctx)
+    local o=ctx.ns.Options
+    o.itemName=function() end
+    ctx.ok(o.Open(o.APP,"reagents"))
+    local old=o.widgets.reagents
+    ctx.ok(old.index.item17020,"mage reagent")
+    o.itemName=function(id) if id==17020 then return "Localized powder" end end
+    o.Refresh()
+    local form=o.widgets.reagents
+    ctx.ok(form.names.item17020:find("Localized powder",1,true),"loaded name")
+    ctx.eq(old.frame:IsShown(),false,"discard old labels")
+    o.Refresh()
+    ctx.eq(o.widgets.reagents,form,"reuse unchanged form")
     o.window.Close()
 end)
 
