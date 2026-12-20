@@ -112,6 +112,13 @@ function T.New(env)
             -- LTT 14 binds OnKeyDown before focus. Only deliberate Focus may take keys.
             self.list.frame:EnableKeyboard(false)
             self.list.frame:SetPoint("TOPLEFT",PAD,-ROW_TOP)
+            -- The HUD expands to fit. Blizzard can reshow the bar after a range update.
+            local scroll = self.list.scroll
+            scroll:EnableMouseWheel(false)
+            if scroll.ScrollBar then
+                scroll.ScrollBar:Hide()
+                scroll.ScrollBar:HookScript("OnShow", function(bar) bar:Hide() end)
+            end
         end
     end
 

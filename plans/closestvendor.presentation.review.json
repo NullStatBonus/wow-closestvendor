@@ -48,7 +48,7 @@
       "after": [
         "cv.s34.3"
       ],
-      "live": "A small gap separates the title from the rows, with the Bag space arrow at the right edge.",
+      "live": "Rows sit below the title with a small gap, right-aligned arrows and no scrollbar.",
       "window": "tracker",
       "check": "bag row",
       "scenario": "presentation"

@@ -94,6 +94,13 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
         tracker.Show({{key=key,text=key,routable=true}})
     end
     show("repair")
+    local scroll=tracker.list.scroll
+    local bar=scroll.ScrollBar
+    ctx.ok(bar,"template scrollbar")
+    bar:Hide()
+    bar:Show() -- Blizzard can show it again after a delayed range update.
+    ctx.eq(bar:IsShown(),false,"no scrollbar beside the fully expanded HUD")
+    ctx.eq(scroll:IsMouseWheelEnabled(),false,"HUD does not intercept the mouse wheel")
     ctx.eq(tracker.list.frame:GetParent(),tracker.frame,"tracker owns list")
     ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil,"HUD root has no key handler")
     ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"idle list cannot block typing")
