@@ -14,6 +14,8 @@
 Locales\enUS.lua
 
 Libs/LibStub/LibStub.lua
+Libs/LibThatThat-1.0/LibThatThat-1.0.lua
+Libs/LibThatThat-1.0/Versions.lua
 Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua
 Libs/AceGUI-3.0/AceGUI-3.0.lua
 Libs/AceGUI-3.0/widgets/AceGUIContainer-BlizOptionsGroup.lua
@@ -40,8 +42,6 @@ Libs/AceGUI-3.0/widgets/AceGUIWidget-MultiLineEditBox.lua
 Libs/AceGUI-3.0/widgets/AceGUIWidget-Slider.lua
 Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua
 Libs/AceConfig-3.0/AceConfigDialog-3.0/AceConfigDialog-3.0.lua
-Libs/LibThatThat-1.0/LibThatThat-1.0.lua
-Libs/LibThatThat-1.0/Versions.lua
 
 Presentation.lua
 Move.lua

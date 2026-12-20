@@ -7,6 +7,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     local ns = ctx.ns
     local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewSoundPicker", "NewTracker", "NewCopyWindow")
     ctx.ok(lib, tostring(minor))
+    ctx.eq(minor,15,"active bundled provider")
     local cfg, o = ClosestVendorCharDB.cfg, ns.Options
     for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
         local ok,why = o.Open(o.APP,id)
@@ -26,27 +27,36 @@ end)
 
 -- Reproduce the Forever capture state. The fake client defaults to keyboard off
 -- even after a frame registers OnKeyDown. Leave the shared library untouched.
-local function simulateCapture(ns)
+-- covers: Compare destinations
+ct.test("shared older tracker leaves typing available",function(ctx)
+    local ns=ctx.ns
     local provider=ns.LTTProvider
     ns.LTTProvider=function(...)
         local lib,minor=provider(...)
         if not lib then return lib,minor end
         return setmetatable({NewTracker=function(...)
             local list=lib.NewTracker(...)
-            if list.frame:GetScript("OnKeyDown") then list.frame:EnableKeyboard(true) end
+            list.frame:SetScript("OnKeyDown",function() end)
+            list.frame:EnableKeyboard(true)
             return list
-        end},{__index=lib}),minor
+        end},{__index=lib}),14
     end
-end
+    local hud=ns.Tracker.New({cfg={},pos={}})
+    hud.Show({{key="bags",text="Bag space"}})
+    ctx.eq(hud.list.frame:IsKeyboardEnabled(),false,"legacy HUD")
+    local picker=ns.Shared.Vendors("Other vendors",{{npc=1,text="Merchant"}})
+    ctx.eq(picker.list.frame:IsKeyboardEnabled(),false,"legacy picker")
+    picker.Close()
+end)
 
 -- covers: Compare destinations
 ct.test("shared choices require confirmation",function(ctx)
-    simulateCapture(ctx.ns)
     local chosen
     local view = ctx.ns.Shared.Vendors("Other vendors", {
         {id=1,text="Merchant",func=function() chosen=1 end},
         {id=2,text="Merchant",func=function() chosen=2 end},
     })
+    ctx.eq(view.list.frame:GetScript("OnKeyDown"),nil,"idle picker has no key handler")
     ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"vendor list leaves typing to search")
     ctx.click(view.list.rows[2])
     ctx.eq(chosen,nil,"selection is silent")
@@ -84,7 +94,6 @@ end)
 -- covers: Shared controls
 ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     local ns=ctx.ns
-    simulateCapture(ns)
     local clicks={}
     local tracker=ns.Tracker.New({cfg={hudLocked=false},pos={},shiftDown=function() return false end,
         choiceTitle=function() return "Other vendors" end,
@@ -103,6 +112,7 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     ctx.eq(scroll:IsMouseWheelEnabled(),false,"HUD does not intercept the mouse wheel")
     ctx.eq(tracker.list.frame:GetParent(),tracker.frame,"tracker owns list")
     ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil,"HUD root has no key handler")
+    ctx.eq(tracker.list.frame:GetScript("OnKeyDown"),nil,"idle HUD list has no key handler")
     ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"idle list cannot block typing")
     ctx.click(tracker.list.rows[1].secondary)
     show("bag")
@@ -127,10 +137,23 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     ctx.eq(clicks[3],"go bag","combat click still routes")
     ctx.combat(false)
     ctx.ok(tracker.list.Focus(1),"deliberate keyboard focus")
+    ctx.ok(tracker.list.frame:GetScript("OnKeyDown"),"deliberate focus takes keys")
     ctx.key(tracker.list.frame,"ESCAPE")
+    ctx.eq(tracker.list.frame:GetScript("OnKeyDown"),nil,"Escape detaches handler")
     ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"Escape releases deliberate focus")
     show("repair")
     ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"refresh stays passive")
+    ctx.ok(tracker.list.Focus(1),"focus before refresh")
+    show("bag")
+    ctx.eq(tracker.list.frame:GetScript("OnKeyDown"),nil,"refresh releases focus")
+    ctx.ok(tracker.Move.Begin(),"move HUD")
+    tracker.Move.Cancel()
+    ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"move cancel leaves typing available")
+    local edit=CreateFrame("EditBox",nil,UIParent)
+    ctx.type(edit,"test")
+    ctx.eq(edit:GetText(),"test","unrelated edit box accepts typing with HUD visible")
+    edit:ClearFocus()
+    edit:Hide()
     local toast=ns.Toast.New({cfg={},pos={}})
     toast.Show("test")
     ctx.ok(toast.stack,"shared toast")

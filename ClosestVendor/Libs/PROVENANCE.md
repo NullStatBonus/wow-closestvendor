@@ -1,7 +1,7 @@
 # Embedded libraries
 
 Upstream: https://github.com/WoWUIDev/Ace3
-Commit: ac3d122 (master, 2026-10-28; 21 commits after Release-r1403, no newer release tag)
+Commit: ac3d1225037e0dc74e025a72342c0f7824aae147 (master, 2026-10-28; 21 commits after Release-r1403, no newer release tag)
 License: Ace3's license, in `LICENSE.txt` (LibStub's public-domain notice is in its source)
 Local patches: none. Every file is copied from upstream unchanged.
 
@@ -9,7 +9,7 @@ Don't Do That and KeepThat embed the same commit. When two addons ship one libra
 
 ## LibThatThat
 
-The runtime and license come from [LibThatThat minor 14](https://github.com/NullStatBonus/wow-libthatthat/tree/5de0f3eff1ec62d9abef9588ea747061f5dd2f89). Its embed tool generated `Versions.lua` against this folder’s Ace modules. The bundled LibStub loads once. An active newer provider may come from another addon.
+The runtime and license come from [LibThatThat minor 15](https://github.com/NullStatBonus/wow-libthatthat/tree/7936509d7dabb078616650c8dc34bce7d6d1af1f). Its embed tool generated `Versions.lua` against this folder’s Ace modules. The bundled LibStub loads once. An active newer provider may come from another addon.
 
 ## Modules
 

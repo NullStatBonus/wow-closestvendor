@@ -2,7 +2,7 @@
 
 Issues #104 and #123. Baseline 64f26c6 on top of PR #116. Compared the shipped v1.14.2 ZIP with the branch. The only Lua differences outside libraries were Adapter, Ammo, Controller, Nav and Reagents. No separate destination window, profession-material rows or map companion exists here. Keep #79 and #83 out of scope.
 
-Pinned LibThatThat 5de0f3eff1ec62d9abef9588ea747061f5dd2f89. Verified runtime SHA-256 3a47386530f27582d15a8d10a259287b20f522233ee6a10e15d812c4cdb2d213. Compare with [UX contract](https://github.com/NullStatBonus/wow-libthatthat/issues/50) and [action states](https://github.com/NullStatBonus/wow-libthatthat/blob/5de0f3eff1ec62d9abef9588ea747061f5dd2f89/docs/BUTTONS.md). Preview in [review.html](review.html). Owner approval recorded below.
+Pinned LibThatThat 7936509d7dabb078616650c8dc34bce7d6d1af1f. Verified runtime SHA-256 822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce. Compare with [UX contract](https://github.com/NullStatBonus/wow-libthatthat/issues/50) and [action states](https://github.com/NullStatBonus/wow-libthatthat/blob/7936509d7dabb078616650c8dc34bce7d6d1af1f/docs/BUTTONS.md). Preview in [review.html](review.html). Owner approval recorded below.
 
 | Surface and host path | Current behavior | Shared API or retained authority | Evidence needed |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Pinned LibThatThat 5de0f3eff1ec62d9abef9588ea747061f5dd2f89. Verified runtime SH
 | UX-4,5,7,8 · Options.tree → Presentation.Set, Validate, Button → Toast.New, Tracker.New, Move.New, Adapter.playSound | Controls, anchors, cue routing and samples | NewAppearanceEditor, NewSoundPicker, NewNotificationPreview, NewToastStack, NewMove | Explicit play, independent alpha, interruption, two scopes, scale limits and cancel |
 | UX-7,8 · Core preview and Controller.Demo, StopDemo → Nav.Set, Clear, ReadGame, SetGame | Route sample and ownership | Keep host waypoint operations. Independent preview stack | Player replacement and cancellation, no sample writes |
 | UX-10 · Commands.Run → Core.say, reportText, showReport → Log.New, Report → Report.Show, aceReport, build | Character logging, local messages, copy/edit box fallback | FormatChatLine and NewLogger, NewCopyWindow, LibraryVersions, VersionReport. Retain native fallback | Zero clock, 1,000 entries, UTF-8 selection, replacement, stacked wheel and Escape |
-| UX-9,10 · Both TOCs → LibStub and Ace modules | Bundled Ace, no shared presentation provider | Generated Versions.lua and active LTTProvider, minor 14 | ZIP manifest, both load orders, older and newer provider, rollback |
+| UX-9,10 · Both TOCs → LibStub and Ace modules | Bundled Ace, no shared presentation provider | Generated Versions.lua and active LTTProvider, minor 15 | ZIP manifest, both load orders, older and newer provider, rollback |
 
 ## Evidence by client
 
@@ -27,6 +27,13 @@ Pinned LibThatThat 5de0f3eff1ec62d9abef9588ea747061f5dd2f89. Verified runtime SH
 | UX-10 | Report replaces direct Frame and MultiLineEditBox creation with NewCopyWindow. Native text box remains for recovery. Log uses NewLogger and keeps numeric timestamps. Mixed LibStub load order, repeated report opening, legacy data and silence while disabled have automated coverage. | Verify clipboard and report selection. |
 
 The host retains Ace registry registration and change notifications. LTT accepts AceGUI as a dependency for the copy window. [LTT #75](https://github.com/NullStatBonus/wow-libthatthat/issues/75) tracks public registration and launcher helpers. The LTT session received the issue. No host creates Ace widgets or opens an AceConfigDialog. No map companion or Profiles manager was added. Revert the release commit and reload to restore prior UI and library pins together.
+
+## LTT 1.0.15 verification
+
+- Both client manifests load LibStub, LTT and generated Versions.lua before the pinned Ace modules. LTT inventory verified all packaged files and the runtime checksum above. Real 14→15, 15→14 and 15→15 load orders selected 15. A synthetic later minor stayed active in both orders.
+- Era and Forever offline checks exercise the HUD, move cancellation, combat clicks, Escape, refresh, an unrelated edit box, vendor search, selection and explicit confirmation. Idle trackers have no key handler. The host disables keyboard capture only when an older tracker attaches a handler at construction.
+- The previous Forever core run passed all 11 applicable cards with digest `8dc0150a`. It predates this library pin. The existing browser approval covers the same visual design.
+- [LTT #87](https://github.com/NullStatBonus/wow-libthatthat/issues/87) still needs native movement, chat and combat menu checks on both clients. Verify overlapping windows and focus at 100% and 75%. #126 tracks the single-reload plan separately. Purchase checks remain under #115.
 
 ## Browser review
 
