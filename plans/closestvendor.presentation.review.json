@@ -48,7 +48,7 @@
       "after": [
         "cv.s34.3"
       ],
-      "live": "The arrow sits at the right edge of the Bag space row.",
+      "live": "A small gap separates the title from the rows, with the Bag space arrow at the right edge.",
       "window": "tracker",
       "check": "bag row",
       "scenario": "presentation"

@@ -24,7 +24,8 @@ local T = {}
 ns.Tracker = T
 
 local NAME = "ClosestVendorTracker"
-local PAD, TITLE_H, ROW_H, MIN_W, COG, CHEV = 8, 16, 16, 130, 16, 14
+local PAD, TITLE_H, ROW_H, MIN_W, COG, CHEV = 8, 16, 18, 130, 16, 14
+local ROW_TOP = PAD + TITLE_H + 4
 local DEFAULT = { point = "LEFT", x = 60, y = 60 }
 
 function T.New(env)
@@ -39,7 +40,7 @@ function T.New(env)
 
     local f = CreateFrame("Frame", NAME, UIParent)
     self.frame = f
-    f:SetSize(MIN_W, TITLE_H + 2 * PAD)
+    f:SetSize(MIN_W, ROW_TOP + PAD)
     f:SetClampedToScreen(true) -- never off screen
     f:SetMovable(true)
     f:EnableMouse(true)
@@ -107,14 +108,11 @@ function T.New(env)
         end
         self.list = lib.NewTracker(f,{search=false,rowHeight=ROW_H,items=function() return items end,
             select=function(id) activate(id,false) end,secondary=function(id) activate(id,true) end})
-        if self.list then self.list.frame:SetPoint("TOPLEFT",PAD,-PAD-TITLE_H) end
+        if self.list then self.list.frame:SetPoint("TOPLEFT",PAD,-ROW_TOP) end
     end
 
     local function button(i)
         local b = CreateFrame("Button", nil, f)
-        b:SetPoint("TOPLEFT", PAD, -(PAD + TITLE_H + (i - 1) * ROW_H))
-        b:SetPoint("TOPRIGHT", -PAD, -(PAD + TITLE_H + (i - 1) * ROW_H))
-        b:SetHeight(ROW_H)
         b.text = ns.Presentation.Font(b, "GameFontHighlightSmall")
         b.text:SetPoint("LEFT", 12, 0)
         b.text:SetJustifyH("LEFT")
@@ -217,11 +215,11 @@ function T.New(env)
             local extent=list.scroll:GetScrollChild():GetHeight()
             if extent>h then h=extent;assert(list.Refresh(width,h)) end
             for _,b in ipairs(list.rows) do draggable(b,true) end
-            f:SetSize(list.scroll:GetWidth()+2*PAD,TITLE_H+2*PAD+h)
+            f:SetSize(list.scroll:GetWidth()+2*PAD,ROW_TOP+PAD+h)
             f:Show()
             return
         end
-        local width, height = MIN_W, TITLE_H + 2 * PAD
+        local width, height = MIN_W, ROW_TOP + PAD
         for i, row in ipairs(rows) do
             local b = buttons[i] or button(i)
             b.row = row
