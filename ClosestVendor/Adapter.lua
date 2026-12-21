@@ -580,17 +580,34 @@ function A.merchant()
              supplies = supplies, partial = partial }
 end
 
+-- Keep existing realm keys. Regional names need both parts and the ruleset
+-- (the same world labels as AceDB). Never guess a profile from a first name.
+function A.profileKey()
+    local realm = call("GetRealmName", GetRealmName)
+    if type(realm)=="string" and realm~="" then
+        local name = call("UnitName", UnitName, "player")
+        if type(name)=="string" and name~="" then return name .. " - " .. realm end
+        return
+    end
+    if not RegionalUniqueNamesEnabled
+        or not call("RegionalUniqueNamesEnabled", RegionalUniqueNamesEnabled) then return end
+    local first, last = call("UnitNameUnmodified", UnitNameUnmodified, "player")
+    if type(first)~="string" or first=="" or type(last)~="string" or last=="" then return end
+    local rules = type(Enum)=="table" and Enum.GameRule
+    local active = type(C_GameRules)=="table" and C_GameRules.IsGameRuleActive
+    if type(rules)~="table" or type(active)~="function" then return end
+    local function enabled(rule)
+        if rule then return call("C_GameRules.IsGameRuleActive", active, rule) end
+    end
+    local hc, rp, pvp = enabled(rules.HardcoreRuleset), enabled(rules.RPRuleset), enabled(rules.PvPRuleset)
+    if type(hc)~="boolean" or type(rp)~="boolean" or type(pvp)~="boolean" then return end
+    local world = hc and "Hardcore" or rp and pvp and "RP-PvP" or rp and "RP" or pvp and "PvP" or "PvE"
+    return first .. " " .. last .. " - " .. world
+end
+
 -- Class reagents -------------------------------------------------------------------------------
 
 -- The player's class token ("MAGE"), or nil.
-function A.profileKey()
-    local name = call("UnitName", UnitName, "player")
-    local realm = call("GetRealmName", GetRealmName)
-    if type(name)=="string" and name~="" and type(realm)=="string" and realm~="" then
-        return name .. " - " .. realm
-    end
-end
-
 function A.classToken()
     local _, token = call("UnitClass", UnitClass, "player")
     return type(token) == "string" and token or nil

@@ -867,7 +867,7 @@ local runStarted, runEnded, runGone
 
 local function start()
     if ns.Profiles then
-        ns.Options.profiles=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
+        ns.Options.profiles,ns.Options.profileReason=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
     end
     log.Add("---- login ----")
     if CHAR.realSettings then

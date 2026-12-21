@@ -28,7 +28,7 @@
       "after": [
         "cv.s36.2"
       ],
-      "live": "Profiles shows why changes are unavailable during testing and hides the editing controls.",
+      "live": "Profiles appears between Advanced and About, shows Test settings in the header and explains why editing controls are hidden.",
       "scenario": "profiles",
       "check": "profiles locked"
     }

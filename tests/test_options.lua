@@ -13,6 +13,12 @@ local function boot(opts, class, cfg)
                 Notify=function(app) reg:NotifyChange(app) end,
             } end
         end} end
+        if method=="NewProfilesPage" then return {
+            NewProfilesPage=function(host)
+                rec.readProfile=host.read
+                return {id="profiles",render=function() end}
+            end,
+        } end
         if method=="NewSettingsWindow" then return {
             NewFeaturePage=function() return function() end end,
             NewFormPage=function(p) p.render=function() end;return p end,
@@ -150,7 +156,11 @@ ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens throu
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
 ns.Options.Open(p,"ammo");eq(r.page,"ammo","a Restock page opens by its own name")
 ns.Options.Open(p,"sound");eq(r.page,"sound","the Sound tab opens by name")
-eq(#r.host.pages,12,"all shared settings routes")
+eq(#r.host.pages,13,"all shared settings routes")
+eq(r.host.pages[11].id,"advanced","advanced before profiles")
+eq(r.host.pages[12].id,"profiles","profiles available without storage")
+eq(r.host.pages[13].id,"about","about remains last")
+eq(r.readProfile(),nil,"locked without a profile store")
 local parents={ammo="restock",reagents="restock",supplies="restock",notifications="appearance",["status-window"]="appearance",sound="appearance"}
 local parent
 for _,page in ipairs(r.host.pages) do

@@ -44,7 +44,7 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 ## What it watches
 
-**Profiles** · Open `/cvn settings profiles` to share settings and window positions. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
+**Profiles** · Open `/cvn settings profiles` to share settings and window positions. The header names your active profile. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
 
 Change thresholds for the active profile in `/cvn` or via [slash commands](docs/commands.md):
 

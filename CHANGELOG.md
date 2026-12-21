@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.2
+
+- **Fixed: Profiles was missing on WoW Forever.** The page now uses your full name and ruleset.
+- Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
+
 ## 1.17.1
 
 - **Fixed: Short reports used only one line.** The text area now fills the report window.

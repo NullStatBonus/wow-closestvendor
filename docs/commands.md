@@ -212,7 +212,7 @@ Type `/cvn`, click the cog button on the status window, or open **Options > AddO
   - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, None or a LibSharedMedia sound. Press **Play** to hear it. **Notifications** shares this picker.
   - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This profile setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.
   - **Other vendors** · Click a row to route directly. Only the borderless chevron on the right opens the comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
-- **Profiles** · Open `/cvn settings profiles`. The header names the active profile. **Switch profile** moves between your character and shared Default. From a named profile it returns to your character.
+- **Profiles** · Open `/cvn settings profiles`. The header names the active profile. If Profiles cannot load, the page explains why and hides editing controls. **Switch profile** moves between your character and shared Default. From a named profile it returns to your character.
   - **New** · Enter a unique name of 1–50 characters and press **Okay** or Enter. The new profile starts with addon defaults. Avoid vertical bars, control characters, reserved names and the character separator (a hyphen surrounded by spaces).
   - **Existing Profiles** · Use another saved profile without copying it. Characters using that profile share future edits.
   - **Copy From** · Replace the active settings with a separate copy. The source stays unchanged.

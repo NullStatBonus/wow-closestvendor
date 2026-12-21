@@ -301,6 +301,10 @@ end
 -- Where a page name lives in the tree.
 O.PATHS = { ammo = { "restock", "ammo" }, reagents = { "restock", "reagents" }, supplies = { "restock", "supplies" },
     sound = { "appearance", "sound" }, notifications = { "appearance", "notices" }, ["status-window"] = { "appearance", "hud" } }
+local function locked()
+    return nil,O.profileReason or L["Could not load the saved profile. Keep your settings and use /cvn log to report the problem."]
+end
+
 local function settings(lib,provider)
     local pages = {}
     for _, id in ipairs({"home", "restock", "ammo", "reagents", "supplies", "navigation", "appearance",
@@ -309,14 +313,14 @@ local function settings(lib,provider)
         local node = O.tree
         for _, key in ipairs(path) do node = node.args[key] end
         if id=="about" and provider then
-            pages[#pages+1]=assert(provider.NewProfilesPage({read=O.profiles.read,apply=O.profiles.apply}))
+            pages[#pages+1]=assert(provider.NewProfilesPage(O.profiles or {read=locked,apply=locked}))
         end
         pages[#pages+1] = ns.Shared.Page(lib, O, id, node, path)
     end
     return lib.NewSettingsWindow({
         native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
-        scope=function() return O.profiles and O.profiles.scope() or L["Character"] end,
+        scope=function() return O.profiles and O.profiles.scope() or L["Profile: %s"]:format(L["Unavailable"]) end,
         recovery={
             message=function(_, title) return L["Could not load %s. Try again or select another page."]:format(title) end,
             retry=L["Retry"],
@@ -334,7 +338,7 @@ local function prepare(page)
         "NewControl", "NewStatus", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
         "NewChoiceCards", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
-    local provider=O.profiles and ns.LTTProvider(17,"NewProfilesPage")
+    local provider=ns.LTTProvider(17,"NewProfilesPage")
     if (O.profiles or page=="profiles") and not provider then
         O.failure=L["Profile management is unavailable."]
         return false,O.failure

@@ -56,7 +56,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.17.1 or newer.
+    expect: The ClosestVendor version is 1.17.2 or newer.
     verify:
     - assertions
     call:
@@ -69,9 +69,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11701
-      label: ClosestVendor is 1.17.1 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.1 is 11701. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11702
+      label: ClosestVendor is 1.17.2 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.2 is 11702. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s30.2
     title: Turn on Lua errors and debug logging
     auto: true

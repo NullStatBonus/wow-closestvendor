@@ -64,7 +64,7 @@ If a vendor across a zone border is closer than the nearest vendor on your curre
 
 ## Settings profiles
 
-Open **Profiles** in Settings. The header shows your current profile. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
+Open **Profiles** between **Advanced** and **About**. The header shows your current profile. Your personal profile uses your character name and realm, or your full name and ruleset on WoW Forever. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
 
 **New** creates a profile with factory settings. **Existing Profiles** selects saved settings directly. Changes to a shared profile apply to all characters that use it when they next log in. Check buying preferences before visiting a merchant. A switch cancels pending questions and movement previews.
 

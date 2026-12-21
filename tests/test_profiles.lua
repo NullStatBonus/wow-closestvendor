@@ -66,4 +66,14 @@ db.settingsProfiles.saved[alice]="corrupt"
 db.settingsProfiles.assigned[alice]=alice
 eq(mount(bad,alice,false),nil,"invalid profile locks management")
 eq(bad.cfg.x,6,"retain last working settings")
+local badStore=db.settingsProfiles
+db.settingsProfiles=false
+eq(mount(b,bob,false),nil,"preserve invalid storage")
+eq(db.settingsProfiles,false,"no silent replacement")
+db.settingsProfiles=badStore
+local escaped={cfg={},hud={},toast={}}
+local name="A|B"
+db.settingsProfiles.assigned[bob]=name
+db.settingsProfiles.saved[name]=escaped
+eq(mount(b,bob,false).scope(),"Profile: A||B","literal profile header")
 H.done()

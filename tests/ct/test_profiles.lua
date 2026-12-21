@@ -1,4 +1,11 @@
 local ct=...
+
+local function hasText(frame,text)
+    for _,r in ipairs({frame:GetRegions()}) do
+        if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()==text then return true end
+    end
+end
+
 -- covers: KeepThat profile management
 -- covers: Character settings window
 ct.test("profiles use only LTT with one confirmed write",{
@@ -36,11 +43,13 @@ ct.test("profiles use only LTT with one confirmed write",{
     ctx.click(q.confirm)
     ctx.eq(calls,1,"exactly one operation")
     ctx.eq(api.kind(),"default","scope changed")
+    ctx.ok(hasText(w.frame,"Profile: Default"),"switch updates header")
     ctx.eq(c.cfg,ref,"same settings object")
     ctx.eq(c.hud.x,nil,"position changed")
     ctx.type(p.input,"Raid")
     ctx.click(p.create.buttons[1])
     ctx.eq(api.read().active,"Raid","named profile created")
+    ctx.ok(hasText(w.frame,"Profile: Raid"),"create updates header")
     ctx.eq(calls,2,"one create")
     ctx.click(p.reset.buttons[1])
     w.Close()
@@ -49,6 +58,7 @@ ct.test("profiles use only LTT with one confirmed write",{
     ctx.slash("/cvn testsettings on")
     ctx.slash("/cvn settings profiles")
     ctx.eq(api.read(),nil,"locked")
+    ctx.ok(hasText(w.frame,"Test settings"),"temporary settings are not a named profile")
     ctx.eq(p.groups[1]:IsShown(),false,"no actions under test settings")
     ctx.slash("/cvn testsettings off")
     ctx.eq(api.read().active,"Raid","restore")
@@ -148,4 +158,54 @@ ct.test("profile menu rejects stale copies and protects assigned profiles",{
     ctx.click(q.confirm)
     ctx.eq(store.saved.Travel,nil,"delete unused")
     o.window.Close()
+end)
+
+if ct.client=="forever" then
+    -- covers: Regional profile identity
+    ct.test("profiles accept a regional surname without a realm",{
+        savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=19}}},
+        mocks={
+            GetRealmName={returns={""}},
+            RegionalUniqueNamesEnabled={returns={true}},
+            UnitNameUnmodified={returns={"First","Last"}},
+            ["C_GameRules.IsGameRuleActive"]={returns={false}},
+        }
+    },function(ctx)
+        ctx.slash("/cvn settings profiles")
+        local o=ctx.ns.Options
+        ctx.eq(o.window.id,"profiles","regional player has a Profiles page")
+        ctx.eq(o.profiles.read().active,"First Last - PvE","personal profile")
+        ctx.ok(hasText(o.window.frame,"Profile: First Last - PvE"),"regional profile header")
+        ctx.eq(ClosestVendorCharDB.cfg.bagThreshold,19,"upgrade retains live settings")
+        ctx.eq(#o.window.profiles.rows,6,"shared controls")
+    end)
+end
+
+-- covers: Regional profile identity
+ct.test("profiles keep a locked route when character identity is missing",{
+    mocks={GetRealmName={returns={""}},RegionalUniqueNamesEnabled=ct.client=="forever" and {returns={false}} or nil},
+},function(ctx)
+    ctx.slash("/cvn settings profiles")
+    local w=ctx.ns.Options.window
+    ctx.eq(w.id,"profiles","missing identity")
+    ctx.ok(hasText(w.frame,"Profile: Unavailable"),"profile status")
+    ctx.ok(not w.profiles.groups[1]:IsShown(),"profile writes unavailable")
+    ctx.ok(hasText(w.profiles.groups[1]:GetParent(),
+        "Could not identify this character. Reload the interface and try again."),"identity guidance")
+    ctx.eq(ClosestVendorDB.settingsProfiles,nil,"no inferred assignment")
+end)
+
+-- covers: Regional profile identity
+ct.test("profiles keep a locked route for a damaged store",{
+    savedVariables={ClosestVendorDB={settingsProfiles={saved="damaged",assigned={}}},
+        ClosestVendorCharDB={cfg={bagThreshold=19}}},
+},function(ctx)
+    ctx.slash("/cvn settings profiles")
+    local w=ctx.ns.Options.window
+    ctx.eq(w.id,"profiles","damaged storage")
+    ctx.ok(not w.profiles.groups[1]:IsShown(),"profile writes unavailable")
+    ctx.ok(hasText(w.profiles.groups[1]:GetParent(),
+        "Could not load the saved profile. Keep your settings and use /cvn log to report the problem."),"storage guidance")
+    ctx.eq(ClosestVendorCharDB.cfg.bagThreshold,19,"retain character settings")
+    ctx.eq(ClosestVendorDB.settingsProfiles.saved,"damaged","preserve damaged data")
 end)
