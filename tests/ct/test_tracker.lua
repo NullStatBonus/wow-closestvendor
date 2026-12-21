@@ -30,16 +30,38 @@ ct.test("fitted rows leave wheel to game, overflow scrolls and returns to fit",f
     ctx.ok(not scroll:IsMouseWheelEnabled())
     ctx.ok(not scroll.ScrollBar:IsShown())
 end)
+-- covers: Cog button
 ct.test("new gear and title retain drag, lock, Done, Cancel, combat at all three review scales",function(ctx)
     local t,cfg,pos=exercise(ctx)
+    local function labels()
+        local text={}
+        for _,r in ipairs({t.title:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and r:IsVisible() then text[#text+1]=r:GetText() end
+        end
+        return text
+    end
+    cfg.hudAlpha,cfg.hudTextAlpha=80,65
     for _,scale in ipairs({50,100,200}) do
         cfg.hudScale=scale
         cfg.hudLocked=true
         t.Apply()
         local f=t.frame
         local gear=t.gear.buttons[1]
+        ctx.same(labels(),{"Closest Vendor"},"live title")
+        ctx.eq(t.list.frame:GetWidth(),196,"stable row width")
+        ctx.ok(t.title:GetWidth()+gear:GetWidth()*t.gear.frame:GetScale()+4<=196,"title clears cog")
+        t.Demo({{text="Example"}})
+        ctx.same(labels(),{"Closest Vendor","Preview"},"preview indicator")
+        t.Demo(nil)
+        ctx.same(labels(),{"Closest Vendor"},"no stale preview")
         ctx.ok(gear:GetWidth()*gear:GetEffectiveScale()/UIParent:GetEffectiveScale()>=24,"gear width")
         ctx.ok(gear:GetHeight()*gear:GetEffectiveScale()/UIParent:GetEffectiveScale()>=24,"gear height")
+        ctx.eq(gear.fill:GetAlpha(),0,"cog has no background")
+        for _,edge in ipairs(gear.edges) do ctx.eq(edge:GetAlpha(),0,"cog has no border") end
+        ctx.ok(gear.icon:IsVisible() and math.abs(gear.icon:GetAlpha()-.65)<.005,"cog follows text and icon opacity")
+        ctx.hover(gear)
+        ctx.ok(GameTooltip:IsOwned(gear),"settings tooltip")
+        ctx.eq(ctx.tooltipLines()[1].left,"Settings")
         ctx.click(gear)
         ctx.eq(ctx.ns.Options.window.id,"appearance")
         ctx.ns.Options.window.Close()

@@ -10,6 +10,8 @@ Edge cases, limitations, and how to report a problem.
 
 ## Settings
 
+**Why does the status window say Preview?** The window shows sample rows during a preview or move. Live rows show only **Closest Vendor** in the title.
+
 **Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.
 
 **Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. If the game cannot identify your character, use `/reload` and try again. If the saved profile cannot load, keep your saved variables and use `/cvn log` to report the problem. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.

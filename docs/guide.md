@@ -97,7 +97,7 @@ The status window is a lightweight, movable HUD that tracks your supplies and wa
 - **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. Select a seller and press **Set waypoint**. Cancel keeps your current destination.
 - **Sound** · Open **Appearance → Sound**, choose a cue and channel, then press **Play**. Changing a selection in Settings is silent. Notifications shares the same cue and channel.
 - **Display-only rows:** **Soul Shards** (Warlock), **Blinding Powder** (Rogue), and **Conjured Food / Conjured Water** (Mage) appear when **Reagents** is set to **Always**. They show counts only and cannot be clicked to route.
-- **Move, lock & customize:** Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
+- **Move, lock & customize:** The title reads **Closest Vendor**. A separate **Preview** label identifies sample rows. Click the plain cog to open settings. Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
 - **OLED-friendly:** No border, no bright fixed fills, pure black default background, and dimmable text/icons.
 
 ---

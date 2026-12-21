@@ -11,6 +11,7 @@ Support regional names in the identity adapter. Keep Profiles in the sidebar and
 ### Modified Capabilities
 
 - `settings-interaction` — keep profile access and identify the active profile.
+- `status-window` — show only the addon title and an unboxed settings cog during live tracking.
 
 ## Impact
 

@@ -10,6 +10,8 @@ Preserve the existing character keys and LTT presentation. Do not infer assignme
 
 Prefer the existing name and realm when the realm is present. On regional clients use the unmodified name, surname and game ruleset. Keep the reserved separator for personal profiles. Report a distinct error for an unreadable identity or profile store using LTT's existing disabled state.
 
+LTT status messages require two text parts. Use a shared form heading with a separate description visible only during previews. Preserve row width while scaling the cog hit area. Its icon follows text opacity independently of the panel.
+
 ## Risks / Trade-offs
 
 A missing game rule or partial name blocks profile writes. The character retains ordinary settings. An assigned or malformed profile must never be overwritten as a new profile.

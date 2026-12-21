@@ -19,6 +19,7 @@ return function(ns,g,env)
     end
     function lib.NewForm(parent,items)
         local f=frame("Frame",parent)
+        if items[1].heading then return {frame=f,Refresh=function() return 24 end} end
         for _,spec in ipairs(items[1].actions) do
             local b=frame("Button",f)
             b:SetText(spec.title)

@@ -4,6 +4,7 @@
 
 - **Fixed: Profiles was missing on WoW Forever.** The page now uses your full name and ruleset.
 - Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
+- Fixed: The settings cog had a gray box. The live title now shows only Closest Vendor.
 
 ## 1.17.1
 
