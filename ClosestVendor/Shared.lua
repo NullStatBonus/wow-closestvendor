@@ -201,6 +201,12 @@ local function cliPage(lib)
                         {"/cvn debug on",L["Start recording. Use /cvn debug off to stop."]},
                         {"/cvn log",L["Open the debug report."]},
                         {"/cvn log clear",L["Ask to clear recorded events."]},
+                    }))
+                end},
+                {heading=L["Find the right command"]},
+                {description=L["Use topic help for more options and examples."]},
+                {create=function(parent)
+                    return assert(lib.NewCommandList(parent,{
                         {"/cvn help appearance",L["List appearance controls and previews."]},
                         {"/cvn help diagnostics",L["List recording and report commands."]},
                     }))
