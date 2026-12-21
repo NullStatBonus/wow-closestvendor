@@ -949,13 +949,16 @@ w = mtrade({ cfg = { vendorMode = "auto", vendorPrefer = "distance" }, combat = 
 w.c.OnCraft()
 eq(w.setCount, 0, "trainer auto: combat blocks")
 
--- PromptText with two targets.
-local T = ns.Controller.PromptText
-local txt = T("repair", MAPV[2], "Elwynn", nil, nil, { other = MAPV[1], dist = 50, otherDist = 10 }, "Westfall")
-eq(txt:find("Home Seller (Elwynn, 50 yards)", 1, true) ~= nil, true, "first target has zone and distance")
-eq(txt:find("Other Seller (Westfall, 10 yards)", 1, true) ~= nil, true, "second target has zone and distance")
-txt = T("sell", MAPV[2], nil, nil, nil, { other = MAPV[1], dist = 50, otherDist = 10 }, nil)
-eq(txt:find("Home Seller (50 yards)", 1, true) ~= nil, true, "no zone: name and distance")
+-- Two-target questions keep route names out of the warning and pair each NPC with its distance.
+local T = ns.Controller.Destinations
+local txt, cards = T("repair", MAPV[2], "Elwynn", nil, nil, { mapFirst = true, other = MAPV[1], dist = 50, otherDist = 10 }, "Westfall")
+eq(txt, "Your gear needs repair.", "short reason")
+eq(cards[1].title, "This map", "preferred route")
+eq(cards[1].description, "Home Seller\nElwynn · 50 yd", "first target has zone and distance")
+eq(cards[2].title, "Closest", "other route")
+eq(cards[2].description, "Other Seller\nWestfall · 10 yd", "second target has zone and distance")
+txt,cards = T("sell", MAPV[2], nil, nil, nil, { other = MAPV[1], dist = 50, otherDist = 10 }, nil)
+eq(cards[1].description, "Home Seller\n50 yd", "no zone: name and distance")
 eq(T("trainer", MTR[2], "A", 5, "Mining", { other = MTR[1], dist = 1, otherDist = 2 }, "B"):find("Mining", 1, true) ~= nil, true, "trainer text names the profession")
 
 -- Auto notice: zones, one candidate, the other candidate, the switch, no notify function, trainers.
@@ -1116,7 +1119,7 @@ eq(#w.prompts, 1, "reagent waits for the repair question")
 
 -- Text.
 eq(ns.Controller.PromptText("reagent", RV[2], nil, 3, "Arcane Powder"):find("low on Arcane Powder (3 left)", 1, true) ~= nil, true, "single text")
-eq(ns.Controller.PromptText("reagent", RV[2], "Home", 3, "Arcane Powder", { other = RV[3], dist = 5, otherDist = 9 }, "Away"):find("Which vendor that sells Arcane Powder", 1, true) ~= nil, true, "two-target text names what to buy")
+eq(ns.Controller.Destinations("reagent", RV[2], "Home", 3, "Arcane Powder", { other = RV[3], dist = 5, otherDist = 9 }, "Away"):find("Arcane Powder (3 left)", 1, true) ~= nil, true, "two-target text names what to buy")
 eq(ns.Controller.PromptText("reagent", RV[2], nil, 3, "Arcane Powder"):find("closest vendor that sells Arcane Powder, Powder Seller?", 1, true) ~= nil, true, "single text names what to buy")
 
 -- /cvn test reagent.
@@ -1819,6 +1822,7 @@ local c = w.c.Choices("sell")
 eq(names(c), "Map Far*, Off Near, Off Two, Off Three", "map preference: the map seller first, then three others by distance")
 eq(c.title, "Other vendors to sell to", "title")
 eq(c.entries[1].label, "Map Far (60 yards)", "label: name and distance")
+eq(c.entries[1].detail, "60 yd", "picker keeps distance without a known zone")
 eq(c.entries[2].default, false, "only the first is the default")
 eq(c.entries[2].auction, false, "not an auctioneer")
 eq(w.c.ChoiceTitle("sell"), "Other vendors to sell to", "a title while there is another seller")
@@ -1827,6 +1831,7 @@ w = chooser({ cfg = { vendorPrefer = "distance" } })
 eq(names(w.c.Choices("sell")), "Off Near*, Off Two, Off Three, Off Four", "distance preference: the nearest first, listed once")
 w = chooser({ zones = { [200] = "Elsewhere" } })
 eq(w.c.Choices("sell").entries[2].label, "Off Near (Elsewhere, 10 yards)", "label names the zone when known")
+eq(w.c.Choices("sell").entries[2].detail, "Elsewhere · 10 yd", "picker includes zone if known")
 eq(w.c.Choices("repair"), nil, "no repair vendor known: nothing")
 eq(w.c.ChoiceTitle("repair"), nil, "and no title")
 w = world()

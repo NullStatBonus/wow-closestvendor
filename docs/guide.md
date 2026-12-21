@@ -55,9 +55,9 @@ When you click **Navigate**, Closest Vendor sets your waypoint using the first a
 
 ### When the closest vendor is on another map
 
-If a vendor across a zone border is closer than the nearest vendor on your current map, the prompt lists both with zone and distance and gives you three buttons: **your-map vendor**, **closest vendor**, and **Cancel**.
+If a vendor across the zone border is closer, **Choose a destination** shows two cards. **This map** keeps you in the current zone. **Closest** points to the nearer NPC. Each card shows the name, zone when known and straight-line distance. Click a card to replace your waypoint immediately or **Cancel** to keep it.
 
-- Your **Preferred target** (`map` by default, or `distance` via `/cvn prefer distance`) decides which button comes first.
+- Your **Preferred target** (`map` by default, or `distance` via `/cvn prefer distance`) decides which card comes first.
 - Switch to **Navigate without asking** (`/cvn choice auto`) to drop the waypoint immediately using your preference, with a chat line and on-screen notification naming both choices.
 
 ---
@@ -72,7 +72,7 @@ Learned locations stay on your account. Your reputation observations, hearthston
 
 ## Automatic buying at merchants
 
-Open **Restock** and select **Ammo**, **Reagents** or **Supplies**. The buttons open the same pages as the sidebar. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
+Open **Restock** and select the **Ammo**, **Reagents** or **Supplies** tab. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
 
 Choose **Buy** to approve the displayed order. **Cancel**, Escape and closing the merchant window dismiss the review. If another question is open, finish it first. Reopen the merchant window for a new review.
 
@@ -94,8 +94,8 @@ The status window is a lightweight, movable HUD that tracks your supplies and wa
 - **Never empty:** Only appears when at least one row qualifies. Rows turn red with an **! Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
 - **Visibility per group:** Rows belong to six groups — **Ammo, Reagents, Supplies, Bag space, Durability, Professions** — each set to **Only when low** (default), **Always**, or **Never** in **Appearance > Status window** or with `/cvn hud row <group> low|always|never`.
 - **Routing** · The window expands to show every row without a scrollbar. Click a row to route directly to the closest eligible destination, even when alternatives exist. Preview rows cannot set waypoints. You can type in chat while the status window is visible.
-- **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. Select a seller and press **Set waypoint**. Cancel keeps your current destination.
-- **Sound** · Open **Appearance → Sound**, choose a cue and channel, then press **Play**. Changing a selection in Settings is silent. Choose **Silent** for visual messages only. Open **Notifications** to select an example and press **Show sample** for a silent Toast or Warning.
+- **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. The recommended seller starts selected. Choose a row to move the highlight, then press **Set waypoint**. **Cancel** keeps your current destination.
+- **Sound** · Open **Appearance → Sound**, choose a cue and channel, then press **Play**. Changing a selection in Settings is silent. Choose **Silent** for visual messages only. In **Appearance → Notifications**, change the example to update the framed Toast preview. **Show sample** displays the selected style without playing a sound.
 - **Display-only rows:** **Soul Shards** (Warlock), **Blinding Powder** (Rogue), and **Conjured Food / Conjured Water** (Mage) appear when **Reagents** is set to **Always**. They show counts only and cannot be clicked to route.
 - **Move, lock & customize:** The title reads **Closest Vendor**. A separate **Preview** label identifies sample rows. Click the plain cog to open settings. Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
 - **OLED-friendly:** No border, no bright fixed fills, pure black default background, and dimmable text/icons.

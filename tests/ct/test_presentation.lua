@@ -14,7 +14,8 @@ ct.test("presentation plan",{
     ctx.ok(ClosestVendorCharDB.realSettings,"restored after reload")
     ctx.slash("/cvn settings sound")
     local o=ctx.ns.Options
-    ctx.eq(o.window.id,"sound","sound opens")
+    ctx.eq(o.window.id,"appearance","opens Appearance")
+    ctx.eq(o.tabs.appearance,"sound","sound opens")
     local picker=o.widgets.sound
     picker.channel.options.set("Master")
     ctx.advance(2)

@@ -105,13 +105,13 @@ sections:
   steps:
   - id: cv.s34.1
     title: Inspect the sound controls
-    setup: In the sidebar, look for Notifications, Status window and Sound indented under Appearance.
+    setup: Look for Notifications, Status window and Sound tabs inside Appearance.
     action:
       kind: manual
       text: Press Run to open Sound.
       commands:
       - "/cvn settings sound"
-    expect: Sound opens silently under Appearance with both selectors and Play visible. Press Pass.
+    expect: Sound opens silently with its tab underlined, both selectors and Play visible. Press Pass.
     verify: [player]
     notes: Only the player sees the layout and hears the game.
   - id: cv.s34.2
@@ -156,11 +156,11 @@ sections:
     notes: Only the player sees the arrow.
   - id: cv.s34.5
     title: Inspect the vendor list
-    setup: With NorgannonDB, look for known titles. Skip if no arrow is visible.
+    setup: Skip if no arrow is visible. Look for a short list with distances, known NPC titles and no search box.
     action:
       kind: manual
-      text: Click the arrow beside Bag space.
-    expect: Vendors show distances and available titles without changing your waypoint. Press Pass.
+      text: Click the arrow beside Bag space and select another vendor.
+    expect: The highlight moves while Recommended and your waypoint stay put. Press Pass.
     verify: [player, assertions]
     assertions:
     - kind: log
@@ -187,9 +187,9 @@ sections:
       text: Press Run to open Restock.
       commands:
       - "/cvn settings restock"
-    expect: Restock shows three buttons for Ammo, Reagents and Supplies without a second navigation panel. Press Pass.
+    expect: Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible. Press Pass.
     verify: [player]
-    notes: Check the native layout only. Offline tests cover each button and its destination.
+    notes: Check the native layout only. Offline tests cover each tab and its destination.
 - id: s35
   title: Finish
   steps:

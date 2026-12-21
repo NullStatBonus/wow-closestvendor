@@ -1279,7 +1279,7 @@ g.skillLines = { { "Mining", 70, 75 } }; g.tradeWindow = "Mining"
 g.onEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 eq(has(g.popup.text, "Trainer B"), true, "the nearer trainer by real coordinates")
 
--- 30. Closest target on another map: the three-button question and auto mode.
+-- 30. Closest target on another map: two destination cards and auto mode.
 local function twoMaps()
     local g = boot({ tomtom = true })
     g.ns.ShippedVendors = {
@@ -1293,8 +1293,10 @@ g = twoMaps(); g.autoAccept = false
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(g.popup.which, "CLOSESTVENDOR_CONFIRM_MAP", "map preference: the map target is the first button")
-eq(g.popup.text:find("Home Shop", 1, true) ~= nil and g.popup.text:find("Other Shop", 1, true) ~= nil, true, "names both targets: " .. g.popup.text)
-eq(g.popup.text:find("yards", 1, true) ~= nil, true, "shows distances")
+eq(g.popup.text, "Your bags are almost full.", "short reason")
+eq(has(g.popup.data.destinations[1].description,"Home Shop"),true,"first card names the on-map vendor")
+eq(has(g.popup.data.destinations[2].description,"Other Shop"),true,"second card names the nearer vendor")
+eq(has(g.popup.data.destinations[1].description," yd"),true,"shows distance")
 eq(g.popup.data.mapFirst,true,"map first")
 eq(#g.tomtom,0,"nothing before a choice")
 g.popup.data.alt()
@@ -2782,7 +2784,7 @@ do
     eq(d.env.ClosestVendorDB.cfg, nil, "and nothing is written to the account table")
 end
 
--- The row's arrow lists other sellers in the game's menu; picking one pins it. No menu control: no arrow.
+-- The chevron offers sellers. Only the confirmed callback sets a waypoint.
 do
     local function arrow(game, row)
         for _, f in ipairs(game.frames) do
@@ -2794,7 +2796,7 @@ do
     g.menu=function(title,items)
         menu={title=title,items={}}
         for i,item in ipairs(items) do
-            menu.items[i]={text=item.text,pick=item.func,checked=item.checked}
+            menu.items[i]={text=item.text,name=item.name,detail=item.detail,pick=item.func,checked=item.checked}
         end
         return true
     end
@@ -2811,7 +2813,8 @@ do
     eq(has(menu.items[1].text," — "),false,"no inferred title without NorgannonDB")
     g.env.NorgannonDB={RequireSchema=function() return true end,PeekLocale=function() return {subName="General Goods"} end}
     more.scripts.OnClick()
-    eq(has(menu.items[1].text," — General Goods"),true,"the role is shown on the menu")
+    eq(has(menu.items[1].name," — General Goods"),true,"the role is shown beside the vendor name")
+    eq(has(menu.items[1].detail," yd"),true,"distance stays in the detail line")
     g.env.NorgannonDB=nil
     local second = menu.items[2].text
     menu.items[2].pick()

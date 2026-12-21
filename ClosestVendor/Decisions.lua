@@ -39,7 +39,7 @@ local function answer(ticket,action)
     if fn then fn() end
 end
 
-local function review(lib,kind,mapFirst)
+local function review(lib,kind)
     local merchant=kind=="purchase"
     local status,cues=nil,{}
     local function finish(action)
@@ -49,16 +49,14 @@ local function review(lib,kind,mapFirst)
     if merchant then
         actions[2]={title=L["Buy"],primary=true,run=finish("accept"),
             disabled=function() return not pending or pending.expired end}
-    else
-        actions[2]={title=mapFirst and L["This map"] or L["Closest"],primary=true,run=finish("accept")}
-        actions[3]={title=mapFirst and L["Closest"] or L["This map"],run=finish("alt")}
     end
-    return assert(lib.NewWindow({decision=true,width=490,height=320,actions=actions,
+    local cards={}
+    return assert(lib.NewWindow({decision=true,width=490,height=merchant and 320 or 270,actions=actions,
         title=merchant and L["Review purchase"] or L["Choose a destination"],
         closed=function(view)
             if pending and pending.view==view then answer(pending) end
         end,
-        render=function(body,width)
+        render=function(body,width,view,available)
             local request=pending
             local data=request.data
             if not status then
@@ -68,6 +66,23 @@ local function review(lib,kind,mapFirst)
             local y=status.Render(width,request.expired and "warning" or "info",
                 data.vendor or L["Replace the current waypoint?"],
                 request.expired and L["This offer expired. Close the merchant window and check the new offer."] or request.text)
+            if not merchant then
+                cards[1],cards[2]=unpack(data.destinations)
+                if not view.destinations then
+                    view.destinations=assert(lib.NewChoiceCards(body,cards,
+                        function(id) return id=="accept",not pending or pending.expired end,
+                        function(id) if pending and pending.view==view then answer(pending,id) end end,
+                        false,{action=true}))
+                end
+                view.destinations.frame:SetPoint("TOPLEFT",0,-y-12)
+                local height=y+12+view.destinations.Refresh(width)
+                -- At narrow widths both cards stack. Keep the second destination in view.
+                if height>available and view.frame:GetHeight()<380 then
+                    view.frame:SetHeight(math.min(380,view.frame:GetHeight()+height-available+8))
+                    if view.scroll:GetHeight()==available then view.Refresh() end
+                end
+                return height
+            end
             for i,line in ipairs(data.lines or {}) do
                 local offer=line.offer
                 local cue=cues[i] or assert(lib.NewItemCue(body,{}))
@@ -89,9 +104,12 @@ local function show(ticket)
     local kind=data.lines and "purchase" or data.alt and "route" or "single"
     local lib,minor=ns.LTTProvider(17,"NewConfirmation","NewStatus","NewWindow","NewItemCue")
     if not lib then return nil,minor end
+    if kind=="route" and (not lib.NewChoiceCards or type(data.destinations)~="table" or #data.destinations~=2) then
+        return nil,"destinations"
+    end
     local cache=views[key]
     if not cache or cache.minor~=minor then
-        local view=kind=="single" and assert(lib.NewConfirmation(UIParent)) or review(lib,kind,data.mapFirst)
+        local view=kind=="single" and assert(lib.NewConfirmation(UIParent)) or review(lib,kind)
         cache={minor=minor,view=view}
         views[key]=cache
     end

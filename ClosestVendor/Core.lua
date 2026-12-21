@@ -661,7 +661,8 @@ local function choiceMenu(title,items,anchor)
             if role then
                 roles=roles+1
                 local name = item.name or item.text
-                item.text=L["%s — %s%s"]:format(name,role,item.text:sub(#name+1))
+                item.name=L["%s — %s"]:format(name,role)
+                item.text=item.name..item.text:sub(#name+1)
             end
         end
         log.Add(("vendor roles: %d of %d"):format(roles,#items))
@@ -689,7 +690,7 @@ local function buildWindow()
         end,
         -- The row's arrow: shown with this tooltip title when there is another seller to choose.
         choiceTitle = function(row)
-            if not (controller and ns.Shared and ns.LTTProvider(17,"NewWindow","NewTracker","NewStatus")) then return nil end
+            if not (controller and ns.Shared and ns.LTTProvider(17,"NewWindow","NewTracker")) then return nil end
             return controller.ChoiceTitle(row.kind, row.id)
         end,
         choose = function(row, anchor)
@@ -697,7 +698,7 @@ local function buildWindow()
             if not c then return end
             local items = {}
             for i, e in ipairs(c.entries) do
-                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, checked = e.default, func = function()
+                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, detail = e.detail, checked = e.default, func = function()
                     log.Add("choice: " .. row.key .. " -> " .. tostring(e.v[2]))
                     endShows()
                     if not controller.Pick(row.kind, row.id, e) then log.Add("choice: nothing pinned") end
@@ -905,8 +906,8 @@ local function start()
                 ask(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline })
                 return
             end
-            local text = ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
-            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst=two.mapFirst, decline = decline })
+            local text, cards = ns.Controller.Destinations(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
+            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst = two.mapFirst, destinations = cards, decline = decline })
         end,
         cancelConfirm = closeQuestions,
         questionOpen = function() return decisions.Shown(POPUP) or decisions.Shown(POPUP_MAP) or decisions.Shown(POPUP_DIST) end,

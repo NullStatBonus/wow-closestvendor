@@ -2,6 +2,7 @@
 
 ## 1.17.2
 
+- Compare nearby vendors in a shorter list. Choose a destination directly from its card when replacing a waypoint. Appearance and Restock now group related settings in tabs.
 - Changed: **Tracker.** Low supplies stand out again. Shift-drag a row to move the tracker without changing your destination.
 - **Fixed: Profiles was missing on WoW Forever.** Your personal profile now shows your full name. Saved assignments stay unchanged.
 - Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.

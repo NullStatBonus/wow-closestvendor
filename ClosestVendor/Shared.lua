@@ -66,7 +66,7 @@ local function appearance(lib,o,parent,key,preview)
             icon=false,color=hud and {} or false,locked=hud and {} or false},
         strings={background=L["Background opacity"],text=L["Text and icon opacity"],scale=L["Scale"],
             locked=L["Lock position"],color=L["Background color"]},
-        move=false,resetPosition=false,preview=preview,scope=scopeFor(o),pick=true,
+        move=false,resetPosition=false,preview=preview,previewTitle=preview and L["Preview"],scope=scopeFor(o),pick=true,
         previewColor=function(rgb,done) if done then o.PreviewColor() else o.PreviewColor(rgb) end end,
         get=function(k)
             if k=="color" then
@@ -152,10 +152,7 @@ local function registered(lib,o,id,node,path)
         local bind={unpack(path)}
         bind[#bind+1]=key
         local item={bind=bind,reason=opt.desc,compact=opt.type=="select",exact=opt.type=="range"}
-        if opt.type=="group" then
-            local target=key
-            item={actions={{title=opt.name,run=function() o.window.Select(target) end}}}
-        elseif opt.type=="input" then
+        if opt.type=="input" then
             -- A search is a command. Always clear a submitted draft.
             item={kind="text",fieldKey=key,title=opt.name,help=opt.desc,get=opt.get,
                 set=function(v) opt.set(nil,v) end}
@@ -184,21 +181,16 @@ function S.Page(lib,o,id,node,path)
             description=L["Finds nearby vendors, trainers and supplies when you need them."]}},
             ns.LibThatThatPins,{libraries=L["Libraries"],embedded=L["Embedded"],active=L["Active"],
             missing=L["Missing"],older=L["Older"],newer=L["Newer"],matching=L["Matching"]}))
-    elseif id=="appearance" then
-        local items={}
-        for _,target in ipairs({"notifications","status-window","sound"}) do
-            local child=node.args[o.PATHS[target][2]]
-            items[#items+1]={actions={{title=child.name,run=function() o.window.Select(target) end}}}
+    elseif id=="appearance" or id=="restock" then
+        local children=id=="appearance" and {"notifications","status-window","sound"} or {"ammo","reagents","supplies"}
+        local tabs={}
+        for i,child in ipairs(children) do
+            local childPath=o.PATHS[child]
+            tabs[i]=S.Page(lib,o,child,node.args[childPath[2]],childPath)
         end
-        page.render=function(parent,width)
-            local widget=o.widgets[id]
-            if not widget then
-                widget=assert(lib.NewForm(parent,items))
-                widget.frame:SetPoint("TOPLEFT")
-                o.widgets[id]=widget
-            end
-            return widget.Refresh(width)
-        end
+        page=assert(lib.NewTabbedPage({id=id,title=node.name,tabs=tabs,scope=scopeFor(o),
+            get=function() return o.tabs[id] end,
+            set=function(key) o.tabs[id]=key; o.window.Refresh() end}))
     elseif id=="notifications" or id=="status-window" or id=="sound" then
         local widget
         page.render=function(parent,width)
@@ -219,11 +211,10 @@ function S.Page(lib,o,id,node,path)
     else
         page=registered(lib,o,id,node,path)
     end
-    page.sub=#path>1
     return page
 end
 
-local picker, selection, choices, rows, heading, menu
+local picker, pickerHost, selection, choices, rows, menu
 function S.Close()
     if picker then picker.Close() end
     if menu then menu.Close() end
@@ -241,26 +232,23 @@ function S.Menu(title,items)
 end
 
 function S.Vendors(title,items)
-    local lib=ns.LTTProvider(17,"NewWindow","NewTracker","NewStatus")
-    if not lib then return end
+    local lib=ns.LTTProvider(17,"NewWindow","NewTracker")
+    if not lib or not items[1] then return end
     if picker then picker.Close() end
-    choices,rows,heading,selection={},{},title,nil
+    choices,rows,selection={},{},nil
     for i,item in ipairs(items) do
         local id=tostring(item.npc or item.id or i)
         choices[id]=item
-        rows[i]={id=id,title=item.text,detail=item.checked and L["Recommended"] or nil}
+        rows[i]={id=id,title=item.name or item.text,detail=item.detail,separator=true,
+            trailing=item.checked and L["Recommended"] or nil}
+        if item.checked then selection=id end
     end
-    local function choose(id)
-        selection=id
-        picker.Refresh()
-    end
-    local function clear()
-        picker.list.Reset()
-        choices,rows,selection=nil,{},nil
-    end
-    picker=picker or assert(lib.NewWindow({
-        width=620,height=460,title=L["Other vendors"],status=function() return heading end,
-        closed=clear,
+    pickerHost=pickerHost or {
+        width=410,minHeight=150,compactActions=true,
+        closed=function()
+            picker.list.Reset()
+            choices,rows,selection=nil,{},nil
+        end,
         actions={{title=L["Set waypoint"],primary=true,disabled=function()
             if not selection then return L["Select a vendor first."] end
         end,run=function()
@@ -269,18 +257,20 @@ function S.Vendors(title,items)
         end},{title=L["Cancel"],run=function() picker.Close() end}},
         render=function(body,w,win)
             if not win.list then
-                win.list=assert(lib.NewTracker(body,{rowHeight=36,items=function() return rows end,
-                    selected=function() return selection end, select=choose,
-                    onQuery=function(_,visible) choose(visible) end}))
+                win.list=assert(lib.NewTracker(body,{rowHeight=42,search=false,fit=true,
+                    items=function() return rows end, selected=function() return selection end,
+                    select=function(id) selection=id; win.Refresh() end}))
                 win.list.frame:SetPoint("TOPLEFT")
-                win.info=assert(lib.NewStatus(body))
-                win.info.frame:SetPoint("TOPLEFT",win.list.frame,"BOTTOMLEFT",0,-6)
             end
-            local h=math.max(120,math.min(320,32+#rows*46))
-            assert(win.list.Refresh(w,h))
-            return h+6+win.info.Render(w,"info",L["Destination"],selection and choices[selection].text or L["Select a vendor to compare destinations."])
+            local ok,h=win.list.Refresh(w,320)
+            assert(ok,h)
+            return h
         end,
-    }))
+    }
+    pickerHost.title=title
+    picker=picker or assert(lib.NewWindow(pickerHost))
     picker.Open()
+    picker.frame:SetHeight(picker.frame:GetHeight()-picker.scroll:GetHeight()+picker.list.frame:GetHeight()+8)
+    picker.Refresh()
     return picker
 end

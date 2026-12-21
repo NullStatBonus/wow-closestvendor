@@ -13,14 +13,16 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
         local ok,why = o.Open(o.APP,id)
         ctx.ok(ok, id .. " " .. tostring(why or o.failure))
-        ctx.eq(o.window.id,id,id)
+        local parent=o.PATHS[id] and o.PATHS[id][1]
+        ctx.eq(o.window.id,parent or id,id)
+        if parent then ctx.eq(o.tabs[parent],id,"direct link to tab") end
         ctx.eq(o.window.pane,nil,id .. " must not create an AceConfigDialog pane")
         ctx.ok(not o.window.error,id .. " " .. tostring(o.failure))
-        ctx.ok(o.window.form or o.widgets[id] or id=="about",id .. " uses an LTT renderer")
+        ctx.ok(o.window.form or o.widgets[id] or o.window.tabs or id=="about",id .. " uses an LTT renderer")
     end
     ctx.ok(o.Open(o.APP,"home"))
     ctx.modifier("alt",true)
-    for _,id in ipairs({"restock","ammo","reagents","supplies","navigation","appearance","notifications","status-window","sound","advanced","profiles","about","home"}) do
+    for _,id in ipairs({"restock","navigation","appearance","advanced","profiles","about","home"}) do
         ctx.key(o.window.frame,"DOWN")
         ctx.eq(o.window.id,id,"next page in settings")
     end
@@ -34,6 +36,13 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ctx.eq(cfg.remindSound,"none","saved Silent")
     o.window.Close()
     ctx.ok(o.Open(o.APP,"notifications"))
+    local tabs=o.window.tabs
+    ctx.click(tabs.buttons[2])
+    ctx.eq(o.tabs.appearance,"status-window")
+    ctx.click(tabs.buttons[3])
+    ctx.eq(o.tabs.appearance,"sound")
+    ctx.click(tabs.buttons[1])
+    ctx.eq(o.tabs.appearance,"notifications")
     local form=o.widgets.notifications
     ctx.eq(form.audio,nil,"visual settings do not own audio")
     local rows=form.rows
@@ -78,8 +87,9 @@ ct.test("shared forms route restock and commit existing settings",function(ctx)
     local o,cfg=ctx.ns.Options,ClosestVendorCharDB.cfg
     for i,id in ipairs({"ammo","reagents","supplies"}) do
         ctx.ok(o.Open(o.APP,"restock"))
-        ctx.click(o.window.form.rows[i+1].buttons[1])
-        ctx.eq(o.window.id,id,"Restock link")
+        ctx.click(o.window.tabs.buttons[i])
+        ctx.eq(o.window.id,"restock","tab stays in Restock")
+        ctx.eq(o.tabs.restock,id,"Restock tab")
     end
     ctx.ok(o.Open(o.APP,"ammo"))
     local buy=field(o,"ammo","ammoBuyEnabled").control
@@ -165,12 +175,22 @@ ct.test("shared choices require confirmation",function(ctx)
     if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local chosen
     local view = ctx.ns.Shared.Vendors("Other vendors", {
-        {id=1,text="Merchant",func=function() chosen=1 end},
+        {id=1,name="Merchant",detail="Ironforge · 320 yd",checked=true,func=function() chosen=1 end},
         {id=2,text="Merchant",func=function() chosen=2 end},
     })
     ctx.eq(view.list.frame:GetScript("OnKeyDown"),nil,"idle picker has no key handler")
-    ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"vendor list leaves typing to search")
+    ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"idle picker leaves typing alone")
+    ctx.eq(view.list.search,nil,"no search for at most four vendors")
+    ctx.eq(view.list.current.id,"1","recommended vendor preselected")
+    ctx.ok(view.body:GetHeight()<=view.scroll:GetHeight(),"vendor list fits")
+    local stale=view.buttons[1]:GetScript("OnClick")
+    ctx.eq(view.list.current.detail,"Ironforge · 320 yd")
+    ctx.eq(view.list.current.trailing,"Recommended")
+    local two=view.frame:GetHeight()
+    ctx.ok(two<230,"two vendors fit a compact window")
     ctx.click(view.list.rows[2])
+    ctx.eq(view.list.filtered[1].trailing,"Recommended","recommendation stays with first vendor")
+    ctx.eq(view.list.current.id,"2","active highlight moves")
     ctx.eq(chosen,nil,"selection is silent")
     ctx.click(view.buttons[1])
     ctx.eq(chosen,2,"pins only on explicit action")
@@ -178,16 +198,18 @@ ct.test("shared choices require confirmation",function(ctx)
         {text="Other",func=function() chosen=3 end},
     })
     ctx.eq(reopened,view,"reuse one window")
-    ctx.click(view.list.rows[1])
-    ctx.type(view.list.search,"absent")
-    ctx.eq(#view.list.filtered,0,"no matching rows")
-    ctx.eq(view.buttons[1]:IsEnabled(),false,"filtered selection cleared")
-    view.Close()
+    ctx.ok(reopened.frame:GetHeight()<two,"one row shrinks window")
+    ctx.eq(reopened.surface.text:GetText(),"New search","uses query title on reuse")
+    ctx.eq(reopened.list.current,nil,"no stale choice")
+    ctx.ok(not reopened.buttons[1]:IsEnabled(),"a missing default needs explicit selection")
+    ctx.click(reopened.buttons[2])
     ctx.eq(chosen,2,"cancel keeps the prior choice")
     local third=ctx.ns.Shared.Vendors("Different order",{
         {npc=302,text="Merchant",func=function() chosen=302 end},
         {npc=301,text="Merchant",func=function() chosen=301 end}})
     ctx.click(third.list.rows[1])
+    stale(third.buttons[1])
+    ctx.eq(chosen,2,"stale waypoint click ignored after reuse")
     ctx.click(third.buttons[1])
     ctx.eq(chosen,302,"identity belongs to NPC, not index")
 end)

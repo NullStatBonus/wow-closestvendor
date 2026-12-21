@@ -309,15 +309,12 @@ end
 
 local function settings(lib,provider)
     local pages = {}
-    for _, id in ipairs({"home", "restock", "ammo", "reagents", "supplies", "navigation", "appearance",
-        "notifications", "status-window", "sound", "advanced", "about"}) do
-        local path = O.PATHS[id] or {id}
-        local node = O.tree
-        for _, key in ipairs(path) do node = node.args[key] end
+    O.tabs = {restock="ammo", appearance="notifications"}
+    for _, id in ipairs({"home", "restock", "navigation", "appearance", "advanced", "about"}) do
         if id=="about" and provider then
             pages[#pages+1]=assert(provider.NewProfilesPage(O.profiles or {read=locked,apply=locked}))
         end
-        pages[#pages+1] = ns.Shared.Page(lib, O, id, node, path)
+        pages[#pages+1] = ns.Shared.Page(lib, O, id, O.tree.args[id], {id})
     end
     return lib.NewSettingsWindow({
         formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
@@ -339,7 +336,7 @@ local function prepare(page)
     if not O.tree then return false, O.failure end
     local lib, minor = ns.LTTProvider(17, "NewSettingsWindow", "NewForm", "NewFormPage", "NewFeaturePage", "NewFieldRow",
         "NewControl", "NewStatus", "NewAppearanceEditor", "NewToastStack", "NewSoundPicker",
-        "NewChoiceCards", "NewAbout", "LibraryVersions")
+        "NewChoiceCards", "NewTabbedPage", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
     local provider=ns.LTTProvider(17,"NewProfilesPage")
     if (O.profiles or page=="profiles") and not provider then
@@ -377,6 +374,11 @@ end
 function O.Open(_, page)
     local ready, reason=prepare(page)
     if not ready then return false, reason end
+    local path=O.PATHS[page]
+    if path then
+        O.tabs[path[1]]=page
+        page=path[1]
+    end
     local ok, opened, why = pcall(O.window.Open,page or "home")
     if not ok then O.failure=opened; return false, opened end
     if not opened then O.failure = why end
