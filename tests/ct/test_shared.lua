@@ -60,7 +60,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ctx.click(rows[2].buttons[1])
     ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
     ctx.ok(not rows[4].frame:IsShown(),"inline preview replaces the sample action")
-    ctx.capture("Inline notification preview")
+    if ctx.capture then ctx.capture("Inline notification preview") end
     ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
     o.window.Close()
     ctx.ok(o.Open(o.APP,"sound"))
@@ -387,7 +387,7 @@ ct.test("Window review Ammo needs Default and a compatible weapon",function(ctx)
         ctx.ok(o.Open(o.APP,"ammo"))
         local buy=field(o,"ammo","ammoBuyEnabled").control
         ctx.eq(buy:IsEnabled(),allowed)
-        ctx.capture(case[1]..tostring(case[2]))
+        if ctx.capture then ctx.capture(case[1]..tostring(case[2])) end
         ctx.ok(o.Open(o.APP,"status-window"))
         ctx.eq(cfg.ammoEnabled,saved)
     end

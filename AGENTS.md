@@ -25,7 +25,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 ## Testing
 
 - Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.
-- Run only focused local tests for the changed behavior. Leave full suites to CI. For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
+- For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
 - Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
 - Keep player steps short and few. Give each step one player action (`action`), then an `expect` that states the result in words a player understands. Put the log line that proves it in `assertions` (or `reviewer` while it is a player step). Never ask the player to read or interpret a log line. Log a distinct line for each behavior the step verifies.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
@@ -92,3 +92,10 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - Tests, log lines and `ct.py` results outrank Jev.
 - Send only the excerpt the question needs, without character names. Never send API keys, whole saved variables files or evidence folders.
 - Never call Jev from an addon's code, tests, tools or build scripts. Their results stay deterministic.
+
+## Testing by development stage
+
+- **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
+- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
+- **Only after implementation and focused checks are complete**, commit the finished candidate and run `make verify-release` locally before merge. This runs CI checks and the full suite, including `make integration`. Keep logs and the exact commit. A failure blocks merge.
+- Immediately before merge, require `make verify-status` on the clean PR head, green required GitHub checks and any required owner playtest approval. A different commit or dirty tree invalidates the result. Return to focused tests during fixes, then repeat full verification once work is complete. For coordinated changes verify each affected repository.
