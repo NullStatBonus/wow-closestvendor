@@ -15,3 +15,5 @@ LTT status messages require two text parts. Use a shared form heading with a sep
 ## Risks / Trade-offs
 
 A missing game rule or partial name blocks profile writes. The character retains ordinary settings. An assigned or malformed profile must never be overwritten as a new profile.
+
+The playtest also exposed an unsaved sound switch and a toast shown for Warning. Use one saved cue and channel, visual-only samples and the same toast item as live notifications. The reagent list supplies both warning and shopping rules, so either feature enables it.

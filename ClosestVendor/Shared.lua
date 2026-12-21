@@ -3,37 +3,38 @@ local _, ns = ...
 local L, S = ns.L, {}
 ns.Shared = S
 
-local function audio(o)
+-- Profile and test switches refill the existing configuration table in place.
+local function scopeFor(o)
+    return function() return o.profiles and o.profiles.scope() or o.cfg end
+end
+
+local function audio(o,reflow)
     local cfg = o.cfg
     local args = o.tree.args.appearance.args.sound.args
     local routes = {}
     for _, key in ipairs(args.soundChannel.sorting) do
         routes[#routes+1] = {id=key, title=args.soundChannel.values[key]}
     end
-    local enabled = true
     local function sounds()
         local list = {}
         for _, pair in ipairs(ns.Supplies.SoundList(cfg.remindSound)) do
             local key = pair[1]
             local missing = key:sub(1,4) == "lsm:" and not ns.Supplies.SoundId(key)
-            list[#list+1] = {id=key, title=pair[2], silent=key=="none",
+            list[#list+1] = {id=key, title=key=="none" and L["Silent"] or pair[2], silent=key=="none",
                 disabledReason=missing and L["Sound unavailable. Load the sound pack or choose another sound."] or nil}
         end
         return list
     end
     return {
-        sounds=sounds, channels=routes, scope=function() return cfg end,
+        sounds=sounds, channels=routes, reflow=reflow, scope=scopeFor(o),
         strings={sound=L["Sound cue"],channel=L["Sound channel"],play=L["Play"],silent=L["Silent"],
-            sample=L["Example"],enabled=L["Play a sound"],preview=L["Show sample"],
-            muted=L["Enable sound to choose a cue."],failed=L["Playback failed."]},
+            failed=L["Playback failed."]},
         get=function(key)
-            if key=="enabled" then return enabled end
             if key=="channel" then return args.soundChannel.get() end
             return args.remindSound.get()
         end,
         set=function(key,v)
-            if key=="enabled" then enabled=v
-            elseif key=="channel" then args.soundChannel.set(nil,v)
+            if key=="channel" then args.soundChannel.set(nil,v)
             else args.remindSound.set(nil,v) end
         end,
         muted=function(route)
@@ -46,18 +47,10 @@ local function audio(o)
             if o.note then o.note(("sound preview: channel=%s accepted=%s"):format(route,tostring(ok))) end
             return ok==true
         end,
-        samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
-            {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
-            {id="ammo",title=L["Ammo"],text=L["Low ammo."]}},
-        preview=function(item) o.Sample(item.text) end,
-        appearance=function()
-            local ink=(cfg.toastTextAlpha or 100)/100
-            return {background=(cfg.toastAlpha or 100)/100,text=ink,icon=ink,scale=(cfg.toastScale or 100)/100}
-        end,
     }
 end
 
-local function appearance(lib,o,parent,key)
+local function appearance(lib,o,parent,key,preview)
     local cfg = o.cfg
     local hud = key=="hud"
     local keys={background="background-opacity",text="text-opacity",scale="scale",locked="locked"}
@@ -73,7 +66,7 @@ local function appearance(lib,o,parent,key)
             icon=false,color=hud and {} or false,locked=hud and {} or false},
         strings={background=L["Background opacity"],text=L["Text and icon opacity"],scale=L["Scale"],
             locked=L["Lock position"],color=L["Background color"]},
-        move=false,resetPosition=false,scope=function() return cfg end,pick=true,
+        move=false,resetPosition=false,preview=preview,scope=scopeFor(o),pick=true,
         previewColor=function(rgb,done) if done then o.PreviewColor() else o.PreviewColor(rgb) end end,
         get=function(k)
             if k=="color" then
@@ -92,8 +85,9 @@ end
 local function surface(lib,o,parent,hud)
     local cfg,key=o.cfg,hud and "hud" or "toast"
     local function visible() return hud or cfg.notificationStyle~="warning" end
-    local items={}
+    local items,preview={}
     if not hud then
+        items[#items+1]={description=o.tree.args.appearance.args.notices.args.styleHelp.name}
         items[#items+1]={create=function(f)
             return lib.NewChoiceCards(f,{
                 {id="toast",title=L["Toast"],description=L["Show a movable notice."]},
@@ -101,13 +95,29 @@ local function surface(lib,o,parent,hud)
                 function(id) return cfg.notificationStyle==id end,
                 function(id) ns.Presentation.Set(cfg,"appearance.notification-style",id,o.changed);o.Refresh() end)
         end}
-        items[#items+1]={create=function(f)
-            local preview=assert(lib.NewNotificationPreview(f,audio(o)))
-            o.widgets.notifications=preview
-            return preview
-        end}
+        local samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
+            {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
+            {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
+        local sample,stack=samples[1]
+        items[#items+1]={kind="choice",compact=true,title=L["Example"],choices=samples,
+            get=function() return sample.id end,
+            set=function(id)
+                for _,entry in ipairs(samples) do if entry.id==id then sample=entry end end
+                o.Refresh()
+            end}
+        items[#items+1]={actions={{title=L["Show sample"],run=function() o.Sample(sample.text) end}}}
+        items[#items+1]={description=o.tree.args.appearance.args.notices.args.warningLook.name,
+            visible=function() return not visible() end}
+        preview=function(f,width)
+            stack=stack or assert(lib.NewToastStack(f,280,1))
+            local scale=(cfg.toastScale or 100)/100
+            local ink=(cfg.toastTextAlpha or 100)/100
+            stack.SetWidth(math.min(width,280*scale))
+            assert(stack.Render({ns.Toast.Item(sample.text)},(cfg.toastAlpha or 100)/100,ink,ink,{scale=scale}))
+            return stack.height
+        end
     end
-    items[#items+1]={visible=visible,create=function(f) return appearance(lib,o,f,key) end}
+    items[#items+1]={visible=visible,create=function(f) return appearance(lib,o,f,key,preview) end}
     items[#items+1]={visible=visible,actions={
         {title=L["Move"],run=function() o.Move(key) end,disabled=function()
             if hud and cfg.hudLocked then return L["Unlock the position before moving."] end
@@ -118,7 +128,7 @@ local function surface(lib,o,parent,hud)
         items[#items+1]={actions={{title=L["Preview"],run=args.preview.func}}}
         for _,group in ipairs(ns.Status.GROUPS) do
             local opt=args["row"..group]
-            items[#items+1]={kind="choice",title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
+            items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
                 disabled=function() if opt.disabled then return opt.desc end end,
                 choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
         end
@@ -137,7 +147,7 @@ local function registered(lib,o,id,node,path)
         local opt=node.args[key]
         local bind={unpack(path)}
         bind[#bind+1]=key
-        local item={bind=bind,reason=opt.desc,exact=opt.type=="range"}
+        local item={bind=bind,reason=opt.desc,compact=opt.type=="select",exact=opt.type=="range"}
         if opt.type=="group" then
             local target=key
             item={actions={{title=opt.name,run=function() o.window.Select(target) end}}}
@@ -158,7 +168,7 @@ local function registered(lib,o,id,node,path)
         end}}}
     end
     return assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
-        scope=function() return o.profiles and o.profiles.scope() or o.cfg end}))
+        scope=scopeFor(o)}))
 end
 
 function S.Page(lib,o,id,node,path)
@@ -189,10 +199,16 @@ function S.Page(lib,o,id,node,path)
         local widget
         page.render=function(parent,width)
             if not widget then
-                if id=="sound" then widget=assert(lib.NewSoundPicker(parent,audio(o)))
-                else widget=surface(lib,o,parent,id=="status-window") end
+                if id=="sound" then
+                    widget=assert(lib.NewForm(parent,{{description=node.args.soundHelp.name},{create=function(f,reflow)
+                        o.widgets.sound=assert(lib.NewSoundPicker(f,audio(o,reflow)))
+                        return o.widgets.sound
+                    end}},o.Refresh))
+                else
+                    widget=surface(lib,o,parent,id=="status-window")
+                    o.widgets[id]=widget
+                end
                 widget.frame:SetPoint("TOPLEFT")
-                if id~="notifications" then o.widgets[id]=widget end
             end
             return widget.Refresh(width)
         end

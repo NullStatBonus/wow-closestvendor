@@ -21,12 +21,38 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ctx.eq(cfg.soundChannel,nil,"opening settings leaves the route implicit")
     local audio = o.widgets.sound
     ctx.ok(audio.play,"shared sound picker")
-    audio.sound.options.set("none")
-    ctx.eq(cfg.remindSound,"none","selection")
     audio.channel.options.set("Dialog")
     ctx.eq(cfg.soundChannel,"Dialog","channel selection")
-    ctx.eq(o.widgets.notifications.audio.channel.options.get(),"Dialog","same channel")
+    audio.sound.options.set("none")
+    ctx.eq(cfg.remindSound,"none","saved Silent")
     o.window.Close()
+    ctx.ok(o.Open(o.APP,"notifications"))
+    local form=o.widgets.notifications
+    ctx.eq(form.audio,nil,"visual settings do not own audio")
+    local rows=form.rows
+    local sample=rows[3]
+    ctx.click(sample.control)
+    ctx.click(sample.menu.buttons[2])
+    local sounds,warning=0
+    ns.Adapter.playSound=function() sounds=sounds+1 end
+    ns.Adapter.sampleWarning=function(text) warning=text end
+    ctx.click(rows[2].buttons[2])
+    ctx.eq(cfg.notificationStyle,"warning","warning style")
+    ctx.ok(not rows[6].frame:IsShown() and not rows[7].frame:IsShown(),"no toast or placement on Warning")
+    ctx.click(rows[4].buttons[1])
+    ctx.eq(warning,ns.L["Your equipment needs repair."],"current sample uses warning")
+    ctx.click(rows[2].buttons[1])
+    ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
+    ctx.click(rows[4].buttons[1])
+    ctx.ok(ClosestVendorSampleToast:IsShown(),"toast sample visible")
+    ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
+    o.window.Close()
+    ctx.ok(o.Open(o.APP,"sound"))
+    ctx.eq(o.widgets.sound.sound.options.get(),"none","silent after reopen")
+    ctx.eq(o.widgets.sound.play:IsEnabled(),false,"Silent disables Play")
+    o.window.Close()
+    ctx.slash("/cvn test remind")
+    ctx.eq(sounds,0,"preview and reminder stay silent")
 end)
 
 local function field(o,page,key)
@@ -91,6 +117,18 @@ ct.test("shared reagent labels follow the item cache",
     local form=o.window.form
     local row=field(o,"reagents","item17020")
     ctx.ok(row.control,"mage reagent")
+    local cfg=ClosestVendorCharDB.cfg
+    cfg.reagentsEnabled=false
+    cfg.reagentBuyEnabled=true
+    o.Refresh()
+    ctx.ok(row.control:IsEnabled(),"also editable for buying alone")
+    local prompt=cfg.reagentBuyPrompt
+    ctx.click(row.control)
+    ctx.ok(cfg.reagentOff[17020],"excluded from shared shopping list")
+    ctx.eq(cfg.reagentBuyPrompt,prompt,"preserves purchase approval")
+    for _,item in ipairs(ctx.ns.Reagents.Watched("MAGE",function() return true end,cfg.reagentOff)) do
+        ctx.ok(item.id~=17020,"excluded from merchant list")
+    end
     local reads=0
     o.itemName=function(id) if id==17020 then reads=reads+1;return "Localized powder" end end
     o.Refresh()
@@ -145,6 +183,32 @@ ct.test("shared choices require confirmation",function(ctx)
     ctx.click(third.list.rows[1])
     ctx.click(third.buttons[1])
     ctx.eq(chosen,302,"identity belongs to NPC, not index")
+end)
+
+-- covers: Notification sound channel
+ct.test("sound picker changes scope on a profile swap with the same cue",function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
+    local o=ctx.ns.Options
+    ctx.ok(o.Open(nil,"sound"))
+    local picker=o.widgets.sound
+    local scope=picker.sound.options.scope
+    local owner=scope()
+    local cue=picker.sound.options.get()
+    ctx.ns.Adapter.playSound=function() return false end
+    ctx.click(picker.play)
+    local function failed()
+        for _,r in ipairs({picker.frame:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()==ctx.ns.L["Playback failed."] then return true end
+        end
+    end
+    ctx.ok(failed(),"failure visible in current profile")
+    local api=o.profiles
+    ctx.ok(api.apply("create","Quiet",api.read().active))
+    ctx.ok(o.Open(nil,"sound"))
+    ctx.eq(picker.sound.options.get(),cue,"unchanged cue")
+    ctx.ok(owner~=scope(),"fresh scope despite stable settings table")
+    ctx.ok(not failed(),"previous profile failure cleared")
+    o.window.Close()
 end)
 
 -- covers: Shared support copy

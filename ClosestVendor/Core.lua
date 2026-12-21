@@ -961,6 +961,8 @@ local function start()
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
     ns.Options.Sample = function(text)
+        if A.hideSamples then A.hideSamples() end
+        if sampleToast then sampleToast.Hide() end
         if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
         elseif sampleToast then sampleToast.Show(text, 5) end
     end

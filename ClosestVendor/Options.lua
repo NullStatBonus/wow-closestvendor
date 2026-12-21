@@ -99,7 +99,8 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         local id = item.id
         -- The game's name for the item, in the player's language, once it has loaded; English until then.
         add(reagents, "item" .. id, { type = "toggle", name = function() return L["Reagent: %s"]:format(O.itemName and O.itemName(id) or item.name) end,
-            disabled = off("reagentsEnabled"), desc = L["Enable Reagents on Home to edit this value."],
+            disabled = function() return cfg.reagentsEnabled == false and not cfg.reagentBuyEnabled end,
+            desc = L["Enable Reagents on Home or Buy reagents here to choose items."],
             get = function() return not cfg.reagentOff[id] end,
             set = function(_, v) cfg.reagentOff[id] = not v or nil; onChange() end })
     end
@@ -269,7 +270,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     context(home, "noticeHelp", L["Turn On-screen notice off to keep only the chat line. Choose the style and sound under Appearance."], "autoNotice")
     context(notices, "styleHelp", L["Turn notifications on or off on Home. Set the sound on the Sound tab. Preview does not change your settings."], "appearance.notification-style")
     intro(soundPage, L["Choose the sound that plays with every notification. Press Play to test it. None is silent."])
-    context(soundPage, "soundHelp", L["Routes, class reminders and test messages all use this sound. No sound plays while On-screen notice is off. Questions play no notification sound."], "remindSound")
+    context(soundPage, "soundHelp", L["Routes and reminders use this sound when On-screen notice is on. Choose Silent to keep only the message."], "remindSound")
     context(notices, "toastHelp", L["Move shows a placeholder. Select Done to save. Select Cancel or press Escape to discard changes. Reset position changes only the position."], "appearance.toast.background-opacity")
     notices.toastHelp.hidden = isWarning
     context(hud, "positionHelp", L["Lock position blocks Move, title dragging and Shift-dragging. Unlock to move; Done saves, while Cancel or Escape restores the starting position."], "appearance.hud.locked")
@@ -335,7 +336,7 @@ end
 local function prepare(page)
     if not O.tree then return false, O.failure end
     local lib, minor = ns.LTTProvider(17, "NewSettingsWindow", "NewForm", "NewFormPage", "NewFeaturePage", "NewFieldRow",
-        "NewControl", "NewStatus", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
+        "NewControl", "NewStatus", "NewAppearanceEditor", "NewToastStack", "NewSoundPicker",
         "NewChoiceCards", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
     local provider=ns.LTTProvider(17,"NewProfilesPage")

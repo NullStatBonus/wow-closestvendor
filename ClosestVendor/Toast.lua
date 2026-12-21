@@ -3,6 +3,9 @@ local _, ns = ...
 local L = ns.L
 local T = {}
 ns.Toast = T
+function T.Item(message)
+    return {text=L["Closest Vendor"],subtitle=message:gsub("|","||"),icon="Interface/Icons/INV_Misc_Map_01"}
+end
 function T.New(env)
     local cfg, pos = env.cfg, env.pos
     local self = {}
@@ -30,7 +33,7 @@ function T.New(env)
     end
     self.Apply = apply
     function self.Show(message, seconds)
-        self.item={text=L["Closest Vendor"],subtitle=message:gsub("|","||"),icon="Interface/Icons/INV_Misc_Map_01"}
+        self.item=T.Item(message)
         apply()
         self.left = seconds or 5; f:Show()
     end

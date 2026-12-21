@@ -52,7 +52,7 @@ Edge cases, limitations, and how to report a problem.
 ## Other
 
 - The status window may lag a fraction of a second behind rapid bag/ammo/skill changes. If a UI scale change pushes it off-screen, run `/cvn hud reset`.
-- A saved sound pack that becomes unavailable keeps its name and stays silent. Play stays disabled until the pack returns or you select another cue. Check the volume slider for the selected channel. None is silent.
+- A saved sound pack that becomes unavailable keeps its name and stays silent. Play stays disabled until the pack returns or you select another cue. Check the volume slider for the selected channel. Choose **Silent** to mute reminder sounds.
 - If a vendor has no title, NorgannonDB is absent, incompatible or missing the role. You can still compare distances and select a destination.
 - Addon text is currently English only — see [localization.md](localization.md) to contribute translations.
 

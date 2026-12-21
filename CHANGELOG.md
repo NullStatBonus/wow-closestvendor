@@ -4,6 +4,9 @@
 
 - **Fixed: Profiles was missing on WoW Forever.** The page now uses your full name and ruleset.
 - Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
+- Fixed: A second sound switch did not mute reminders. Select Silent on the Sound page.
+- Fixed: The Warning preview showed a toast.
+- Fixed: You could not choose reagents to buy when warnings were off.
 - Fixed: The settings cog had a gray box. The live title now shows only Closest Vendor.
 
 ## 1.17.1

@@ -172,6 +172,16 @@ eq(r.categories,0,"no second Ace settings UI")
 do
     local args = r.tree.args.restock.args.reagents.args
     local t = args.item17020
+    c.reagentsEnabled=false
+    c.reagentBuyEnabled=true
+    eq(t.disabled(),false,"items still used for purchases")
+    eq(args.reagentThreshold.disabled(),true,"warning threshold independent")
+    eq(args.reagentBuyTarget.disabled(),false,"buy target independent")
+    c.reagentBuyEnabled=false
+    eq(t.disabled(),true,"both off")
+    c.reagentsEnabled=true
+    eq(t.disabled(),false,"items still used for warnings")
+    eq(args.reagentBuyTarget.disabled(),true,"buying still off")
     eq(type(t.name), "function", "reagent label is computed when shown")
     eq(t.name(), "Reagent: Arcane Powder", "English until the game has the name")
     ns.Options.itemName = function(id) return id == 17020 and "Arkanpulver" or nil end

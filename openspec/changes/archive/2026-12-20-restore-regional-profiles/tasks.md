@@ -7,3 +7,5 @@
 ## 2. Status window
 
 - [x] 2.1 Remove the extra live title and cog box. Check label changes, opacity, tooltip, click and drag at three scales on both clients.
+
+- [x] Separate visual examples from Sound and retain per-reagent selection when buying alone.
