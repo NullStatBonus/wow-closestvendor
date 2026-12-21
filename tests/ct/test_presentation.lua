@@ -8,7 +8,7 @@ ct.test("presentation plan",{
     ctx.eq(ctx.entry("external"),"not found","base data")
     ctx.eq(ctx.entry("nav"),ct.client=="forever" and "native" or "chat","client routing")
     ctx.run("start")
-    ctx.ok(ctx.entry("version")>=11700,"version")
+    ctx.ok(ctx.entry("version")>=11701,"version")
     ctx.slash("/cvn debug on")
     ctx.reload()
     ctx.ok(ClosestVendorCharDB.realSettings,"restored after reload")
