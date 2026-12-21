@@ -6,11 +6,11 @@ The local visual vocabulary shared with KeepThat: spacing, fonts, neutral ink, t
 ## Requirements
 
 ### Requirement: Local visual contract
-The addon SHALL implement shared visual tokens locally, use existing client font objects and guarded fallbacks, and retain native settings, tooltip and button chrome. It SHALL work independently of sibling addons. New controls SHALL use verified Blizzard/Ace patterns before custom controls, recording the inspected source and fallback.
+The addon SHALL use the embedded LTT provider for all addon-owned presentation. The host SHALL keep only event handling, native anchors, movement and game decisions. A missing helper SHALL leave gameplay safe and offer a fresh attempt.
 
 #### Scenario: Independent installation
 - **WHEN** only this addon is installed
-- **THEN** its UI loads and works without sibling addons or a suite library
+- **THEN** its UI loads and works without sibling addons or an external library
 
 #### Scenario: Missing control API
 - **WHEN** a preferred standard control or font object is unavailable
@@ -60,3 +60,14 @@ Closest Vendor SHALL use the active compatible LibThatThat provider for supporte
 #### Scenario: Shared controls on a supported client
 - **WHEN** the player opens the relevant control
 - **THEN** the host uses the shared control without creating a duplicate Ace widget.
+
+### Requirement: Owned questions
+The addon SHALL present one LTT decision at a time. It SHALL identify both alternatives for a map choice. It SHALL reject dismissed, busy, superseded and stale answers. A purchase SHALL require a valid merchant, item, quantity, stock and price when accepted.
+
+#### Scenario: Merchant changed
+- **WHEN** a player answers an old question after a merchant or offer changes
+- **THEN** no purchase occurs
+
+#### Scenario: Competing requests
+- **WHEN** another owner asks while a question is open
+- **THEN** neither action runs from the conflict and no answer is replayed

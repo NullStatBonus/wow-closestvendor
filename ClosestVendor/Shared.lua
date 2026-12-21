@@ -127,121 +127,83 @@ local function surface(lib,o,parent,hud)
 end
 
 -- Keep one source of settings, validation and localized help. Only LTT draws the pages.
-local kinds={toggle="check",range="range",select="choice",input="text"}
-local function settingsForm(lib,parent,node,window)
-    local items,keys,index,names={},{},{},{}
-    local form,help
+local function registered(lib,o,id,node,path)
+    local keys,items={},{}
     for key,opt in pairs(node.args) do
         if opt.name~=" " then keys[#keys+1]=key end
     end
     table.sort(keys,function(a,b) return node.args[a].order<node.args[b].order end)
     for _,key in ipairs(keys) do
         local opt=node.args[key]
-        local title=type(opt.name)=="function" and opt.name() or opt.name
-        if type(opt.name)=="function" then names[key]=title end
-        local item
-        if opt.type=="description" then
-            if opt.fontSize=="small" then
-                help=title
-            else
-                item={create=function(f)
-                    local status=assert(lib.NewStatus(f))
-                    status.Refresh=function(w) return status.Render(w,"info",node.name,title) end
-                    return status
-                end}
-            end
-        elseif opt.type=="header" then
-            item={heading=title}
-        elseif opt.type=="execute" or opt.type=="group" then
+        local bind={unpack(path)}
+        bind[#bind+1]=key
+        local item={bind=bind,reason=opt.desc,exact=opt.type=="range"}
+        if opt.type=="group" then
             local target=key
-            item={actions={{title=title,run=opt.func or function() window.Select(target) end}}}
-        else
-            item={kind=assert(kinds[opt.type]),title=title,get=opt.get,
-                set=function(v) opt.set(nil,v) end,help=help,
-                min=opt.min,max=opt.max,step=opt.step,exact=opt.type=="range"}
-            help=nil
-            if opt.disabled then
-                item.disabled=function()
-                    if opt.disabled() then return opt.desc end
-                end
-            end
-            if opt.type=="select" then
-                item.choices={}
-                for id,name in pairs(opt.values) do
-                    item.choices[#item.choices+1]={id=id,title=name}
-                end
-                table.sort(item.choices,function(a,b) return a.title<b.title end)
-            end
+            item={actions={{title=opt.name,run=function() o.window.Select(target) end}}}
+        elseif opt.type=="input" then
+            -- A search is a command. Always clear a submitted draft.
+            item={kind="text",fieldKey=key,title=opt.name,help=opt.desc,get=opt.get,
+                set=function(v) opt.set(nil,v) end}
+        elseif opt.type=="range" then
+            item.fieldKey=key
         end
-        if item then
-            items[#items+1]=item
-            index[key]=#items
-        end
+        items[#items+1]=item
     end
-    if index.findSupplies then
+    if node.args.findSupplies then
         items[#items+1]={actions={{title=L["Find"],run=function()
-            form.rows[index.findSupplies].Commit()
+            local form=o.window.form
+            local field=form and form.Field("findSupplies")
+            if field and field.Commit() then field.Blur() end
         end}}}
     end
-    form=assert(lib.NewForm(parent,items))
-    form.index,form.names=index,names
-    return form
+    return assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
+        scope=function() return o.profiles and o.profiles.scope() or o.cfg end}))
 end
 
-function S.Page(lib,o,id,node)
+function S.Page(lib,o,id,node,path)
     o.widgets=o.widgets or {}
-    local widget, version
-    return function(parent,width,window)
-        -- Item names can become available after the reagent page first opens.
-        if widget and id=="reagents" then
-            for key,title in pairs(widget.names) do
-                if node.args[key].name()~=title then
-                    widget.frame:Hide()
-                    widget=nil
-                    break
-                end
-            end
+    local page={id=id,title=node.name}
+    if id=="about" then
+        page.render=assert(lib.NewFeaturePage({{id="home",
+            title=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
+            description=L["Finds nearby vendors, trainers and supplies when you need them."]}},
+            ns.LibThatThatPins,{libraries=L["Libraries"],embedded=L["Embedded"],active=L["Active"],
+            missing=L["Missing"],older=L["Older"],newer=L["Newer"],matching=L["Matching"]}))
+    elseif id=="appearance" then
+        local items={}
+        for _,target in ipairs({"notifications","status-window","sound"}) do
+            local child=node.args[o.PATHS[target][2]]
+            items[#items+1]={actions={{title=child.name,run=function() o.window.Select(target) end}}}
         end
-        if not widget then
-            if id=="sound" then widget=assert(lib.NewSoundPicker(parent,audio(o)))
-            elseif id=="about" then
-                version=ns.Presentation.Font(parent,"GameFontNormalLarge")
-                version:SetPoint("TOPLEFT")
-                local libraries=CreateFrame("Frame",nil,parent)
-                widget=assert(lib.NewAbout(libraries,width,ns.LibThatThatPins,{
-                    title=L["Closest Vendor"],version=o.Version(),libraries=L["Libraries"],embedded=L["Embedded"],
-                    active=L["Active"],missing=L["Missing"],older=L["Older"],newer=L["Newer"],matching=L["Matching"]}))
-                widget.container=libraries
-                widget.toggle:HookScript("OnClick",function() window.Refresh() end)
-            elseif id=="appearance" then
-                local items={}
-                for _,target in ipairs({"notifications","status-window","sound"}) do
-                    local node=o.tree.args.appearance.args[o.PATHS[target][2]]
-                    items[#items+1]={actions={{title=node.name,run=function() window.Select(target) end}}}
-                end
+        page.render=function(parent,width)
+            local widget=o.widgets[id]
+            if not widget then
                 widget=assert(lib.NewForm(parent,items))
-            elseif id=="notifications" or id=="status-window" then
-                widget=surface(lib,o,parent,id=="status-window")
-            else widget=settingsForm(lib,parent,node,window) end
-            if widget.frame then widget.frame:SetPoint("TOPLEFT") end
-            if id~="notifications" then o.widgets[id]=widget end
+                widget.frame:SetPoint("TOPLEFT")
+                o.widgets[id]=widget
+            end
+            return widget.Refresh(width)
         end
-        if id=="about" then
-            version:SetWidth(width)
-            version:SetText(L["Closest Vendor · Version %s"]:format(tostring(o.Version() or "?")))
-            local offset=version:GetStringHeight()+10
-            widget.container:SetPoint("TOPLEFT",0,-offset)
-            for _,v in ipairs({widget.title,widget.toggle,widget.detail}) do v:SetWidth(width) end
-            widget.Refresh()
-            widget.container:SetSize(width,widget.height)
-            return offset+widget.height
+    elseif id=="notifications" or id=="status-window" or id=="sound" then
+        local widget
+        page.render=function(parent,width)
+            if not widget then
+                if id=="sound" then widget=assert(lib.NewSoundPicker(parent,audio(o)))
+                else widget=surface(lib,o,parent,id=="status-window") end
+                widget.frame:SetPoint("TOPLEFT")
+                if id~="notifications" then o.widgets[id]=widget end
+            end
+            return widget.Refresh(width)
         end
-        local h=widget.Refresh(width)
-        return assert(h)
+    else
+        page=registered(lib,o,id,node,path)
     end
+    page.sub=#path>1
+    return page
 end
 
-local picker, selection, choices, rows, heading, revision, menu
+local picker, selection, choices, rows, heading, menu
 function S.Close()
     if picker then picker.Close() end
     if menu then menu.Close() end
@@ -250,7 +212,7 @@ end
 function S.Menu(title,items)
     if not items[1] then return end
     if items[1].npc then return S.Vendors(title,items) end
-    local lib=ns.LTTProvider(14,"NewActionMenu")
+    local lib=ns.LTTProvider(17,"NewActionMenu")
     if not lib then return end
     menu=menu or lib.NewActionMenu(UIParent)
     local entries={}
@@ -259,7 +221,7 @@ function S.Menu(title,items)
 end
 
 function S.Vendors(title,items)
-    local lib,minor=ns.LTTProvider(14,"NewWindow","NewTracker","NewStatus")
+    local lib=ns.LTTProvider(17,"NewWindow","NewTracker","NewStatus")
     if not lib then return end
     if picker then picker.Close() end
     choices,rows,heading,selection={},{},title,nil
@@ -268,38 +230,29 @@ function S.Vendors(title,items)
         choices[id]=item
         rows[i]={id=id,title=item.text,detail=item.checked and L["Recommended"] or nil}
     end
-    if picker and minor==revision then
-        picker.list.selected=nil
-        picker.list.query=""
-        picker.list.search:SetText("")
-        picker.list.scroll:SetVerticalScroll(0)
-        picker.Open()
-        return picker
+    local function choose(id)
+        selection=id
+        picker.Refresh()
     end
-    revision=minor
-    local view
-    view=assert(lib.NewWindow({
+    local function clear()
+        picker.list.Reset()
+        choices,rows,selection=nil,{},nil
+    end
+    picker=picker or assert(lib.NewWindow({
         width=620,height=460,title=L["Other vendors"],status=function() return heading end,
-        closed=function() choices,rows,selection=nil,{},nil end,
+        closed=clear,
         actions={{title=L["Set waypoint"],primary=true,disabled=function()
             if not selection then return L["Select a vendor first."] end
         end,run=function()
-            if not selection then return end
-            local entry=choices[selection]
-            view.Close()
-            entry.func()
-        end},{title=L["Cancel"],run=function() view.Close() end}},
+            local entry=selection and choices[selection]
+            if entry then picker.Close();entry.func() end
+        end},{title=L["Cancel"],run=function() picker.Close() end}},
         render=function(body,w,win)
             if not win.list then
                 win.list=assert(lib.NewTracker(body,{rowHeight=36,items=function() return rows end,
-                    select=function(id) selection=id;win.Refresh() end}))
-                -- Leave typing to the search box if an older provider binds keys at creation.
-                if win.list.frame:GetScript("OnKeyDown") then win.list.frame:EnableKeyboard(false) end
+                    selected=function() return selection end, select=choose,
+                    onQuery=function(_,visible) choose(visible) end}))
                 win.list.frame:SetPoint("TOPLEFT")
-                win.list.search:HookScript("OnTextChanged",function()
-                    if not win.list.current then selection=nil;win.list.selected=nil end
-                    if win.frame:IsShown() then win.Refresh() end
-                end)
                 win.info=assert(lib.NewStatus(body))
                 win.info.frame:SetPoint("TOPLEFT",win.list.frame,"BOTTOMLEFT",0,-6)
             end
@@ -308,7 +261,6 @@ function S.Vendors(title,items)
             return h+6+win.info.Render(w,"info",L["Destination"],selection and choices[selection].text or L["Select a vendor to compare destinations."])
         end,
     }))
-    picker=view
-    view.Open()
-    return view
+    picker.Open()
+    return picker
 end

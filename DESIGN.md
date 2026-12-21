@@ -9,7 +9,7 @@ KT is the reference implementation. CVN adopts the same principles and keeps its
 ## 1. Product principles
 
 1. **Explain each decision.** State the page purpose, settings scope and next action. Keep the text short.
-2. **Stay recognizably native.** Use existing Blizzard/Ace controls, popups and button chrome. Do not reskin the game or other addons.
+2. **Use the shared presentation.** LTT draws the addon. Respect Blizzard and other addon windows.
 3. **Keep the interface compact.** Size controls for their contents; use the available width for readable explanations, not oversized sliders and buttons.
 4. **Use color for meaning.** Name the state as well as coloring it. A low status row is red **and** says Low.
 5. **Preserve player choices.** Disabled controls retain their values. Appearance changes do not reset warnings, buying or navigation choices.
@@ -62,7 +62,7 @@ All dimensions below are logical UI units at normal addon scale, not physical mo
 | Compact notification (Toast) | 280 wide × at least 40 high |
 | Compact icon | 28 × 28 |
 
-The 12/16-unit values are shared layout tokens, not a claim that every native Ace widget uses those exact margins. CVN settings delegate geometry to AceConfig; blank description rows and headers separate sections. The status window, Toast and Warning use explicit measured geometry.
+LTT owns spacing and adapts each row to its available width.
 
 ### Typography
 
@@ -70,10 +70,10 @@ Use client font objects instead of shipping a new font or hard-coding a font fil
 
 | Text role | CVN implementation |
 | --- | --- |
-| Settings body | AceConfig medium description → `GameFontHighlight` |
-| Settings help/section notes | AceConfig small description → `GameFontHighlightSmall` |
-| About title | AceConfig large description → `GameFontHighlightLarge` |
-| Section header | Native AceConfig header; retain its normal styling |
+| Settings body | LTT registered form |
+| Settings help | LTT field help |
+| About | LTT feature page with library diagnostics |
+| Section header | LTT heading |
 | Status window title | `GameFontNormal`, neutral ink |
 | Status window rows | `GameFontHighlightSmall` |
 | Toast title and message | `GameFontHighlightSmall` / `GameFontHighlight`, neutral ink |
@@ -93,23 +93,7 @@ CVN has one semantic state color: **low** is red. It is not a brand color.
 
 ## 3. Settings window and control sizing
 
-CVN uses **AceConfig/AceConfigDialog with AceGUI**, the same renderer as KT, with a tree navigation sidebar and a scrolling content pane. Ace libraries are bundled in `ClosestVendor/Libs/`.
-
-| Element | Current CVN decision |
-| --- | --- |
-| Standalone initial window | **600 × 460** logical units (same as KT) |
-| Window title | **Closest Vendor** only |
-| Scope information | Visible on Advanced, not a title suffix |
-| Navigation | Ace tree; native initial sidebar width |
-| Window behavior | Resizable; content remains reachable by scrolling |
-| Sliders | 1.5 Ace control widths |
-| Dropdowns | 1.5 Ace control widths (bounded, never full-page) |
-| Action buttons (Preview, Move, Reset position, Background color) | 1.5 Ace control widths |
-| Toggles with explanatory labels | Full width |
-| Body/help content | Full width; prose wraps |
-| Color picker | Native color picker; a chat fallback note when unavailable |
-
-Ace's control-width multiplier is 170 units in the bundled renderer: 1.5 widths is approximately 255. These are renderer-relative choices, not instructions to modify Ace libraries.
+The game categories, gear and slash commands open the same LTT settings window. The packaged AceConfigRegistry supplies callbacks for named bindings. LTT owns dimensions, navigation, field validation feedback and scrolling. The host owns the saved values and all effects. A missing category API leaves slash access available.
 
 ### Choosing a control
 
@@ -169,7 +153,7 @@ Sections are **Waypoint**, **Inside instances** and **Auction house**. Each note
 
 ### Appearance
 
-Keep visual choices separate from feature activation. Appearance uses three standard AceGUI tabs:
+Appearance has three LTT pages.
 
 1. **Notifications** — Style (Toast / Warning) and one Preview. With Toast: background opacity, text and icon opacity, scale, Move and Reset position. With Warning these are hidden, and one line explains that Warning has no appearance or position settings.
 2. **Status window** — Lock position, background opacity, text and icon opacity, scale, Preview, Move, Reset position, Background color, and one Show mode per row group (Ammo, Reagents, Supplies, Bag space, Durability, Professions).
@@ -211,7 +195,7 @@ Rules:
 - Changing style changes nothing else.
 - The newest wins: a notification replaces any other notification, live or sample, in either style. A status window click, a new demo or a preview also stops a running demo (restoring its previous waypoint) or preview first. A click on a demo row routes for real.
 
-Confirmation questions (Navigate here?, Buy ammo?, Buy reagents?) remain native StaticPopups with their real Accept/Cancel semantics. They are not notifications and play no notification sound. Do not convert a consequential prompt into a disappearing, mouse-transparent notice.
+A confirmation uses NewConfirmation. Comparing two destinations and reviewing a merchant order use NewWindow with decision=true. Only one question owns input. A failed or busy request needs a fresh review. Questions play no notification sound.
 
 ## 6. Opacity, scale and migration
 
@@ -324,7 +308,7 @@ UI and CLI share validators, units and refresh behavior through `Presentation.Se
 
 CVN's public keys are `bags.threshold`, `appearance.notification-style`, `appearance.hud.background-opacity`, `appearance.hud.text-opacity`, `appearance.hud.scale`, `appearance.hud.locked`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity` and `appearance.toast.scale`. All are character scope. The debug report lists every saved setting plus the presentation contract version.
 
-The debug report uses a standard AceGUI Frame with a fill-layout MultiLineEditBox, focused and selected on opening, read-only, with a Ctrl+A/Ctrl+C hint. The native report and chat output remain the fallback when AceGUI is unavailable.
+The native LTT copy window shows the current read-only report. If it fails, explain the failure in chat without printing the report.
 
 ## 11. Reuse boundaries and validation
 
@@ -358,7 +342,7 @@ Automated validation uses `make test` and `make check`. The core plan, `plans/cl
 | Semantic color | Endgame purple, Leveling green | Low red | Different domain meaning |
 | Settings scope | Shared Default profile, optional character profile | Fixed per character; learned places per account | Existing CVN persistence |
 | Feature pages | Materials, Integrations | Ammo, Reagents, Supplies, Navigation | Different features |
-| Appearance layout | Sections on one page | Three AceGUI tabs | Status window has many row controls; Sound belongs with notifications |
+| Appearance layout | Sections on one page | Three LTT pages | Status window has many row controls; Sound belongs with notifications |
 | Persistent surface | None | Status window with Lock position | CVN feature |
 | Toast | Category accent, stack of three, 4 s with fades, y = −140 | No accent, one at a time, 5 s, no fade, y = −200 | One route notice at a time; matches existing Warning anchor |
 | Notice style | Toast only | Warning or Toast per character, for every notification | Existing players keep Warning |
@@ -366,4 +350,4 @@ Automated validation uses `make test` and `make check`. The core plan, `plans/cl
 | Demo | Synthetic samples | Real routing tour that restores the previous waypoint | Shows the full range of routes, questions and notifications |
 | Preview lifetime | 4 s toast/tint, 15 s tooltip | 10 s; demo steps 5 s | Long enough to read route text |
 | Move buttons | 100 × 24, 8-unit gap | 112 × 24, 8-unit gap | Fits translated Done/Cancel |
-| Prompts | None | Native StaticPopups kept | Consequential actions |
+| Prompts | None | One LTT decision | Consequential actions |

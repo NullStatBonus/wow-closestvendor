@@ -3,23 +3,18 @@ local _, ns = ...
 local L, P = ns.L, ns.Presentation
 local O = { APP = "ClosestVendor.Presentation.v1" }
 ns.Options = O
-local function library(name)
-    if not LibStub then return end
-    local ok, lib = pcall(function() return LibStub(name, true) end)
-    if ok then return lib end
-end
 function O.Refresh()
-    if O.window and O.window.Refresh then return O.window.Refresh() end
-    local reg = library("AceConfigRegistry-3.0")
-    if reg then pcall(reg.NotifyChange, reg, O.APP) end
+    if O.registry then O.registry.Notify(O.APP) end
+    if O.window then return O.window.Refresh() end
 end
 -- Pages listed under the Closest Vendor entry in the game's AddOns list, in tree order.
 O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "profiles", "about" }
 function O.Register(cfg, defaults, onChange, class, pickColor, note)
     if O.tree then return O.APP end
-    local reg = library("AceConfigRegistry-3.0")
-    if not (reg and ns.LTTProvider) then
-        O.failure = "Required AceConfig/AceGUI libraries unavailable"
+    local lib = ns.LTTProvider and ns.LTTProvider(17,"NewSettingsRegistry")
+    local reg = lib and lib.NewSettingsRegistry()
+    if not reg then
+        O.failure = L["Settings are unavailable. Try again after reloading the interface."]
         if note then note(O.failure) end
         return
     end
@@ -53,7 +48,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local function control(dest, key, name, kind, limits, values, disabled, desc)
         local opt = { name = name, type = kind, desc = desc, disabled = disabled,
             get = function() return cfg[key] end,
-            set = function(_, v) cfg[key] = v; onChange(); O.Refresh() end }
+            set = function(_, v) cfg[key] = v; onChange() end }
         if limits then opt.min, opt.max, opt.step = limits[1], limits[2], 1 end
         if values then opt.values = values end
         return add(dest, key, opt)
@@ -63,7 +58,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         local opt = { name = name, disabled = disabled, desc = disabled and L["Enable the related warning or On-screen notice to edit this value. Disabled values are retained."] or L["Changes apply to the active profile immediately."],
             type = e.kind == "boolean" and "toggle" or e.kind == "enum" and "select" or "range",
             get = function() return e.get(cfg) end,
-            set = function(_, v) P.Set(cfg, key, v, onChange); O.Refresh() end }
+            set = function(_, v) P.Set(cfg, key, v, onChange) end }
         if e.values then opt.values = { warning = L["Warning"], toast = L["Toast"] } end
         if e.limits then local b = ns.Commands.LIMITS[e.limits]; opt.min, opt.max, opt.step = b[1], b[2], 1 end
         return add(dest, key, opt)
@@ -106,7 +101,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         add(reagents, "item" .. id, { type = "toggle", name = function() return L["Reagent: %s"]:format(O.itemName and O.itemName(id) or item.name) end,
             disabled = off("reagentsEnabled"), desc = L["Enable Reagents on Home to edit this value."],
             get = function() return not cfg.reagentOff[id] end,
-            set = function(_, v) cfg.reagentOff[id] = not v or nil; onChange(); O.Refresh() end })
+            set = function(_, v) cfg.reagentOff[id] = not v or nil; onChange() end })
     end
     local noReagent = function() return #items == 0 end
     toggle(reagents, "reagentBuyEnabled", L["Buy reagents"], noReagent, L["Your class does not use reagents."])
@@ -297,14 +292,10 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         end
     end
     ink(pages)
-    local ok, err = pcall(reg.RegisterOptionsTable, reg, O.APP, tree)
+    local ok, err = reg.Register(O.APP, tree)
     if not ok then O.failure = tostring(err); if note then note(O.failure) end; return end
-    O.tree = tree
+    O.tree, O.registry = tree, reg
     O.cfg, O.changed, O.note = cfg, onChange, note
-    if ns.Adapter and ns.Adapter.settingsLaunchers then
-        local registered, why = pcall(ns.Adapter.settingsLaunchers, O)
-        if not registered and note then note("Settings launchers unavailable: " .. tostring(why)) end
-    end
     return O.APP
 end
 -- Where a page name lives in the tree.
@@ -320,10 +311,10 @@ local function settings(lib,provider)
         if id=="about" and provider then
             pages[#pages+1]=assert(provider.NewProfilesPage({read=O.profiles.read,apply=O.profiles.apply}))
         end
-        pages[#pages+1] = {id=id, title=node.name, sub=#path>1, render=ns.Shared.Page(lib, O, id, node)}
+        pages[#pages+1] = ns.Shared.Page(lib, O, id, node, path)
     end
     return lib.NewSettingsWindow({
-        app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
+        native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
         scope=function() return O.profiles and O.profiles.scope() or L["Character"] end,
         recovery={
@@ -337,24 +328,50 @@ local function settings(lib,provider)
     })
 end
 
-function O.Open(_, page)
+local function prepare(page)
     if not O.tree then return false, O.failure end
-    local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewForm", "NewFieldRow",
+    local lib, minor = ns.LTTProvider(17, "NewSettingsWindow", "NewForm", "NewFormPage", "NewFeaturePage", "NewFieldRow",
         "NewControl", "NewStatus", "NewAppearanceEditor", "NewNotificationPreview", "NewSoundPicker",
         "NewChoiceCards", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
-    local provider=O.profiles and ns.LTTProvider(16,"NewProfilesPage")
-    if page=="profiles" and not provider then
+    local provider=O.profiles and ns.LTTProvider(17,"NewProfilesPage")
+    if (O.profiles or page=="profiles") and not provider then
         O.failure=L["Profile management is unavailable."]
         return false,O.failure
     end
-    if O.window and O.minor ~= minor then O.window.Close(); O.window, O.widgets = nil,nil end
+    if O.window and O.minor ~= minor then
+        if O.launcher then O.launcher.Release(); O.launcher=nil end
+        O.window.Close()
+        O.window, O.widgets = nil,nil
+    end
     if not O.window then
-        O.window, O.failure = settings(lib,provider)
+        local ok, window, why = pcall(settings,lib,provider)
+        if not ok then O.failure=window; return false,window end
+        O.window, O.failure = window, why
         O.minor = minor
     end
     if not O.window then return false, O.failure end
-    local opened, why = O.window.Open(page or "home")
+    return true
+end
+
+function O.Launchers()
+    local lib=ns.LTTProvider(17,"NewSettingsLauncher")
+    if not lib or not prepare() then return end
+    local categories={{id="home",title=L["Home"]}}
+    for _,id in ipairs(O.SUBPAGES) do
+        if O.window.HasPage(id) then
+            categories[#categories+1]={id=id,title=id=="profiles" and L["Profiles"] or O.tree.args[id].name}
+        end
+    end
+    O.launcher=lib.NewSettingsLauncher(O.window,{app=O.APP,title=L["Closest Vendor"],
+        action=L["Open settings"],categories=categories,open=function(id) return O.Open(O.APP,id) end})
+end
+
+function O.Open(_, page)
+    local ready, reason=prepare(page)
+    if not ready then return false, reason end
+    local ok, opened, why = pcall(O.window.Open,page or "home")
+    if not ok then O.failure=opened; return false, opened end
     if not opened then O.failure = why end
     return not not opened, why
 end

@@ -4,14 +4,15 @@ local ct=...
 ct.test("profiles use only LTT with one confirmed write",{
     savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=19},hud={x=42}}},
 },function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local o=ctx.ns.Options
     local api=o.profiles
     ctx.ok(api,"profile store")
-    local calls,apply=0,api.apply
-    api.apply=function(...) calls=calls+1;return apply(...) end
-    local dialog=LibStub("AceConfigDialog-3.0")
-    local opens=0
-    dialog.Open=function() opens=opens+1 end
+    -- The launcher captured apply at login. Count real saves at the scope switch.
+    local calls,save=0,api.save
+    api.save=function(...) calls=calls+1;return save(...) end
+    ctx.eq(LibStub("AceConfigDialog-3.0",true),nil,"no Ace dialog")
+    ctx.eq(LibStub("AceGUI-3.0",true),nil,"no Ace UI")
     ctx.slash("/cvn settings profiles")
     local w=o.window
     ctx.eq(w.id,"profiles","slash route")
@@ -45,7 +46,6 @@ ct.test("profiles use only LTT with one confirmed write",{
     w.Close()
     q.confirm:Click()
     ctx.eq(calls,2,"closed")
-    ctx.eq(opens,0,"zero Ace opens")
     ctx.slash("/cvn testsettings on")
     ctx.slash("/cvn settings profiles")
     ctx.eq(api.read(),nil,"locked")
@@ -57,6 +57,7 @@ end)
 -- covers: KeepThat profile management
 ct.test("profiles survive logout and preserve live character data",{
     savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=13}}}},function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local api=ctx.ns.Options.profiles
     ctx.ok(api.apply("create","Trip",api.read().active))
     ClosestVendorCharDB.cfg.bagThreshold=27
@@ -70,15 +71,17 @@ ct.test("profiles survive logout and preserve live character data",{
 end)
 
 -- covers: KeepThat profile management
-ct.test("profiles require minor 16 and leave unrelated typing alone",function(ctx)
+ct.test("profiles require minor 17 and leave unrelated typing alone",function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local ns=ctx.ns
     local o=ns.Options
+    ctx.ok(o.Open(o.APP,"home"))
     local provider=ns.LTTProvider
     ns.LTTProvider=function(minimum,...)
         if minimum>=16 then return nil,"older" end
         return provider(minimum,...),15
     end
-    ctx.ok(o.Open(o.APP,"home"))
+    ctx.eq(o.Open(o.APP,"home"),false,"unsupported reopen")
     ctx.eq(o.Open(o.APP,"profiles"),false,"older provider")
     ctx.eq(o.window.id,"home","Home stays available")
     ns.LTTProvider=provider
@@ -99,6 +102,7 @@ end)
 ct.test("profile menu rejects stale copies and protects assigned profiles",{
     savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=13}}},
 },function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local o=ctx.ns.Options
     local api=o.profiles
     local own=api.read().active

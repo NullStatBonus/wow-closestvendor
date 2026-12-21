@@ -90,7 +90,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.16.0 or newer.
+    expect: The ClosestVendor version is 1.17.0 or newer.
     verify:
     - assertions
     call:
@@ -103,9 +103,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11600
-      label: ClosestVendor is 1.16.0 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.16.0 is 11600. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11700
+      label: ClosestVendor is 1.17.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.0 is 11700. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s0.2
     title: Turn on Lua errors and debug logging
     auto: true
@@ -180,13 +180,13 @@ sections:
   intro: One real sell warning, from the bag threshold to the question, the waypoint, the vendor and the status window.
   steps:
   - id: cv.s1.1
-    title: "WoW Forever: make bag space low and click Yes"
+    title: "WoW Forever: make bag space low and click Navigate"
     clients:
     - forever-camelot
     setup: "Needs: at least 3 free bag slots, so the default bag threshold 2 leaves the sell warning off before the step. No question is open."
     action:
       kind: manual
-      text: "Press Run and accept the sell route with Yes or This map."
+      text: "Press Run and accept the sell route with Navigate or This map."
       commands:
       - "/cvn nav native"
       - "/cvn bags 2"
@@ -203,7 +203,7 @@ sections:
       - pattern: "question shown: sell, .+ %(npc %d+%), %a+, %d+ yd"
       - pattern: "accepted: .+ via native"
       scope: attempt
-      label: "The real bag count crossed the threshold, the question named a vendor, and Yes set the game waypoint"
+      label: "The real bag count crossed the threshold, the question named a vendor, and Navigate set the game waypoint"
     - kind: log
       source: debug
       pattern: "status window: shown, rows: .*bags low"
@@ -211,13 +211,13 @@ sections:
       label: The status window drew the low Bag space row
     notes: Only the player can confirm the visible Low label and route.
   - id: cv.s1.2
-    title: "Classic Era: make bag space low and click Yes"
+    title: "Classic Era: make bag space low and click Navigate"
     clients:
     - classic-era
     setup: "Use only Closest Vendor and CheckThat with at least 3 free bag slots and no open question."
     action:
       kind: manual
-      text: "Press Run and accept the sell route with Yes or This map."
+      text: "Press Run and accept the sell route with Navigate or This map."
       commands:
       - "/cvn nav auto"
       - "/cvn bags 2"
@@ -234,7 +234,7 @@ sections:
       - pattern: "question shown: sell, .+ %(npc %d+%), %a+, %d+ yd"
       - pattern: "accepted: .+ via chat"
       scope: attempt
-      label: "The real bag count crossed the threshold, the question named a vendor, and Yes gave the chat line"
+      label: "The real bag count crossed the threshold, the question named a vendor, and Navigate gave the chat line"
     - kind: log
       source: debug
       pattern: "status window: shown, rows: .*bags low"
@@ -243,7 +243,7 @@ sections:
     notes: Only the player can confirm the visible Low label and route.
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
-    setup: "Needs: the sell question you answered with Yes."
+    setup: "Needs: the sell question you accepted."
     auto: true
     action:
       kind: manual
@@ -334,7 +334,7 @@ sections:
       label: "The trainer was new to this account"
     notes: "Any profession trainer works, and the character needs no profession. The addon learns the trainer once the window lists its services (often at TRAINER_UPDATE, after a first nothing-learned line), and only then writes trainer window opened. The line names the trainer, its npc id, new, updated or unchanged, and what it teaches. The services line is the trainer probe (spec diagnostics); it is written once per window with the debug log on."
   - id: cv.s2.7
-    title: "Ask for a trainer and click No"
+    title: "Ask for a trainer and click Cancel"
     auto: true
     action:
       kind: manual
@@ -352,7 +352,7 @@ sections:
       - pattern: "question shown: trainer for .+ %(npc %d+%), learned, %d+ yd"
       - contains: "question declined: trainer"
       scope: attempt
-      label: "The trainer question named a trainer this account learned, with its distance, and No was answered"
+      label: "The trainer question named a trainer this account learned, with its distance, and the player cancelled"
     notes: "Stay on the same continent as the trainer from check 2.5. A known profession can take precedence. The question is a test question: no skill threshold or profession is needed."
 - id: s6
   title: Finish

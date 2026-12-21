@@ -83,7 +83,7 @@ The shared picker SHALL wait for Set waypoint and recheck eligibility before rou
 - **THEN** the addon routes to that seller and reports the result
 
 ### Requirement: Menu control
-The seller list SHALL use a shared tracker in a window with fixed actions. A native menu MAY serve as a fallback if the shared provider fails.
+The seller list SHALL use a searchable shared tracker with fixed actions. Opening a new list SHALL reset search and selection. A failed list SHALL leave the waypoint unchanged and explain how to retry.
 
 #### Scenario: Menu control
 - **WHEN** the player filters out a selected vendor

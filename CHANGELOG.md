@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.0
+
+- **New: Check the vendor, items, quantities and cost before you approve a refill.**
+- Changed: Choose **This map** or **Closest** when two destinations are available.
+- Changed: Use the chevron beside a status row to compare other vendors.
+- Fixed: The status window could stop you from typing in chat.
+
 ## 1.16.0
 
 - **New: Use Profiles to share settings and window positions or keep them separate for each character.**

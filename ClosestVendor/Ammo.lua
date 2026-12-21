@@ -143,7 +143,11 @@ function M.OnMerchant(cfg, env)
             :format(items, o.name, M.Coins(cost)))
     end
     if cfg.ammoBuyPrompt then
-        env.confirm(L["Buy %d %s for %s?"]:format(items, o.name, M.Coins(cost)), function() buy(true) end)
+        env.confirm(L["Buy %d %s for %s?"]:format(items, o.name, M.Coins(cost)), function() buy(true) end,
+            {{offer=o,purchases=n,items=items,cost=cost}},function()
+                return cfg.ammoBuyEnabled and cfg.ammoBuyPrompt and env.kind()==kind
+                    and (cfg[kind.."Grade"] or "equipped")==mode and env.equippedID()==equippedID
+            end)
         return 0
     end
     buy()

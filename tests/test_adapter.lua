@@ -7,7 +7,12 @@ local eq = H.eq
 local function boot(game)
     local errors = {}
     local env = setmetatable(game or {}, { __index = _G })
-    local ns = {}
+    local ns = {LTTProvider=function()
+        return {NewStatus=function(parent)
+            local text=parent:CreateFontString()
+            return {frame=parent,Render=function(_,_,_,value) text:SetText(value);return 40 end}
+        end}
+    end}
     require("harness").locale(ns)
     for _, f in ipairs({ "Triggers", "Ammo", "Reagents", "Supplies", "Professions", "Adapter" }) do
         local chunk = assert(loadfile("ClosestVendor/" .. f .. ".lua"))
@@ -272,17 +277,8 @@ do
     eq(At.after(5, print), false, "and again on the next try")
     eq(#errs, 1, "the failure is logged once")
 end
-local log = {}
-A = boot({ StaticPopup_Hide = function(w) log[#log + 1] = "hide " .. w end, StaticPopup_Show = function(w, t, _, d) log[#log + 1] = "show " .. w .. " " .. t .. " " .. d end })
-A.showPopup("W", "text", "data")
-eq(table.concat(log, "|"), "hide W|show W text data", "hides the old question, shows the new")
-A.hidePopup("W")
-eq(log[#log], "hide W", "hide")
-A = boot({})
-A.showPopup("W", "text", "data"); A.hidePopup("W")
-A = boot({ StaticPopup_Show = boom, StaticPopup_Hide = boom })
-A.showPopup("W", "text", "data"); A.hidePopup("W")
-
+eq(boot({UnitGUID=function(unit) return unit end}).merchantGUID(),"npc","merchant identity")
+eq(boot({UnitGUID=boom}).merchantGUID(),nil,"unknown merchant")
 -- navApi / clientInfo.
 eq(boot({IsAddOnLoaded=function() return false end,WaypointUIAPI="stale"}).navApi(print).WaypointUIAPI,nil,"ignore unloaded WaypointUI")
 local api = boot({ TomTom = "tt", WaypointUIAPI = "wui", C_Map = "cm", C_SuperTrack = "cs", UiMapPoint = "up" }).navApi(print)
@@ -369,12 +365,6 @@ eq(select(2, boot(trainerGame({ IsTradeskillTrainer = boom })).trainer()), "the 
 eq(select(2, boot(trainerGame({ IsTradeskillTrainer = false })).trainer()), "the game cannot tell whether it is a profession trainer", "check missing: unknown, its own why")
 eq(select(2, boot(trainerGame({ UnitGUID = function() return "Player-0-0-0-0-0-0" end })).trainer()), "the trainer cannot be identified", "not a creature: why")
 eq(select(2, boot(trainerGame({ GetNumTrainerServices = function() return 0 end })).trainer()), "no profession services listed yet", "no services yet: why")
-
--- popupShown.
-eq(boot({ StaticPopup_Visible = function(w) return w == "W" and "StaticPopup1" or nil end }).popupShown("W"), true, "shown")
-eq(boot({ StaticPopup_Visible = function() return nil end }).popupShown("W"), false, "not shown")
-eq(boot({ StaticPopup_Visible = boom }).popupShown("W"), false, "throws: not shown")
-eq(boot({}).popupShown("W"), false, "missing: not shown")
 
 -- Ammo buying on both API shapes: Classic Era (global functions, positional returns) and the newer
 -- client (C_Container / C_MerchantFrame tables).
@@ -619,7 +609,7 @@ local function noticeGame()
         function f:Hide() self.shown = false end
         return f
     end
-    made.game = { UIParent = {}, CreateFrame = function() made.frames = made.frames + 1; made.frame = frame(); return made.frame end }
+    made.game = { UIParent = {GetWidth=function() return 980 end}, CreateFrame = function() made.frames = made.frames + 1; made.frame = frame(); return made.frame end }
     return made
 end
 local function tick(f, seconds) if f.shown then f.scripts.OnUpdate(f, seconds) end end
@@ -855,74 +845,5 @@ eq(select(2, boot(extGame(fakeNG({ schema = { major = 1, minor = 3 } }))).extern
 eq(select(2, boot({}).externalVendors(five)), nil, "missing: no reason")
 local none = boot(extGame(fakeNG())).externalVendors({})
 eq(#none, 0, "no maps asked for: no vendors")
-
--- Choice menu: MenuUtil, dropdown fallback, MenuUtil error, neither.
-do
-    local items, picked = {}, {}
-    for i, n in ipairs({ "Alpha", "Beta" }) do
-        items[i] = { text = n, checked = i == 2, func = function() picked[#picked + 1] = n end }
-    end
-    local rec = {}
-    local root = {
-        CreateTitle = function(_, t) rec.title = t end,
-        CreateRadio = function(_, t, isSel, set) rec[#rec + 1] = { t, isSel(), set } end,
-    }
-    local A1 = boot({ MenuUtil = { CreateContextMenu = function(a, gen) rec.anchor = a; gen(a, root) end } })
-    eq(A1.hasMenu(), true, "MenuUtil: hasMenu")
-    eq(A1.menu("anc", "Pick", items), true, "MenuUtil: shown")
-    eq(rec.title, "Pick", "MenuUtil: title")
-    eq(rec.anchor, "anc", "MenuUtil: anchor")
-    eq(rec[1][2], false, "MenuUtil: first unchecked")
-    eq(rec[2][2], true, "MenuUtil: second checked")
-    rec[2][3]()
-    eq(picked[1], "Beta", "MenuUtil: func called on choose")
-
-    local function dropGame(extra)
-        local d = { entries = {} }
-        local g = {
-            UIParent = {},
-            CreateFrame = function(_, name) d.name = name; return {} end,
-            UIDropDownMenu_Initialize = function(_, init, mode) d.mode = mode; d.init = init end,
-            UIDropDownMenu_CreateInfo = function() return {} end,
-            UIDropDownMenu_AddButton = function(info) d.entries[#d.entries + 1] = info end,
-            ToggleDropDownMenu = function(_, _, _, a) d.anchor = a; d.init(nil, 1) end,
-        }
-        for k, v in pairs(extra or {}) do g[k] = v end
-        return g, d
-    end
-    local g, d = dropGame()
-    local A2 = boot(g)
-    eq(A2.hasMenu(), true, "dropdown: hasMenu")
-    eq(A2.menu("anc", "Pick", items), true, "dropdown: shown")
-    eq(d.name, "ClosestVendorChoiceMenu", "dropdown: named frame")
-    eq(d.mode, "MENU", "dropdown: MENU mode")
-    eq(d.anchor, "anc", "dropdown: toggled at anchor")
-    eq(d.entries[1].isTitle, true, "dropdown: title entry")
-    eq(d.entries[1].text, "Pick", "dropdown: title text")
-    eq(d.entries[3].checked, true, "dropdown: checked item")
-    d.entries[2].func()
-    eq(picked[2], "Alpha", "dropdown: func called")
-
-    g, d = dropGame({ MenuUtil = { CreateContextMenu = boom } })
-    eq(boot(g).menu("anc", "Pick", items), true, "MenuUtil throws: dropdown shown")
-    eq(#d.entries, 3, "MenuUtil throws: dropdown filled")
-
-    -- At the cursor: MenuUtil gets the parent frame, the dropdown the "cursor" anchor; an icon leads the text.
-    local icons = { { text = "Ice Milk", icon = 132800, func = function() end } }
-    rec = {}
-    local A5 = boot({ UIParent = "ui", MenuUtil = { CreateContextMenu = function(a, gen) rec.anchor = a; rec[1] = nil; gen(a, root) end } })
-    eq(A5.menu("cursor", "Pick", icons), true, "cursor: MenuUtil shown")
-    eq(rec.anchor, "ui", "cursor: MenuUtil owner is UIParent")
-    eq(rec[1][1], "|T132800:16|t Ice Milk", "cursor: icon before the text")
-    eq(rec[1][2], nil, "cursor: no checked state")
-    g, d = dropGame()
-    eq(boot(g).menu("cursor", "Pick", icons), true, "cursor: dropdown shown")
-    eq(d.anchor, "cursor", "cursor: dropdown anchor")
-    eq(d.entries[2].text, "|T132800:16|t Ice Milk", "cursor: dropdown icon before the text")
-
-    local A4 = boot({})
-    eq(A4.hasMenu(), false, "neither: hasMenu false")
-    eq(A4.menu("anc", "Pick", items), false, "neither: menu false")
-end
 
 H.done()

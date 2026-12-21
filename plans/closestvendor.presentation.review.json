@@ -48,7 +48,7 @@
       "after": [
         "cv.s34.3"
       ],
-      "live": "Rows sit below the title with a small gap, small outlined arrows on the right and no scrollbar.",
+      "live": "Rows sit below the title with a small gap, borderless chevrons on the right and no scrollbar.",
       "window": "tracker",
       "check": "bag row",
       "scenario": "presentation"

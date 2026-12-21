@@ -71,30 +71,3 @@ function P.Migrate(cfg, existingUser)
         end
     end
 end
-
--- Existing client font objects first; a missing preferred template falls back locally.
-function P.Font(frame, preferred)
-    for _, template in ipairs({ preferred, "GameFontHighlight", "GameFontNormal" }) do
-        local ok, font = pcall(frame.CreateFontString, frame, nil, "OVERLAY", template)
-        if ok and font then return font end
-    end
-    error("No supported client font object")
-end
-
--- Native button chrome first; a client without that template gets a text button.
-function P.Button(create, parent, label, click)
-    local lib = ns.LTTProvider and ns.LTTProvider(14, "NewControl")
-    if lib then
-        local control = lib.NewControl(parent,{kind="button",title=label,run=click,width=112})
-        if control then return control.frame end
-    end
-    local ok, button = pcall(create, "Button", nil, parent, "UIPanelButtonTemplate")
-    if ok and button then button:SetText(label)
-    else
-        button = create("Button", nil, parent)
-        button.text = P.Font(button, "GameFontHighlight")
-        button.text:SetPoint("CENTER"); button.text:SetText(label)
-    end
-    button:SetSize(112, 24); button:SetScript("OnClick", click)
-    return button
-end

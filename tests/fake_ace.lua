@@ -10,6 +10,7 @@ function M.new(opts)
         end,
         NotifyChange = function() rec.notifications = rec.notifications + 1 end,
     }
+    rec.register=function(...) return registry:RegisterOptionsTable(...) end
     local dialog = {
         SetDefaultSize = function(_, app, width, height) rec.defaultSize = {app=app,width=width,height=height} end,
         AddToBlizOptions = function(_, app, name, parent, ...)

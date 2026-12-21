@@ -289,7 +289,9 @@ function R.OnMerchant(cfg, env)
         env.say(text:format(list, coins))
     end
     if cfg.reagentBuyPrompt then
-        env.confirm(L["Buy %s for %s?"]:format(list, coins), function() buy(true) end)
+        env.confirm(L["Buy %s for %s?"]:format(list, coins), function() buy(true) end,lines,function()
+            return cfg.reagentBuyEnabled and cfg.reagentBuyPrompt and cfg.reagentBuyTarget==target
+        end)
         return 0
     end
     buy()

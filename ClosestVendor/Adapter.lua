@@ -220,14 +220,18 @@ local notice, sampleNotice
 
 local function buildNotice()
     local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(800, 40)
+    local lib = assert(ns.LTTProvider(17,"NewStatus"))
+    local warning = assert(lib.NewStatus(f))
+    warning.frame:SetPoint("TOP")
     f:SetPoint("TOP", 0, -200)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(false)
-    f.text = ns.Presentation and ns.Presentation.Font(f, "GameFontHighlight") or f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.text:SetPoint("CENTER")
-    f.text:SetWidth(760)
-    f.text:SetTextColor(.867, .867, .867)
+    function f.Display(text,seconds)
+        local width = math.min(760, UIParent:GetWidth()-24)
+        f:SetSize(width,warning.Render(width,"warning",ns.L["Closest Vendor"],(text:gsub("|","||"))))
+        f.left=seconds
+        f:Show()
+    end
     -- A hidden frame gets no OnUpdate, so this costs nothing while no message shows.
     f:SetScript("OnUpdate", function(self, elapsed)
         self.left = (self.left or 0) - elapsed
@@ -240,12 +244,7 @@ end
 function A.screenMessage(text)
     if not notice then notice = call("screenMessage frame", buildNotice) end
     if not notice then return end
-    call("screenMessage show", function()
-        notice.text:SetText((text:gsub("|", "||")))
-        notice:SetHeight(math.max(40, (notice.text:GetStringHeight() or 24) + 16))
-        notice.left = NOTICE_SECONDS
-        notice:Show()
-    end)
+    call("screenMessage show", notice.Display, text, NOTICE_SECONDS)
 end
 
 
@@ -256,15 +255,11 @@ end
 function A.sampleWarning(text, seconds)
     if not sampleNotice then sampleNotice = call("sample warning", buildNotice) end
     if not sampleNotice then return end
-    call("sample warning show", function()
-        sampleNotice.text:SetText((text:gsub("|", "||")))
-        sampleNotice:SetHeight(math.max(40, (sampleNotice.text:GetStringHeight() or 24) + 16))
-        sampleNotice.left = seconds or 10; sampleNotice:Show()
-    end)
+    call("sample warning show", sampleNotice.Display, text, seconds or 10)
 end
 function A.hideSamples()
     if sampleNotice then call("sample warning hide", sampleNotice.Hide, sampleNotice) end
-    A.hidePopup("CLOSESTVENDOR_SAMPLE")
+    ns.Decisions.Close("CLOSESTVENDOR_SAMPLE")
 end
 function A.escape(frame, cancel)
     local name = call("move frame name", frame.GetName, frame)
@@ -886,17 +881,8 @@ function A.after(seconds, fn)
     return call("C_Timer.After", function() C_Timer.After(seconds, fn) return true end) == true
 end
 
-function A.showPopup(which, text, data)
-    call("StaticPopup_Hide", StaticPopup_Hide, which) -- replace a question that is still open
-    call("StaticPopup_Show", StaticPopup_Show, which, text, nil, data)
-end
-
-function A.hidePopup(which)
-    call("StaticPopup_Hide", StaticPopup_Hide, which)
-end
-
-function A.popupShown(which)
-    return call("StaticPopup_Visible", StaticPopup_Visible, which) and true or false
+function A.merchantGUID()
+    return call("UnitGUID", UnitGUID, "npc")
 end
 
 -- What the navigation adapters need from the game (late-loaded addons are looked up at use).
@@ -911,76 +897,6 @@ function A.navApi(print)
         print = print,
         mapName = A.mapName,
     }
-end
-
--- Choice menu ------------------------------------------------------------------------------
-
--- Blizzard categories are launchers only. All pages use the same LTT host.
-function A.settingsLaunchers(o)
-    local lib = ns.LTTProvider(14, "NewControl")
-    if not lib or not Settings or not Settings.RegisterCanvasLayoutCategory then return end
-    local function register(id, parent)
-        local panel = call("CreateFrame", CreateFrame, "Frame")
-        if not panel then return end
-        local title = id=="profiles" and ns.L["Profiles"] or parent and o.tree.args[id].name or ns.L["Closest Vendor"]
-        local button = lib.NewControl(panel, {kind="button", title=title, run=function()
-            if id=="profiles" and o.Run then o.Run("settings profiles") else o.Open(o.APP,id) end
-        end})
-        if not button then return end
-        button.frame:SetPoint("TOPLEFT", 16, -16)
-        if parent then
-            return call("Settings.RegisterCanvasLayoutSubcategory", Settings.RegisterCanvasLayoutSubcategory, parent, panel, title)
-        end
-        return call("Settings.RegisterCanvasLayoutCategory", Settings.RegisterCanvasLayoutCategory, panel, title)
-    end
-    local root = register("home")
-    if not root then return end
-    for _, id in ipairs(o.SUBPAGES) do register(id, root) end
-    call("Settings.RegisterAddOnCategory", Settings.RegisterAddOnCategory, root)
-end
-
-function A.hasMenu()
-    if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then return true end
-    return type(UIDropDownMenu_Initialize) == "function" and type(UIDropDownMenu_CreateInfo) == "function"
-        and type(UIDropDownMenu_AddButton) == "function" and type(ToggleDropDownMenu) == "function"
-        and type(CreateFrame) == "function"
-end
-
-local menuFrame
--- An item's menu text: its icon in front when it has one.
-local function menuText(item)
-    return item.icon and ("|T%s:16|t %s"):format(tostring(item.icon), item.text) or item.text
-end
-
--- Shows a menu at anchor: a title, then items { text, checked, func, icon }. Choosing one runs its
--- func. anchor "cursor" opens it at the mouse pointer. Tries MenuUtil, then the classic dropdown;
--- true when one was shown.
-function A.menu(anchor, title, items)
-    if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then
-        local owner = anchor == "cursor" and UIParent or anchor
-        local ok = pcall(MenuUtil.CreateContextMenu, owner, function(_, root)
-            root:CreateTitle(title)
-            for _, item in ipairs(items) do
-                root:CreateRadio(menuText(item), function() return item.checked end, function() item.func() end)
-            end
-        end)
-        if ok then return true end
-    end
-    if not A.hasMenu() or type(UIDropDownMenu_Initialize) ~= "function" then return false end
-    return (pcall(function()
-        menuFrame = menuFrame or CreateFrame("Frame", "ClosestVendorChoiceMenu", UIParent, "UIDropDownMenuTemplate")
-        UIDropDownMenu_Initialize(menuFrame, function(_, level)
-            local info = UIDropDownMenu_CreateInfo()
-            info.text, info.isTitle, info.notCheckable = title, true, true
-            UIDropDownMenu_AddButton(info, level)
-            for _, item in ipairs(items) do
-                info = UIDropDownMenu_CreateInfo()
-                info.text, info.checked, info.func, info.notCheckable = menuText(item), item.checked, item.func, false
-                UIDropDownMenu_AddButton(info, level)
-            end
-        end, "MENU")
-        ToggleDropDownMenu(1, nil, menuFrame, anchor, 0, 0)
-    end))
 end
 
 -- The addon's TOC version ("1.11.0"), or nil.
