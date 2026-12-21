@@ -21,10 +21,10 @@ end
 -- built or changed, joins this list with its own section range from s30 on: s10 to s29 belonged to the removed
 -- ui and addons plans, and their ids stay retired.
 local PLANS = {
-    { path = "plans/closestvendor.profiles.yaml", first = 36, last = 38, version = 11703 },
-    { path = "plans/closestvendor.presentation.yaml", first = 33, last = 35, version = 11703 },
-    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11703 },
-    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11703 },
+    { path = "plans/closestvendor.profiles.yaml", first = 36, last = 38, version = 11704 },
+    { path = "plans/closestvendor.presentation.yaml", first = 33, last = 35, version = 11704 },
+    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11704 },
+    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11704 },
 }
 local MAX_STEPS = 24
 

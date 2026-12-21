@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.4
+
+- Changed: **About.** Compare active and embedded libraries at a glance. Find chat commands on the CLI tab.
+- Changed: **Advanced.** Recording, Debug report and Clear each explain their action.
+
 ## 1.17.3
 
 - Changed: **Windows.** Align the status title with the gear and show when Ammo is available.

@@ -79,3 +79,11 @@ ClosestVendor SHALL use the shared Close button for addon windows, explain Setti
 - **WHEN** a player opens Advanced and inspects Debug
 - **THEN** the recording toggle precedes report and clear actions
 - **AND** closing Settings leaves the selected profile intact
+
+### Requirement: Settings diagnostics and command reference
+Closest Vendor SHALL present Recording, Debug report and Clear with separate instructions. About SHALL show version, purpose, a getting started tip and library status in one column. CLI SHALL list chat commands separately.
+
+#### Scenario: Inspect loaded versions
+- **WHEN** a player opens About with the bundled provider
+- **THEN** each library shows embedded and active versions and status without a separate expansion action
+- **AND** choosing CLI and returning to About retains the active profile

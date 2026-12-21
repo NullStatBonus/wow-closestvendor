@@ -150,7 +150,7 @@ end
 local function registered(lib,o,id,node,path)
     local keys,items={},{}
     for key,opt in pairs(node.args) do
-        if opt.name~=" " then keys[#keys+1]=key end
+        if opt.name~=" " and not (key=="intro" and #path==1) then keys[#keys+1]=key end
     end
     table.sort(keys,function(a,b) return node.args[a].order<node.args[b].order end)
     for _,key in ipairs(keys) do
@@ -174,20 +174,72 @@ local function registered(lib,o,id,node,path)
             if field and field.Commit() then field.Blur() end
         end}}}
     end
-    return assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
+    local page=assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
         scope=scopeFor(o)}))
+    if #path==1 then page.help=node.args.intro.name end
+    return page
+end
+
+local function cliPage(lib)
+    local form
+    return function(body,width)
+        if not form then
+            form=assert(lib.NewForm(body,{
+                {heading=L["Commands"]},
+                {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+                {create=function(parent)
+                    return assert(lib.NewCommandList(parent,{
+                        {"/cvn",L["Open Settings."]},
+                        {"/cvn settings <page>",L["Open a Settings page."]},
+                        {"/cvn demo",L["Run a guided tour."]},
+                        {"/cvn find <item>",L["Find nearby sellers by item name or link."]},
+                        {"/cvn nav <method>",L["Choose auto, tomtom, waypointui or native."]},
+                        {"/cvn hud lock",L["Lock the status window. Use /cvn hud unlock to move it."]},
+                        {"/cvn status",L["Show current settings."]},
+                        {"/cvn get <key>",L["Read a setting."]},
+                        {"/cvn set <key> <value>",L["Change a setting."]},
+                        {"/cvn debug on",L["Start recording. Use /cvn debug off to stop."]},
+                        {"/cvn log",L["Open the debug report."]},
+                        {"/cvn log clear",L["Ask to clear recorded events."]},
+                        {"/cvn help appearance",L["List appearance controls and previews."]},
+                        {"/cvn help diagnostics",L["List recording and report commands."]},
+                    }))
+                end},
+            }))
+            form.frame:SetPoint("TOPLEFT")
+        end
+        return form.Refresh(width)
+    end
 end
 
 function S.Page(lib,o,id,node,path)
     o.widgets=o.widgets or {}
     local page={id=id,title=node.name}
     if id=="about" then
-        page.help=L["Finds nearby vendors, trainers and supplies when you need them."]
-        page.render=assert(lib.NewFeaturePage({{id="home",
-            title=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
-            description=L["Choose warnings on Home and set buying preferences in Restock."]}},
-            ns.LibThatThatPins,{libraries=L["Libraries"],embedded=L["Embedded"],active=L["Active"],
-            missing=L["Missing"],older=L["Older"],newer=L["Newer"],matching=L["Matching"]}))
+        page.help=L["Check the addon version, library providers and available commands."]
+        local about
+        page.render=function(body,width)
+            if not about then
+                about=assert(lib.NewAbout(body,width,ns.LibThatThatPins,{
+                    heading=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
+                    purpose=L["Find nearby vendors, trainers and supplies."],
+                    gettingStarted=L["Getting started"],
+                    guide=L["Choose warnings on Home, set quantities in Restock and choose a waypoint in Navigation."],
+                    libraries=L["Libraries"],library=L["Library"],status=L["Status"],
+                    libraryHelp=L["Compare the included versions with the ones loaded for this session."],
+                    embedded=L["Embedded"],active=L["Active"],missing=L["Missing"],
+                    older=L["Older"],newer=L["Newer"],matching=L["Matching"],
+                }))
+            end
+            assert(about.Refresh(width))
+            return about.height
+        end
+        if lib.NewCommandList then
+            page=assert(lib.NewTabbedPage({id=id,title=node.name,help=page.help,scope=scopeFor(o),tabs={
+                {id="summary",title=L["About"],render=page.render},
+                {id="cli",title=L["CLI"],render=cliPage(lib)},
+            }}))
+        end
     elseif id=="appearance" or id=="restock" then
         local children=id=="appearance" and {"notifications","status-window","sound"} or {"ammo","reagents","supplies"}
         local tabs={}

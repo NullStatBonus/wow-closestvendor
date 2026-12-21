@@ -23,7 +23,7 @@ ct.test("core journey", {
     ctx.run("start")
     ctx.eq(ctx.entry("external"),"not found","base data")
     ctx.eq(ctx.entry("nav"),ct.client=="forever" and "native" or "chat","client routing")
-    ctx.ok(ctx.entry("version")>=11703,"version")
+    ctx.ok(ctx.entry("version")>=11704,"version")
     ctx.same(ctx.ns.Adapter.skills(),{},"no player skills required")
     ctx.slash("/cvn debug on")
     ctx.slash("/cvn buy off")

@@ -219,6 +219,6 @@ Type `/cvn`, click the cog beside **Closest Vendor** on the status window, or op
   - **Reset Profile** · Restore the active profile to addon defaults for every character using it.
   - **Delete a Profile** · Remove an unused named profile. Default, personal profiles and assigned profiles are protected.
   - Switching, resetting, copying and deleting each ask once. Test settings lock these actions and profile creation.
-- **Advanced & About:** Explains profile and account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
+- **Advanced & About.** Open `/cvn settings about` to compare embedded and active library versions. The **CLI** tab lists chat commands. Under **Advanced**, use **Recording** to capture a problem, **Debug report** to copy a summary and **Clear** to discard recorded events after confirmation.
 
 **Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag a row. Moving a row keeps the current waypoint.

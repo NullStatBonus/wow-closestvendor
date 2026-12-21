@@ -76,7 +76,7 @@ local function field(o,page,key)
     for _,part in ipairs(o.PATHS[page] or {page}) do node=node.args[part] end
     local order=node.args[key].order
     local i=1
-    for _,opt in pairs(node.args) do if opt.name~=" " and opt.order<order then i=i+1 end end
+    for k,opt in pairs(node.args) do if not (k=="intro" and not o.PATHS[page]) and opt.name~=" " and opt.order<order then i=i+1 end end
     return o.window.form.rows[i]
 end
 
@@ -391,4 +391,17 @@ ct.test("Window review Ammo needs Default and a compatible weapon",function(ctx)
         ctx.ok(o.Open(o.APP,"status-window"))
         ctx.eq(cfg.ammoEnabled,saved)
     end
+end)
+
+-- covers: Settings landmarks
+ct.test("shared About shows CLI separately and returns to the summary",function(ctx)
+    local o=ctx.ns.Options
+    ctx.ok(o.Open(o.APP,"about"))
+    local tabs=o.window.tabs
+    ctx.eq(#tabs.buttons,2)
+    ctx.eq(tabs.buttons[2].title:GetText(),"CLI")
+    ctx.click(tabs.buttons[2])
+    ctx.ok(tabs.buttons[2]:IsVisible())
+    ctx.click(tabs.buttons[1])
+    ctx.ok(tabs.buttons[1]:IsVisible())
 end)

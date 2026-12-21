@@ -91,7 +91,7 @@ end
 eq(pages.ammo.args.buyingHelp.order<pages.ammo.args.ammoBuyEnabled.order,true,"purchase consequence is shown before decision")
 eq(pages.reagents.args.buyingHelp.name:find("without confirmation",1,true)~=nil,true,"automatic buying consequence visible")
 eq(pages.appearance.args.notices.args.styleHelp.name:find("does not change your settings",1,true)~=nil,true,"safe preview meaning visible")
-eq(pages.advanced.args.debugHelp.name:find("repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
+eq(pages.advanced.args.debugHelp.name:find("Repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
 local bag=pages.home.args["bags.threshold"]
 bag.set(nil,4);eq(c.bagThreshold,4,"shared setter writes storage");eq(changed(),1,"refresh")
 ns.Commands.Run(c,"set bags.threshold 7");eq(bag.get(),7,"CLI/UI parity")
