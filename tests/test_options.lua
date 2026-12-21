@@ -81,7 +81,8 @@ end
 eq(pages.navigation.args.vendorMode,nil,"no second destination control on Navigation")
 eq(pages.appearance.args.notices.args.autoNotice,nil,"On-screen notice is on Home, not Appearance")
 for _,key in ipairs({"home","restock","ammo","reagents","supplies","navigation","appearance","sound","advanced"}) do
-    eq(type(pages[key].args.intro.name),"string","page explains its purpose: "..key)
+    local intro=pages[key].args.intro.name
+    eq(type(type(intro)=="function" and intro() or intro),"string","page explains its purpose: "..key)
     eq(pages[key].args.intro.order,0,"intro comes first; Ace sorts negative orders last")
 end
 for _,key in ipairs({"notices","hud"}) do

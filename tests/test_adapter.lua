@@ -153,6 +153,13 @@ local function ammoGame(over)
     for k, v in pairs(over or {}) do g[k] = v end
     return g
 end
+eq(boot(ammoGame()).hasAmmoWeapon(),true,"equipped bow")
+local carried=ammoGame({GetInventoryItemID=function() end,C_Container={
+    GetContainerNumSlots=function(bag) return bag==4 and 2 or 0 end,
+    GetContainerItemID=function(_,slot) return slot==2 and 100 or 200 end}})
+eq(boot(carried).hasAmmoWeapon(),true,"bow in last bag slot")
+carried.C_Container.GetContainerItemID=function() return 200 end
+eq(boot(carried).hasAmmoWeapon(),false,"ammo alone does not qualify")
 local kind, count = boot(ammoGame()).ammoStatus()
 eq(kind .. ":" .. count, "arrow:150", "bow with arrows")
 kind, count = boot(ammoGame({ GetInventoryItemID = function(_, slot) return ({ [18] = 100 })[slot] end })).ammoStatus()

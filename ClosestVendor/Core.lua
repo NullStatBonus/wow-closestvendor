@@ -80,8 +80,12 @@ local function askPurchase(which,area,text,accept,lines,current)
 end
 
 -- What ns.Ammo needs when a merchant opens: all game reads and the purchase go through the Adapter.
+-- A carried weapon unlocks the settings. Only an equipped weapon determines live ammo.
+local function activeAmmo()
+    if ns.Options.profiles and ns.Options.profiles.kind()=="default" then return A.ammoStatus() end
+end
 local AMMO_ENV = {
-    kind = function() return (A.ammoStatus()) end,
+    kind = function() return (activeAmmo()) end,
     equippedID = A.equippedAmmoID,
     level = A.level,
     offers = A.merchantAmmo,
@@ -514,7 +518,7 @@ local REAGENT_ENV = {
 
 -- What Status.Snapshot reads. Skills are kept until SKILL_LINES_CHANGED says they changed.
 local STATUS_SRC = {
-    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = A.ammoStatus,
+    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = activeAmmo,
     knows = A.knowsSpell, itemCount = A.itemCount, itemName = A.itemName,
     supplies = supplyState,
     trainerTiers = function() return trainerTiers() end,
@@ -897,7 +901,7 @@ local function start()
         buckets = buckets,
         sourceOf = sourceOf,
         nav = nav,
-        ammo = A.ammoStatus,
+        ammo = activeAmmo,
         reagents = reagentList,
         supplies = supplyState,
         confirm = function(kind, v, accept, count, trade, two, decline)
@@ -1299,6 +1303,9 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     end
     -- Only the player's own gear, casts and pet matter; party and raid members fire these too.
     if (event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_PET") and arg1 ~= "player" then return end
+    if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="UNIT_INVENTORY_CHANGED" then
+        ns.Options.AmmoChanged()
+    end
     if event == "UPDATE_INVENTORY_DURABILITY" or event == "UNIT_INVENTORY_CHANGED" then
         evaluateSoon() -- not logged one by one: the burst gets one line
         return

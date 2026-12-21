@@ -3,6 +3,23 @@ local _, ns = ...
 local L, P = ns.L, ns.Presentation
 local O = { APP = "ClosestVendor.Presentation.v1" }
 ns.Options = O
+local weapon
+function O.AmmoReason()
+    if weapon==nil then weapon=ns.Adapter and ns.Adapter.hasAmmoWeapon() or false end
+    if not O.profiles or O.profiles.kind()~="default" then
+        if not weapon then return L["Switch to the Default profile and carry a bow, crossbow or gun to enable Ammo."] end
+        return L["Switch to the Default profile to use Ammo."]
+    end
+    if not weapon then return L["Carry a bow, crossbow or gun to enable Ammo."] end
+end
+function O.AmmoChanged()
+    local last=weapon
+    weapon=nil
+    if last~=nil and O.window and O.window.frame:IsVisible() then
+        weapon=ns.Adapter.hasAmmoWeapon()
+        if last~=weapon then O.Refresh() end
+    end
+end
 function O.Refresh()
     if O.registry then O.registry.Notify(O.APP) end
     if O.window then return O.window.Refresh() end
@@ -92,6 +109,19 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
                         select(ammo, "bulletGrade", L["Bullets to buy"], grades)}) do
         opt.disabled, opt.desc = noAmmoBuy, L["Enable Buy ammo to edit this value."]
     end
+    local function gateAmmo(opt)
+        local disabled,write=opt.disabled,opt.set
+        opt.disabled=function() return O.AmmoReason()~=nil or (disabled and disabled()) or false end
+        opt.set=function(_,value) if not O.AmmoReason() then write(nil,value) end end
+    end
+    home.ammoEnabled.desc=L["Ammo requires the Default profile and a bow, crossbow or gun."]
+    ammo.ammoThreshold.desc=L["Requires the Default profile, a compatible weapon and Ammo enabled on Home."]
+    ammo.ammoBuyEnabled.desc=home.ammoEnabled.desc
+    for _,opt in ipairs({ammo.ammoBuyPrompt,ammo.arrowGrade,ammo.bulletGrade}) do
+        opt.desc=L["Requires the Default profile, a compatible weapon and Buy ammo enabled."]
+    end
+    gateAmmo(home.ammoEnabled)
+    for _,opt in pairs(ammo) do gateAmmo(opt) end
     range(reagents, "reagentThreshold", L["Count of each reagent at or below"], "reagent", off("reagentsEnabled"))
     local items = ns.Reagents.ForClass(class)
     cfg.reagentOff = cfg.reagentOff or {}
@@ -174,21 +204,21 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     else add(hud, "color", { type = "description", name = L["Color picker unavailable; use /cvn hud color #rrggbb."] }) end
     for _, group in ipairs(ns.Status.GROUPS) do
         local key = group
-        local reason = key == "ammo" and not ({ HUNTER=true, WARRIOR=true, ROGUE=true })[class] and L["Your class does not use ammo."] or
-            key == "reagents" and #items == 0 and #ns.Reagents.DisplayOnly(class) == 0 and L["Your class does not use reagents."] or nil
+        local reason = key == "reagents" and #items == 0 and #ns.Reagents.DisplayOnly(class) == 0 and L["Your class does not use reagents."] or nil
         add(hud, "row" .. key, { type = "select", name = L["Show: %s"]:format(ns.Status.KeyName(key)),
             values = { low = L["Only when low"], always = L["Always"], never = L["Never"] },
             disabled = reason ~= nil, desc = reason or L["Choose when this row group is visible."],
             get = function() return ns.Status.Mode(cfg, key) end,
             set = function(_, v) if not reason and ns.Status.MODES[v] then cfg.hudRow = cfg.hudRow or {}; cfg.hudRow[key] = v; onChange(); O.Refresh() end end })
     end
+    gateAmmo(hud.rowammo)
     surface("toast", L["Toast"])
     add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account. Debug history stays with this character."] })
-    add(advanced, "debug", { type = "toggle", name = L["Record debug information"],
+    add(advanced, "debug", { type = "toggle", name = L["Enable debug recording"],
         get = function() return O.DebugEnabled and O.DebugEnabled() or false end,
         set = function(_, v) run(v and "debug on" or "debug off") end })
     action(advanced, "log", L["Show debug report"], function() run("log") end)
-    action(advanced, "clear", L["Clear debug report"], function() run("log clear") end)
+    action(advanced, "clear", L["Clear recording"], function() run("log clear") end)
     -- KeepThat's local visual vocabulary: full rows, neutral body, muted notes and section gaps.
     local function grey(value) return "|cffaaaaaa" .. value .. "|r" end
     local function body(dest, key, value, size)
@@ -242,6 +272,13 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     context(home, "durHelp", L["Suggests a repair vendor when any equipped item falls below this durability."], "durEnabled")
     context(home, "tradeHelp", L["Suggests a trainer when a known profession is close to its current skill limit and your level allows the next tier."], "tradeEnabled")
     context(home, "featuresHelp", L["These switches control warnings. Set counts, individual items and merchant buying under Restock."], "ammoEnabled")
+    for _,help in ipairs({home.featuresHelp,ammo.intro}) do
+        local base=help.name
+        help.name=function()
+            local reason=O.AmmoReason()
+            return reason and base.." "..reason or base
+        end
+    end
     context(ammo, "warningHelp", L["Enable Ammo on Home to use this warning. The count follows your equipped ammo; it is not a buying target."], "ammoThreshold")
     context(ammo, "buyingHelp", L["Buys into available quiver or ammo-pouch space when a merchant sells suitable ammo. Leave Ask before buying on to review the count and price; turning it off allows purchases without confirmation."], "ammoBuyEnabled")
     context(ammo, "gradesHelp", L["Same as equipped matches your current ammo. Best usable chooses the highest grade your level allows; Cheapest chooses the lowest price per piece."], "arrowGrade")
@@ -314,7 +351,11 @@ local function settings(lib,provider)
         if id=="about" and provider then
             pages[#pages+1]=assert(provider.NewProfilesPage(O.profiles or {read=locked,apply=locked}))
         end
-        pages[#pages+1] = ns.Shared.Page(lib, O, id, O.tree.args[id], {id})
+        local page=ns.Shared.Page(lib,O,id,O.tree.args[id],{id})
+        if id=="home" then page.group=L["Setup"] end
+        if id=="appearance" then page.group=L["Display"] end
+        if id=="advanced" then page.group=L["Addon"] end
+        pages[#pages+1]=page
     end
     return lib.NewSettingsWindow({
         formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,

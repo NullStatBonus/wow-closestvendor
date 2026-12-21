@@ -143,11 +143,12 @@ local function boot(opts)
 
     local ns = {}
     if opts.settings then
-        ns.Shared={Close=function() end,Page=function() return function() return 1 end end}
+        ns.Shared={Close=function() end,Page=function() return {} end}
         local function register() g.settings.categories=g.settings.categories+1;return {} end
         env.Settings.RegisterCanvasLayoutCategory=register
         env.Settings.RegisterCanvasLayoutSubcategory=register
         ns.LTTProvider=function(_,method)
+            if method=="NewProfilesPage" then return {NewProfilesPage=function() return {} end} end
             if method=="NewSettingsRegistry" then return {NewSettingsRegistry=function()
                 return {Register=function(...) return pcall(g.settings.register,...) end,Notify=function() end}
             end} end
@@ -170,6 +171,8 @@ local function boot(opts)
         setfenv(chunk, env)
         chunk("ClosestVendor", ns)
     end
+    -- This harness omits Profiles.lua and exercises the Default profile.
+    ns.Options.profiles={kind=function() return "default" end,save=function() end}
     require("fake_ltt")(ns,g,env)
     ns.ShippedVendors = SHIPPED
     local core = assert(loadfile("ClosestVendor/Core.lua"))

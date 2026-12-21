@@ -87,7 +87,9 @@ local function surface(lib,o,parent,hud)
     local function visible() return hud or cfg.notificationStyle~="warning" end
     local items,preview={}
     if hud then
+        items[#items+1]={description=o.tree.args.appearance.args.hud.args.intro.name}
         items[#items+1]={heading=L["Size and position"]}
+        items[#items+1]={description=o.tree.args.appearance.args.hud.args.positionHelp.name}
     else
         items[#items+1]={description=o.tree.args.appearance.args.notices.args.styleHelp.name}
         items[#items+1]={create=function(f)
@@ -107,7 +109,8 @@ local function surface(lib,o,parent,hud)
                 for _,entry in ipairs(samples) do if entry.id==id then sample=entry end end
                 o.Refresh()
             end}
-        items[#items+1]={actions={{title=L["Show sample"],run=function() o.Sample(sample.text) end}}}
+        items[#items+1]={visible=function() return not visible() end,
+            actions={{title=L["Show sample"],run=function() o.Sample(sample.text) end}}}
         items[#items+1]={description=o.tree.args.appearance.args.notices.args.warningLook.name,
             visible=function() return not visible() end}
         preview=function(f,width)
@@ -133,7 +136,10 @@ local function surface(lib,o,parent,hud)
         for _,group in ipairs(ns.Status.GROUPS) do
             local opt=args["row"..group]
             items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
-                disabled=function() if opt.disabled then return opt.desc end end,
+                disabled=function()
+                    if group=="ammo" then return o.AmmoReason() end
+                    if opt.disabled then return opt.desc end
+                end,
                 choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
         end
     end
@@ -176,9 +182,10 @@ function S.Page(lib,o,id,node,path)
     o.widgets=o.widgets or {}
     local page={id=id,title=node.name}
     if id=="about" then
+        page.help=L["Finds nearby vendors, trainers and supplies when you need them."]
         page.render=assert(lib.NewFeaturePage({{id="home",
             title=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
-            description=L["Finds nearby vendors, trainers and supplies when you need them."]}},
+            description=L["Choose warnings on Home and set buying preferences in Restock."]}},
             ns.LibThatThatPins,{libraries=L["Libraries"],embedded=L["Embedded"],active=L["Active"],
             missing=L["Missing"],older=L["Older"],newer=L["Newer"],matching=L["Matching"]}))
     elseif id=="appearance" or id=="restock" then
@@ -188,7 +195,7 @@ function S.Page(lib,o,id,node,path)
             local childPath=o.PATHS[child]
             tabs[i]=S.Page(lib,o,child,node.args[childPath[2]],childPath)
         end
-        page=assert(lib.NewTabbedPage({id=id,title=node.name,tabs=tabs,scope=scopeFor(o),
+        page=assert(lib.NewTabbedPage({id=id,title=node.name,help=node.args.intro.name,tabs=tabs,scope=scopeFor(o),
             get=function() return o.tabs[id] end,
             set=function(key) o.tabs[id]=key; o.window.Refresh() end}))
     elseif id=="notifications" or id=="status-window" or id=="sound" then

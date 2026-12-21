@@ -15,7 +15,7 @@ function ns.Tracker.New(env)
     local header = assert(lib.NewForm(f,{
         {heading=L["Closest Vendor"],rule=false},
         {description=L["Preview"],visible=function() return demo~=nil end},
-    }))
+    },nil,{headings="rule"}))
     local gear = assert(lib.NewControl(f, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
         run=function() env.openSettings() end}))
     self.title, self.gear = header.frame, gear
@@ -77,7 +77,9 @@ function ns.Tracker.New(env)
         -- A larger hit target at low scale takes space from the title, not the rows.
         local width, gearScale = 196, gear.frame:GetScale()
         local titleHeight = header.Refresh(width-gear.frame:GetWidth()*gearScale-4)
-        local top = math.max(gear.frame:GetHeight()*gearScale,titleHeight)+12
+        local gearHeight=gear.frame:GetHeight()*gearScale
+        header.frame:SetPoint("TOPLEFT",8,-8-math.max(0,(gearHeight-titleHeight+4)/2))
+        local top = math.max(gearHeight,titleHeight)+12
         self.list.frame:SetPoint("TOPLEFT",8,-top)
         local ok,h = self.list.Refresh(width,math.max(20,UIParent:GetHeight()/f:GetScale()-top-24))
         assert(ok,h)

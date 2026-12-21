@@ -59,8 +59,8 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ctx.eq(warning,ns.L["Your equipment needs repair."],"current sample uses warning")
     ctx.click(rows[2].buttons[1])
     ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
-    ctx.click(rows[4].buttons[1])
-    ctx.ok(ClosestVendorSampleToast:IsShown(),"toast sample visible")
+    ctx.ok(not rows[4].frame:IsShown(),"inline preview replaces the sample action")
+    ctx.capture("Inline notification preview")
     ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
     o.window.Close()
     ctx.ok(o.Open(o.APP,"sound"))
@@ -85,6 +85,7 @@ end
 ct.test("shared forms route restock and commit existing settings",function(ctx)
     if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local o,cfg=ctx.ns.Options,ClosestVendorCharDB.cfg
+    ctx.ns.Adapter.hasAmmoWeapon=function() return true end
     for i,id in ipairs({"ammo","reagents","supplies"}) do
         ctx.ok(o.Open(o.APP,"restock"))
         ctx.click(o.window.tabs.buttons[i])
@@ -368,4 +369,26 @@ ct.test("shared support copy opens without AceGUI",function(ctx)
     report.Close()
     ctx.ok(not editor:HasFocus(),"closing releases the keyboard")
     ctx.eq(ClosestVendorReport,nil,"no fallback frame: "..tostring(report.reason))
+end)
+
+-- covers: Ammo availability
+ct.test("Window review Ammo needs Default and a compatible weapon",function(ctx)
+    local o,a=ctx.ns.Options,ctx.ns.Adapter
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
+    local cfg=ClosestVendorCharDB.cfg
+    local saved=cfg.ammoEnabled
+    for _,case in ipairs({{"default",false},{"named",true},{"character",false},{"default",true}}) do
+        o.profiles.kind=function() return case[1] end
+        a.hasAmmoWeapon=function() return case[2] end
+        ctx.fire("BAG_UPDATE_DELAYED")
+        local allowed=case[1]=="default" and case[2]
+        ctx.ok(o.Open(o.APP,"home"))
+        ctx.eq(field(o,"home","ammoEnabled").control:IsEnabled(),allowed)
+        ctx.ok(o.Open(o.APP,"ammo"))
+        local buy=field(o,"ammo","ammoBuyEnabled").control
+        ctx.eq(buy:IsEnabled(),allowed)
+        ctx.capture(case[1]..tostring(case[2]))
+        ctx.ok(o.Open(o.APP,"status-window"))
+        ctx.eq(cfg.ammoEnabled,saved)
+    end
 end)

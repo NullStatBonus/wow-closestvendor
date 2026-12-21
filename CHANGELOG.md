@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.3
+
+- Changed: **Windows.** Align the status title with the gear and show when Ammo is available.
+- Changed: **Settings.** Require Default and a bow, crossbow or gun for Ammo controls. Preserve saved choices.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
 ## 1.17.2
 
 - Compare nearby vendors in a shorter list. Choose a destination directly from its card when replacing a waypoint. Appearance and Restock now group related settings in tabs.

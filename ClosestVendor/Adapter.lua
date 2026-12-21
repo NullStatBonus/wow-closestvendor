@@ -95,6 +95,20 @@ end
 -- Ammo the equipped ranged weapon needs ("arrow"/"bullet") and how much of the equipped ammo the
 -- player has (bags included); nil when there is nothing to monitor or the data is unavailable.
 -- With no ammo equipped the count is 0.
+function A.hasAmmoWeapon()
+    local weapon=inventoryItemID(RANGED_SLOT)
+    if weapon and ns.Triggers.AmmoNeeded(A.itemClass(weapon)) then return true end
+    local size=(C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    local item=(C_Container and C_Container.GetContainerItemID) or GetContainerItemID
+    for bag=0,NUM_BAG_SLOTS or 4 do
+        for slot=1,call("GetContainerNumSlots",size,bag) or 0 do
+            local id=call("GetContainerItemID",item,bag,slot)
+            if id and ns.Triggers.AmmoNeeded(A.itemClass(id)) then return true end
+        end
+    end
+    return false
+end
+
 function A.ammoStatus()
     local weapon = inventoryItemID(RANGED_SLOT)
     if not weapon then return end
