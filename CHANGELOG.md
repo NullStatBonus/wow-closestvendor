@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.1
+
+- **Fixed: Short reports used only one line.** The text area now fills the report window.
+- Fixed: Small Settings windows showed the page name twice.
+
 ## 1.17.0
 
 - **New: Check the vendor, items, quantities and cost before you approve a refill.**
