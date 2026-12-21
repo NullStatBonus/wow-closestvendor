@@ -156,6 +156,10 @@ ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens throu
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
 ns.Options.Open(p,"ammo");eq(r.page,"ammo","a Restock page opens by its own name")
 ns.Options.Open(p,"sound");eq(r.page,"sound","the Sound tab opens by name")
+eq(r.host.personalProfiles,true,"personal profile display")
+eq(r.host.formLayout.headings,"rule","section headings")
+eq(r.host.formLayout.actions,"flow","inline actions")
+eq(r.host.formLayout.maxWidth,600,"form width")
 eq(#r.host.pages,13,"all shared settings routes")
 eq(r.host.pages[11].id,"advanced","advanced before profiles")
 eq(r.host.pages[12].id,"profiles","profiles available without storage")
@@ -172,6 +176,7 @@ eq(r.categories,0,"no second Ace settings UI")
 do
     local args = r.tree.args.restock.args.reagents.args
     local t = args.item17020
+    eq(args.itemsHeading.order<t.order and args.itemsHeading.order>args.reagentThreshold.order,true,"item choices have a separate heading")
     c.reagentsEnabled=false
     c.reagentBuyEnabled=true
     eq(t.disabled(),false,"items still used for purchases")

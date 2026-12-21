@@ -208,7 +208,7 @@ Type `/cvn`, click the cog beside **Closest Vendor** on the status window, or op
 - **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
 - **Appearance** has three subpages in the settings sidebar.
   - **Notifications:** **Toast** (default, with opacity, scale, Move, and Reset position) or **Warning** (large centered game text), plus **Preview**.
-  - **Status window:** **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, **Reset position**, and per-group visibility dropdowns (`Only when low`, `Always`, `Never`).
+  - **Status window:** **Size and position** groups **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, and **Reset position**. **Row visibility** has per-group dropdowns (`Only when low`, `Always`, `Never`).
   - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, Silent or a LibSharedMedia sound. Press **Play** to hear it. **Silent** corresponds to `/cvn sound none`. **Notifications → Show sample** demonstrates the selected style without sound.
   - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This profile setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.
   - **Other vendors** · Click a row to route directly. Only the borderless chevron on the right opens the comparison list. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
@@ -221,4 +221,4 @@ Type `/cvn`, click the cog beside **Closest Vendor** on the status window, or op
   - Switching, resetting, copying and deleting each ask once. Test settings lock these actions and profile creation.
 - **Advanced & About:** Explains profile and account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
 
-**Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag anywhere on it.
+**Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag a row. Moving a row keeps the current waypoint.

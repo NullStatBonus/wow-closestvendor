@@ -219,6 +219,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     section(ammo, "gradesHeading", L["Ammo grades"], "arrowGrade")
     intro(reagents, L["Watch the reagents used by your class spells. Choose what to watch, then optionally stock up at merchants; the warning threshold and buying target are separate amounts."])
     section(reagents, "warningHeading", L["Warnings"], "reagentThreshold")
+    if items[1] then section(reagents, "itemsHeading", L["Items to watch and buy"], "item" .. items[1].id) end
     section(reagents, "buyingHeading", L["Buying"], "reagentBuyEnabled")
     intro(supplies, L["Find a vendor when food, drinks or pet food run low. Only supplies your class uses are listed. These warnings do not buy supplies for you."])
     section(supplies, "foodHeading", L["Food"], "foodEnabled")
@@ -319,9 +320,10 @@ local function settings(lib,provider)
         pages[#pages+1] = ns.Shared.Page(lib, O, id, node, path)
     end
     return lib.NewSettingsWindow({
+        formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
         native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
-        scope=function() return O.profiles and O.profiles.scope() or L["Profile: %s"]:format(L["Unavailable"]) end,
+        scope=function() return O.profiles and O.profiles.scope(lib.ProfileDisplayName) or L["Profile: %s"]:format(L["Unavailable"]) end,
         recovery={
             message=function(_, title) return L["Could not load %s. Try again or select another page."]:format(title) end,
             retry=L["Retry"],

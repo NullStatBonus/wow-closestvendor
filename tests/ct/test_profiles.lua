@@ -175,7 +175,8 @@ if ct.client=="forever" then
         local o=ctx.ns.Options
         ctx.eq(o.window.id,"profiles","regional player has a Profiles page")
         ctx.eq(o.profiles.read().active,"First Last - PvE","personal profile")
-        ctx.ok(hasText(o.window.frame,"Profile: First Last - PvE"),"regional profile header")
+        ctx.ok(hasText(o.window.frame,"Profile: First Last"),"regional profile header")
+        ctx.eq(o.window.profiles.rows[1].title:GetText(),"First Last","same readable personal profile")
         ctx.eq(ClosestVendorCharDB.cfg.bagThreshold,19,"upgrade retains live settings")
         ctx.eq(#o.window.profiles.rows,6,"shared controls")
     end)

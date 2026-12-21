@@ -18,6 +18,13 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
         ctx.ok(not o.window.error,id .. " " .. tostring(o.failure))
         ctx.ok(o.window.form or o.widgets[id] or id=="about",id .. " uses an LTT renderer")
     end
+    ctx.ok(o.Open(o.APP,"home"))
+    ctx.modifier("alt",true)
+    for _,id in ipairs({"restock","ammo","reagents","supplies","navigation","appearance","notifications","status-window","sound","advanced","profiles","about","home"}) do
+        ctx.key(o.window.frame,"DOWN")
+        ctx.eq(o.window.id,id,"next page in settings")
+    end
+    ctx.modifier("alt",false)
     ctx.eq(cfg.soundChannel,nil,"opening settings leaves the route implicit")
     local audio = o.widgets.sound
     ctx.ok(audio.play,"shared sound picker")

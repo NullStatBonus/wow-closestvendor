@@ -12,6 +12,16 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - The report header is built by `reportText` in `ClosestVendor/Core.lua`.
 - `tests/test_readme.lua` checks the command list and limits in `docs/commands.md`.
 
+## Addon UX
+
+Before changing a screen, audit the current player task, failure states and cues worth keeping. Review an interactive HTML example with representative data and get owner approval before changing visuals. Use public LibThatThat controls for addon presentation. Keep data, decisions and protected actions in the host. Request missing reusable capabilities upstream.
+
+Keep the vendor HUD readable in motion. Use a compact title and unboxed gear. Distinguish low supplies in words and color. Test the secondary picker, Shift-drag, movement cancellation and typing in chat with the tracker open.
+
+Keep Home first, then feature pages, optional Advanced, Profiles and About. Use the shared Profiles page. Match the active profile label to its header without changing stored keys. Group distinct tasks with quiet ruled headings. Fit controls to labels, place related actions left to right and wrap when needed. Keep icon actions unboxed unless explicitly requested. Test the affected flows at narrow and wide sizes on Era and Forever. Start with `tests/ct/test_tracker.lua`, `tests/ct/test_shared.lua` and `tests/ct/test_profiles.lua`.
+
+Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Settings and Profiles** in `guide/index.html` and run `python3 "${WOW_ADDON_UX:-$HOME/projects/wow-addon-ux}/check.py" ClosestVendor` from this repository for Settings changes. This is optional. Keep all required guidance and tests here. Never require that checkout for builds, CI or review. Capture cross-addon decisions there when available and carry each approved rule into the affected host tests.
+
 ## Testing
 
 - Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.

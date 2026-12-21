@@ -13,7 +13,7 @@ function ns.Tracker.New(env)
     local moving, escape, controls
     local demo
     local header = assert(lib.NewForm(f,{
-        {heading=L["Closest Vendor"]},
+        {heading=L["Closest Vendor"],rule=false},
         {description=L["Preview"],visible=function() return demo~=nil end},
     }))
     local gear = assert(lib.NewControl(f, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
@@ -32,19 +32,22 @@ function ns.Tracker.New(env)
     function self.StopDrag()
         if moving then f:StopMovingOrSizing(); moving = nil end
     end
+    local function startDrag(shift)
+        if locked() or shift and not env.shiftDown() then return end
+        moving = true
+        f:StartMoving()
+        return true
+    end
+    local function stopDrag()
+        if not moving then return end
+        self.StopDrag()
+        if not self.Move.active and not locked() then save() end
+    end
     local function drag(frame, shift)
         frame:EnableMouse(true)
         frame:RegisterForDrag("LeftButton")
-        frame:SetScript("OnDragStart",function()
-            if locked() or shift and not env.shiftDown() then return end
-            moving = true
-            f:StartMoving()
-        end)
-        frame:SetScript("OnDragStop",function()
-            if not moving then return end
-            self.StopDrag()
-            if not self.Move.active and not locked() then save() end
-        end)
+        frame:SetScript("OnDragStart",function() startDrag(shift) end)
+        frame:SetScript("OnDragStop",stopDrag)
     end
     drag(f,true)
     drag(header.frame,false)
@@ -58,6 +61,7 @@ function ns.Tracker.New(env)
         else env.go(row) end
     end
     self.list = assert(lib.NewTracker(f,{search=false,fit=true,rowHeight=20,
+        onDragStart=function() return startDrag(true) end, onDragStop=stopDrag,
         items=function() return items end, selected=function() return nil end,
         select=function(id) activate(id) end, secondary=function(id) activate(id,true) end}))
     local function draw(rows)
@@ -67,7 +71,7 @@ function ns.Tracker.New(env)
             local tip = not demo and row.routable and env.choiceTitle and env.choiceTitle(row)
             local key = row.key or tostring(i)
             current[key] = row
-            items[i] = {id=key, title=row.low and L["Low: %s"]:format(row.text) or row.text,
+            items[i] = {id=key, title=row.low and "|cffff4040! "..L["Low: %s"]:format(row.text).."|r" or row.text,
                 secondary=tip and {icon="chevron",title=tip} or nil}
         end
         -- A larger hit target at low scale takes space from the title, not the rows.

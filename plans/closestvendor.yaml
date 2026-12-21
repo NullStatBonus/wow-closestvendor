@@ -191,7 +191,7 @@ sections:
       - "/cvn nav native"
       - "/cvn bags 2"
       - "/cvn bags 200"
-    expect: "Bag space shows Low and your map shows a vendor waypoint. Press Pass."
+    expect: "Bag space shows Low with an exclamation mark and your map shows a vendor waypoint. Press Pass."
     verify:
     - player
     - assertions
@@ -209,7 +209,7 @@ sections:
       pattern: "status window: shown, rows: .*bags low"
       scope: attempt
       label: The status window drew the low Bag space row
-    notes: Only the player can confirm the visible Low label and route.
+    notes: Check the symbol and label even if you cannot distinguish the red text. Only the player can confirm the route.
   - id: cv.s1.2
     title: "Classic Era: make bag space low and click Navigate"
     clients:
@@ -222,7 +222,7 @@ sections:
       - "/cvn nav auto"
       - "/cvn bags 2"
       - "/cvn bags 200"
-    expect: "Bag space shows Low and chat shows the vendor location. Press Pass."
+    expect: "Bag space shows Low with an exclamation mark and chat shows the vendor location. Press Pass."
     verify:
     - player
     - assertions
@@ -240,7 +240,7 @@ sections:
       pattern: "status window: shown, rows: .*bags low"
       scope: attempt
       label: The status window drew the low Bag space row
-    notes: Only the player can confirm the visible Low label and route.
+    notes: Check the symbol and label even if you cannot distinguish the red text. Only the player can confirm the route.
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
     setup: "Needs: the sell question you accepted."

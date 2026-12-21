@@ -2,7 +2,8 @@
 
 ## 1.17.2
 
-- **Fixed: Profiles was missing on WoW Forever.** The page now uses your full name and ruleset.
+- Changed: **Tracker.** Low supplies stand out again. Shift-drag a row to move the tracker without changing your destination.
+- **Fixed: Profiles was missing on WoW Forever.** Your personal profile now shows your full name. Saved assignments stay unchanged.
 - Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
 - Fixed: A second sound switch did not mute reminders. Select Silent on the Sound page.
 - Fixed: The Warning preview showed a toast.

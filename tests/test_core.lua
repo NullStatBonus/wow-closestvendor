@@ -1892,7 +1892,7 @@ eq(#g.hudTimers, 1, "three events, one redraw timer")
 eq(w.frame.shown, false, "not redrawn before the timer")
 flush(g)
 eq(w.frame.shown, true, "bags low: the window shows")
-eq(shownRows(g), "Low: Bag space: 1 free", "with the bag row only")
+eq(shownRows(g), "|cffff4040! Low: Bag space: 1 free|r", "with the bag row only")
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(#g.hudTimers, 1, "the timer is armed again after it fired")
 g.free = 20; flush(g)
@@ -1922,10 +1922,10 @@ g = boot(); login(g); g.autoAccept = false
 g.spells = { [23028] = true, [5504] = true }; g.counts = { [17020] = 3, [5350] = 3, [2288] = 10 }
 g.env.ClosestVendorCharDB.cfg.reagentOff[17020] = true
 g.onEvent("SPELLS_CHANGED"); flush(g)
-eq(shownRows(g), "Low: Arcane Powder: 3", "a low reagent shows even with its warning switched off")
+eq(shownRows(g), "|cffff4040! Low: Arcane Powder: 3|r", "a low reagent shows even with its warning switched off")
 eq(g.popup, nil, "and no question is asked about it")
 g.env.SlashCmdList.CLOSESTVENDOR("hud row reagents always")
-eq(shownRows(g), "Low: Arcane Powder: 3 | Conjured Water: 13", "Reagents always shows conjured water, summed over its ranks")
+eq(shownRows(g), "|cffff4040! Low: Arcane Powder: 3|r | Conjured Water: 13", "Reagents always shows conjured water, summed over its ranks")
 
 -- Clicking a row pins at once, without a question, and is logged.
 g = boot({ tomtom = true }); login(g); g.autoAccept = false
@@ -1999,16 +1999,16 @@ g.env.GetNumSkillLines = function() skillReads = skillReads + 1 return #g.skillL
 g.env.ClosestVendorCharDB.professions.Mining = true
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
-eq(shownRows(g), "Low: Mining: 70/75", "a profession near its cap shows")
+eq(shownRows(g), "|cffff4040! Low: Mining: 70/75|r", "a profession near its cap shows")
 eq(skillReads, 1, "two redraws, skills read once")
 g.skillLines = { { "Mining", 75, 150 } }
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
-eq(shownRows(g), "Low: Mining: 70/75", "no skill event yet: the kept list is used")
+eq(shownRows(g), "|cffff4040! Low: Mining: 70/75|r", "no skill event yet: the kept list is used")
 g.onEvent("SKILL_LINES_CHANGED"); flush(g)
 eq(window(g).frame.shown, false, "skill event: read again, no longer near the cap")
 g.skillLines = { { "Mining", 145, 150 } }
 g.onEvent("SKILL_LINES_CHANGED"); flush(g)
-eq(shownRows(g), "Low: Mining: 145/150", "near the next cap")
+eq(shownRows(g), "|cffff4040! Low: Mining: 145/150|r", "near the next cap")
 for _, name in ipairs({ "ammo", "bags", "durability", "professions", "reagents", "supplies" }) do
     g.env.SlashCmdList.CLOSESTVENDOR("hud row " .. name .. " never")
 end
@@ -2035,7 +2035,7 @@ g = boot(); login(g); flush(g)
 g.env.C_Timer = nil
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
-eq(shownRows(g), "Low: Bag space: 1 free", "no timers: redrawn at once")
+eq(shownRows(g), "|cffff4040! Low: Bag space: 1 free|r", "no timers: redrawn at once")
 
 -- The report header lists the window, anchor and auction settings.
 g = boot(); login(g)
@@ -2544,10 +2544,10 @@ end
 do
     local gg = supplyGame("PRIEST", { { 117, 2 }, { 159, 30 } })
     flush(gg)
-    eq(shownRows(gg), "Low: Food: 2", "mode low: only the low row")
+    eq(shownRows(gg), "|cffff4040! Low: Food: 2|r", "mode low: only the low row")
     gg.env.SlashCmdList.CLOSESTVENDOR("hud row supplies always")
     flush(gg)
-    eq(shownRows(gg), "Low: Food: 2 | Water: 30", "always: food and water")
+    eq(shownRows(gg), "|cffff4040! Low: Food: 2|r | Water: 30", "always: food and water")
     gg.bag[1] = { 117, 40 }
     gg.onEvent("BAG_UPDATE_DELAYED"); flush(gg)
     eq(shownRows(gg), "Food: 40 | Water: 30", "the bags changed: the rows follow")

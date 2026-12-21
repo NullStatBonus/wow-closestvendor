@@ -10,6 +10,8 @@ Edge cases, limitations, and how to report a problem.
 
 ## Settings
 
+**What does ! Low mean?** A count reached its warning threshold. Shift-drag a row to move the unlocked window without starting a route.
+
 **Why does the status window say Preview?** The window shows sample rows during a preview or move. Live rows show only **Closest Vendor** in the title.
 
 **Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.

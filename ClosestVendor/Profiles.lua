@@ -46,9 +46,10 @@ function P.New(db,char,character,first,normalize,before,after)
         if active==character then return "character" end
         return active=="Default" and "default" or "named"
     end
-    function api.scope()
+    function api.scope(display)
         if char.realSettings then return L["Test settings"] end
-        return L["Profile: %s"]:format((active:gsub("|","||")))
+        local shown=display and display(active,character,saved)
+        return L["Profile: %s"]:format(shown or (active:gsub("|","||")))
     end
     local function current()
         return db.settingsProfiles==store and store.saved==saved and store.assigned==assigned

@@ -64,7 +64,7 @@ If a vendor across a zone border is closer than the nearest vendor on your curre
 
 ## Settings profiles
 
-Open **Profiles** between **Advanced** and **About**. The header shows your current profile. Your personal profile uses your character name and realm, or your full name and ruleset on WoW Forever. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
+Open **Profiles** between **Advanced** and **About**. The header shows your current profile. Your personal profile shows your character name and realm on Era, or your full name on WoW Forever. Saved assignments still distinguish rulesets. If names collide, the full saved key identifies the profile. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
 
 **New** creates a profile with factory settings. **Existing Profiles** selects saved settings directly. Changes to a shared profile apply to all characters that use it when they next log in. Check buying preferences before visiting a merchant. A switch cancels pending questions and movement previews.
 
@@ -91,7 +91,7 @@ The built-in route falls back to another method if the game rejects the pin. The
 
 The status window is a lightweight, movable HUD that tracks your supplies and warnings at a glance.
 
-- **Never empty:** Only appears when at least one row qualifies. Rows turn red with a warning symbol and **Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
+- **Never empty:** Only appears when at least one row qualifies. Rows turn red with an **! Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
 - **Visibility per group:** Rows belong to six groups — **Ammo, Reagents, Supplies, Bag space, Durability, Professions** — each set to **Only when low** (default), **Always**, or **Never** in **Appearance > Status window** or with `/cvn hud row <group> low|always|never`.
 - **Routing** · The window expands to show every row without a scrollbar. Click a row to route directly to the closest eligible destination, even when alternatives exist. Preview rows cannot set waypoints. You can type in chat while the status window is visible.
 - **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. Select a seller and press **Set waypoint**. Cancel keeps your current destination.

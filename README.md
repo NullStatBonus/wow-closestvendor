@@ -62,7 +62,7 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
-- **Status window** · Click the cog next to **Closest Vendor** to open settings. A Low label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
+- **Status window** · Click the cog next to **Closest Vendor** to open settings. A red **! Low** label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
 - **Other vendors** · Compare up to four destinations, then select **Set waypoint**. With NorgannonDB, known NPC titles appear beside names.
 - **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.

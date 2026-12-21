@@ -30,14 +30,58 @@ ct.test("fitted rows leave wheel to game, overflow scrolls and returns to fit",f
     ctx.ok(not scroll:IsMouseWheelEnabled())
     ctx.ok(not scroll.ScrollBar:IsShown())
 end)
+-- covers: Status window
+ct.test("HUD recycles warning text and Shift-drag never sets a waypoint",function(ctx)
+    local t,cfg,pos,result,rows=exercise(ctx)
+    cfg.hudLocked=false
+    local row=t.list.Anchor("bags")
+    rows[1].low=true
+    t.Show(rows)
+    ctx.eq(row.title:GetText(),"|cffff4040! Low: Bags|r","warning has color and text")
+    rows[1].low=false
+    t.Show(rows)
+    ctx.eq(row.title:GetText(),"Bags","recycled row clears warning")
+    local function drag(shift,x)
+        ctx.modifier("shift",shift)
+        row:GetScript("OnMouseDown")(row,"LeftButton")
+        row:GetScript("OnDragStart")(row,"LeftButton")
+        t.frame:ClearAllPoints()
+        t.frame:SetPoint("CENTER",UIParent,"CENTER",x,8)
+        ctx.modifier("shift",false)
+        row:GetScript("OnDragStop")(row,"LeftButton")
+    end
+    drag(true,17)
+    ctx.eq(pos.x,17)
+    row:Click()
+    ctx.eq(result.destination,nil,"release after Shift-drag is inert")
+    row:GetScript("OnMouseDown")(row,"LeftButton")
+    ctx.click(row)
+    ctx.eq(result.destination,"bags","fresh click routes")
+    drag(false,24)
+    ctx.eq(pos.x,17)
+    cfg.hudLocked=true
+    drag(true,28)
+    ctx.eq(pos.x,17)
+    cfg.hudLocked=false
+    ctx.combat(true)
+    drag(true,30)
+    ctx.eq(pos.x,17)
+    ctx.combat(false)
+end)
+
 -- covers: Cog button
 ct.test("new gear and title retain drag, lock, Done, Cancel, combat at all three review scales",function(ctx)
     local t,cfg,pos=exercise(ctx)
     local function labels()
         local text={}
-        for _,r in ipairs({t.title:GetRegions()}) do
-            if r:GetObjectType()=="FontString" and r:IsVisible() then text[#text+1]=r:GetText() end
+        local function read(frame)
+            for _,r in ipairs({frame:GetRegions()}) do
+                if r:GetObjectType()=="FontString" and r:IsVisible() then text[#text+1]=r:GetText() end
+                if r:GetObjectType()=="Texture" then ctx.ok(not r:IsVisible(),"no HUD section rule") end
+            end
         end
+        for _,child in ipairs({t.title:GetChildren()}) do read(child) end
+        read(t.title)
         return text
     end
     cfg.hudAlpha,cfg.hudTextAlpha=80,65

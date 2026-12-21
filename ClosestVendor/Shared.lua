@@ -86,7 +86,9 @@ local function surface(lib,o,parent,hud)
     local cfg,key=o.cfg,hud and "hud" or "toast"
     local function visible() return hud or cfg.notificationStyle~="warning" end
     local items,preview={}
-    if not hud then
+    if hud then
+        items[#items+1]={heading=L["Size and position"]}
+    else
         items[#items+1]={description=o.tree.args.appearance.args.notices.args.styleHelp.name}
         items[#items+1]={create=function(f)
             return lib.NewChoiceCards(f,{
@@ -126,6 +128,8 @@ local function surface(lib,o,parent,hud)
     if hud then
         local args=o.tree.args.appearance.args.hud.args
         items[#items+1]={actions={{title=L["Preview"],run=args.preview.func}}}
+        items[#items+1]={heading=args.rowsHeading.name}
+        items[#items+1]={description=args.rowsHelp.name}
         for _,group in ipairs(ns.Status.GROUPS) do
             local opt=args["row"..group]
             items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,

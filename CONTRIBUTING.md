@@ -44,6 +44,8 @@ Behavior is specified in `openspec/specs/`.
 
 A bug fix that restores specified behavior does not need a proposal. Add a test that fails without the fix.
 
+For a UI change, include the player task, an interactive example and evidence for the affected behavior. The [local UX guidance and test paths](AGENTS.md#addon-ux) are sufficient for contributing.
+
 ## Code
 
 - **Match the surrounding code.** Use the same naming, comment density and idiom. Keep each change small and focused.
