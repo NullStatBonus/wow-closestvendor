@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.17.4
+
+- Changed: **About.** Compare active and embedded libraries at a glance. Find chat commands on the CLI tab.
+- Changed: **Advanced.** Recording, Debug report and Clear each explain their action.
+
+## 1.17.3
+
+- Changed: **Windows.** Align the status title with the gear and show when Ammo is available.
+- Changed: **Settings.** Require Default and a bow, crossbow or gun for Ammo controls. Preserve saved choices.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.17.2
+
+- Compare nearby vendors in a shorter list. Choose a destination directly from its card when replacing a waypoint. Appearance and Restock now group related settings in tabs.
+- Changed: **Tracker.** Low supplies stand out again. Shift-drag a row to move the tracker without changing your destination.
+- **Fixed: Profiles was missing on WoW Forever.** Your personal profile now shows your full name. Saved assignments stay unchanged.
+- Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
+- Fixed: A second sound switch did not mute reminders. Select Silent on the Sound page.
+- Fixed: The Warning preview showed a toast.
+- Fixed: You could not choose reagents to buy when warnings were off.
+- Fixed: The settings cog had a gray box. The live title now shows only Closest Vendor.
+
 ## 1.17.1
 
 - **Fixed: Short reports used only one line.** The text area now fills the report window.

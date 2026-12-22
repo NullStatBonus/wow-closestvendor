@@ -20,7 +20,7 @@
       "after": [
         "cv.s33.2"
       ],
-      "live": "Sound opens silently under Appearance with both selectors and Play visible.",
+      "live": "Sound opens silently with its tab underlined, both selectors and Play visible.",
       "window": "sound",
       "scenario": "presentation",
       "check": "sound opens"
@@ -48,7 +48,7 @@
       "after": [
         "cv.s34.3"
       ],
-      "live": "Rows sit below the title with a small gap, borderless chevrons on the right and no scrollbar.",
+      "live": "Rows sit below Closest Vendor and its plain cog with a small gap, borderless chevrons and no scrollbar.",
       "window": "tracker",
       "check": "bag row",
       "scenario": "presentation"
@@ -58,7 +58,7 @@
       "after": [
         "cv.s34.4"
       ],
-      "live": "Vendors show distances and available titles without changing your waypoint.",
+      "live": "The highlight moves while Recommended and your waypoint stay put.",
       "window": "tracker"
     },
     "cv.s34.6": {
@@ -70,7 +70,7 @@
     "cv.s34.7": {
       "place": "here",
       "after": ["cv.s34.6"],
-      "live": "Restock shows three buttons for Ammo, Reagents and Supplies without a second navigation panel.",
+      "live": "Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible.",
       "scenario": "presentation",
       "check": "restock opens"
     },

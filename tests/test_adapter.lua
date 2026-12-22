@@ -28,6 +28,39 @@ end
 local function boom() error("kaboom", 0) end
 
 do
+    local flags = {}
+    local game = {
+        UnitName = function() return "First" end,
+        UnitNameUnmodified = function() return "First", "Last" end,
+        GetRealmName = function() return "Existing Realm" end,
+        RegionalUniqueNamesEnabled = function() return true end,
+        Enum = { GameRule = { HardcoreRuleset=1, RPRuleset=2, PvPRuleset=3 } },
+        C_GameRules = { IsGameRuleActive=function(rule) return flags[rule] == true end },
+    }
+    local a = boot(game)
+    eq(a.profileKey(),"First - Existing Realm","realm key unchanged")
+    game.GetRealmName = function() return "" end
+    eq(a.profileKey(),"First Last - PvE","full regional name")
+    flags[2]=true
+    eq(a.profileKey(),"First Last - RP","roleplaying")
+    flags[3]=true
+    eq(a.profileKey(),"First Last - RP-PvP","both")
+    flags[2]=false
+    eq(a.profileKey(),"First Last - PvP","pvp")
+    flags[1]=true
+    eq(a.profileKey(),"First Last - Hardcore","hardcore")
+    game.UnitNameUnmodified=function() return "First", "Other" end
+    eq(a.profileKey(),"First Other - Hardcore","distinct surname")
+    game.UnitNameUnmodified=function() return "First", "" end
+    eq(a.profileKey(),nil,"missing surname")
+    game.UnitNameUnmodified=function() return "First", "Last" end
+    game.C_GameRules.IsGameRuleActive=boom
+    eq(a.profileKey(),nil,"unknown ruleset")
+    game.RegionalUniqueNamesEnabled=function() return false end
+    eq(a.profileKey(),nil,"no realm or regional name")
+end
+
+do
     local db = {RequireSchema=function() return true end,
         Peek=function(_,kind,id) if kind=="npcs" and id==123 then return {subName="Armorsmith"} end end,
         PeekLocale=function() return {subName="Armurier"} end}
@@ -120,6 +153,13 @@ local function ammoGame(over)
     for k, v in pairs(over or {}) do g[k] = v end
     return g
 end
+eq(boot(ammoGame()).hasAmmoWeapon(),true,"equipped bow")
+local carried=ammoGame({GetInventoryItemID=function() end,C_Container={
+    GetContainerNumSlots=function(bag) return bag==4 and 2 or 0 end,
+    GetContainerItemID=function(_,slot) return slot==2 and 100 or 200 end}})
+eq(boot(carried).hasAmmoWeapon(),true,"bow in last bag slot")
+carried.C_Container.GetContainerItemID=function() return 200 end
+eq(boot(carried).hasAmmoWeapon(),false,"ammo alone does not qualify")
 local kind, count = boot(ammoGame()).ammoStatus()
 eq(kind .. ":" .. count, "arrow:150", "bow with arrows")
 kind, count = boot(ammoGame({ GetInventoryItemID = function(_, slot) return ({ [18] = 100 })[slot] end })).ammoStatus()

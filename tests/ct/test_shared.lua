@@ -13,20 +13,62 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
         local ok,why = o.Open(o.APP,id)
         ctx.ok(ok, id .. " " .. tostring(why or o.failure))
-        ctx.eq(o.window.id,id,id)
+        local parent=o.PATHS[id] and o.PATHS[id][1]
+        ctx.eq(o.window.id,parent or id,id)
+        if parent then ctx.eq(o.tabs[parent],id,"direct link to tab") end
         ctx.eq(o.window.pane,nil,id .. " must not create an AceConfigDialog pane")
         ctx.ok(not o.window.error,id .. " " .. tostring(o.failure))
-        ctx.ok(o.window.form or o.widgets[id] or id=="about",id .. " uses an LTT renderer")
+        ctx.ok(o.window.form or o.widgets[id] or o.window.tabs or id=="about",id .. " uses an LTT renderer")
     end
+    ctx.ok(o.Open(o.APP,"home"))
+    ctx.modifier("alt",true)
+    for _,id in ipairs({"restock","navigation","appearance","advanced","profiles","about","home"}) do
+        ctx.key(o.window.frame,"DOWN")
+        ctx.eq(o.window.id,id,"next page in settings")
+    end
+    ctx.modifier("alt",false)
     ctx.eq(cfg.soundChannel,nil,"opening settings leaves the route implicit")
     local audio = o.widgets.sound
     ctx.ok(audio.play,"shared sound picker")
-    audio.sound.options.set("none")
-    ctx.eq(cfg.remindSound,"none","selection")
     audio.channel.options.set("Dialog")
     ctx.eq(cfg.soundChannel,"Dialog","channel selection")
-    ctx.eq(o.widgets.notifications.audio.channel.options.get(),"Dialog","same channel")
+    audio.sound.options.set("none")
+    ctx.eq(cfg.remindSound,"none","saved Silent")
     o.window.Close()
+    ctx.ok(o.Open(o.APP,"notifications"))
+    local tabs=o.window.tabs
+    ctx.click(tabs.buttons[2])
+    ctx.eq(o.tabs.appearance,"status-window")
+    ctx.click(tabs.buttons[3])
+    ctx.eq(o.tabs.appearance,"sound")
+    ctx.click(tabs.buttons[1])
+    ctx.eq(o.tabs.appearance,"notifications")
+    local form=o.widgets.notifications
+    ctx.eq(form.audio,nil,"visual settings do not own audio")
+    local rows=form.rows
+    local sample=rows[3]
+    ctx.click(sample.control)
+    ctx.click(sample.menu.buttons[2])
+    local sounds,warning=0
+    ns.Adapter.playSound=function() sounds=sounds+1 end
+    ns.Adapter.sampleWarning=function(text) warning=text end
+    ctx.click(rows[2].buttons[2])
+    ctx.eq(cfg.notificationStyle,"warning","warning style")
+    ctx.ok(not rows[6].frame:IsShown() and not rows[7].frame:IsShown(),"no toast or placement on Warning")
+    ctx.click(rows[4].buttons[1])
+    ctx.eq(warning,ns.L["Your equipment needs repair."],"current sample uses warning")
+    ctx.click(rows[2].buttons[1])
+    ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
+    ctx.ok(not rows[4].frame:IsShown(),"inline preview replaces the sample action")
+    if ctx.capture then ctx.capture("Inline notification preview") end
+    ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
+    o.window.Close()
+    ctx.ok(o.Open(o.APP,"sound"))
+    ctx.eq(o.widgets.sound.sound.options.get(),"none","silent after reopen")
+    ctx.eq(o.widgets.sound.play:IsEnabled(),false,"Silent disables Play")
+    o.window.Close()
+    ctx.slash("/cvn test remind")
+    ctx.eq(sounds,0,"preview and reminder stay silent")
 end)
 
 local function field(o,page,key)
@@ -34,7 +76,7 @@ local function field(o,page,key)
     for _,part in ipairs(o.PATHS[page] or {page}) do node=node.args[part] end
     local order=node.args[key].order
     local i=1
-    for _,opt in pairs(node.args) do if opt.name~=" " and opt.order<order then i=i+1 end end
+    for k,opt in pairs(node.args) do if not (k=="intro" and not o.PATHS[page]) and opt.name~=" " and opt.order<order then i=i+1 end end
     return o.window.form.rows[i]
 end
 
@@ -43,10 +85,12 @@ end
 ct.test("shared forms route restock and commit existing settings",function(ctx)
     if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local o,cfg=ctx.ns.Options,ClosestVendorCharDB.cfg
+    ctx.ns.Adapter.hasAmmoWeapon=function() return true end
     for i,id in ipairs({"ammo","reagents","supplies"}) do
         ctx.ok(o.Open(o.APP,"restock"))
-        ctx.click(o.window.form.rows[i+1].buttons[1])
-        ctx.eq(o.window.id,id,"Restock link")
+        ctx.click(o.window.tabs.buttons[i])
+        ctx.eq(o.window.id,"restock","tab stays in Restock")
+        ctx.eq(o.tabs.restock,id,"Restock tab")
     end
     ctx.ok(o.Open(o.APP,"ammo"))
     local buy=field(o,"ammo","ammoBuyEnabled").control
@@ -91,6 +135,18 @@ ct.test("shared reagent labels follow the item cache",
     local form=o.window.form
     local row=field(o,"reagents","item17020")
     ctx.ok(row.control,"mage reagent")
+    local cfg=ClosestVendorCharDB.cfg
+    cfg.reagentsEnabled=false
+    cfg.reagentBuyEnabled=true
+    o.Refresh()
+    ctx.ok(row.control:IsEnabled(),"also editable for buying alone")
+    local prompt=cfg.reagentBuyPrompt
+    ctx.click(row.control)
+    ctx.ok(cfg.reagentOff[17020],"excluded from shared shopping list")
+    ctx.eq(cfg.reagentBuyPrompt,prompt,"preserves purchase approval")
+    for _,item in ipairs(ctx.ns.Reagents.Watched("MAGE",function() return true end,cfg.reagentOff)) do
+        ctx.ok(item.id~=17020,"excluded from merchant list")
+    end
     local reads=0
     o.itemName=function(id) if id==17020 then reads=reads+1;return "Localized powder" end end
     o.Refresh()
@@ -120,12 +176,22 @@ ct.test("shared choices require confirmation",function(ctx)
     if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local chosen
     local view = ctx.ns.Shared.Vendors("Other vendors", {
-        {id=1,text="Merchant",func=function() chosen=1 end},
+        {id=1,name="Merchant",detail="Ironforge · 320 yd",checked=true,func=function() chosen=1 end},
         {id=2,text="Merchant",func=function() chosen=2 end},
     })
     ctx.eq(view.list.frame:GetScript("OnKeyDown"),nil,"idle picker has no key handler")
-    ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"vendor list leaves typing to search")
+    ctx.eq(view.list.frame:IsKeyboardEnabled(),false,"idle picker leaves typing alone")
+    ctx.eq(view.list.search,nil,"no search for at most four vendors")
+    ctx.eq(view.list.current.id,"1","recommended vendor preselected")
+    ctx.ok(view.body:GetHeight()<=view.scroll:GetHeight(),"vendor list fits")
+    local stale=view.buttons[1]:GetScript("OnClick")
+    ctx.eq(view.list.current.detail,"Ironforge · 320 yd")
+    ctx.eq(view.list.current.trailing,"Recommended")
+    local two=view.frame:GetHeight()
+    ctx.ok(two<230,"two vendors fit a compact window")
     ctx.click(view.list.rows[2])
+    ctx.eq(view.list.filtered[1].trailing,"Recommended","recommendation stays with first vendor")
+    ctx.eq(view.list.current.id,"2","active highlight moves")
     ctx.eq(chosen,nil,"selection is silent")
     ctx.click(view.buttons[1])
     ctx.eq(chosen,2,"pins only on explicit action")
@@ -133,18 +199,46 @@ ct.test("shared choices require confirmation",function(ctx)
         {text="Other",func=function() chosen=3 end},
     })
     ctx.eq(reopened,view,"reuse one window")
-    ctx.click(view.list.rows[1])
-    ctx.type(view.list.search,"absent")
-    ctx.eq(#view.list.filtered,0,"no matching rows")
-    ctx.eq(view.buttons[1]:IsEnabled(),false,"filtered selection cleared")
-    view.Close()
+    ctx.ok(reopened.frame:GetHeight()<two,"one row shrinks window")
+    ctx.eq(reopened.surface.text:GetText(),"New search","uses query title on reuse")
+    ctx.eq(reopened.list.current,nil,"no stale choice")
+    ctx.ok(not reopened.buttons[1]:IsEnabled(),"a missing default needs explicit selection")
+    ctx.click(reopened.buttons[2])
     ctx.eq(chosen,2,"cancel keeps the prior choice")
     local third=ctx.ns.Shared.Vendors("Different order",{
         {npc=302,text="Merchant",func=function() chosen=302 end},
         {npc=301,text="Merchant",func=function() chosen=301 end}})
     ctx.click(third.list.rows[1])
+    stale(third.buttons[1])
+    ctx.eq(chosen,2,"stale waypoint click ignored after reuse")
     ctx.click(third.buttons[1])
     ctx.eq(chosen,302,"identity belongs to NPC, not index")
+end)
+
+-- covers: Notification sound channel
+ct.test("sound picker changes scope on a profile swap with the same cue",function(ctx)
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
+    local o=ctx.ns.Options
+    ctx.ok(o.Open(nil,"sound"))
+    local picker=o.widgets.sound
+    local scope=picker.sound.options.scope
+    local owner=scope()
+    local cue=picker.sound.options.get()
+    ctx.ns.Adapter.playSound=function() return false end
+    ctx.click(picker.play)
+    local function failed()
+        for _,r in ipairs({picker.frame:GetRegions()}) do
+            if r:GetObjectType()=="FontString" and r:IsVisible() and r:GetText()==ctx.ns.L["Playback failed."] then return true end
+        end
+    end
+    ctx.ok(failed(),"failure visible in current profile")
+    local api=o.profiles
+    ctx.ok(api.apply("create","Quiet",api.read().active))
+    ctx.ok(o.Open(nil,"sound"))
+    ctx.eq(picker.sound.options.get(),cue,"unchanged cue")
+    ctx.ok(owner~=scope(),"fresh scope despite stable settings table")
+    ctx.ok(not failed(),"previous profile failure cleared")
+    o.window.Close()
 end)
 
 -- covers: Shared support copy
@@ -275,4 +369,39 @@ ct.test("shared support copy opens without AceGUI",function(ctx)
     report.Close()
     ctx.ok(not editor:HasFocus(),"closing releases the keyboard")
     ctx.eq(ClosestVendorReport,nil,"no fallback frame: "..tostring(report.reason))
+end)
+
+-- covers: Ammo availability
+ct.test("Window review Ammo needs Default and a compatible weapon",function(ctx)
+    local o,a=ctx.ns.Options,ctx.ns.Adapter
+    if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
+    local cfg=ClosestVendorCharDB.cfg
+    local saved=cfg.ammoEnabled
+    for _,case in ipairs({{"default",false},{"named",true},{"character",false},{"default",true}}) do
+        o.profiles.kind=function() return case[1] end
+        a.hasAmmoWeapon=function() return case[2] end
+        ctx.fire("BAG_UPDATE_DELAYED")
+        local allowed=case[1]=="default" and case[2]
+        ctx.ok(o.Open(o.APP,"home"))
+        ctx.eq(field(o,"home","ammoEnabled").control:IsEnabled(),allowed)
+        ctx.ok(o.Open(o.APP,"ammo"))
+        local buy=field(o,"ammo","ammoBuyEnabled").control
+        ctx.eq(buy:IsEnabled(),allowed)
+        if ctx.capture then ctx.capture(case[1]..tostring(case[2])) end
+        ctx.ok(o.Open(o.APP,"status-window"))
+        ctx.eq(cfg.ammoEnabled,saved)
+    end
+end)
+
+-- covers: Settings landmarks
+ct.test("shared About shows CLI separately and returns to the summary",function(ctx)
+    local o=ctx.ns.Options
+    ctx.ok(o.Open(o.APP,"about"))
+    local tabs=o.window.tabs
+    ctx.eq(#tabs.buttons,2)
+    ctx.eq(tabs.buttons[2].title:GetText(),"CLI")
+    ctx.click(tabs.buttons[2])
+    ctx.ok(tabs.buttons[2]:IsVisible())
+    ctx.click(tabs.buttons[1])
+    ctx.ok(tabs.buttons[1]:IsVisible())
 end)

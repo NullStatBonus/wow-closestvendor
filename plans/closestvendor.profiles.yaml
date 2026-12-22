@@ -57,7 +57,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.17.1 or newer.
+    expect: The ClosestVendor version is 1.17.4 or newer.
     verify:
     - assertions
     call:
@@ -70,9 +70,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11701
-      label: ClosestVendor is 1.17.1 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.1 is 11701. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s36.2
     title: Turn on Lua errors and debug logging
     auto: true
@@ -108,7 +108,7 @@ sections:
       text: Press Run to open Profiles.
       commands:
       - "/cvn settings profiles"
-    expect: Profiles shows why changes are unavailable during testing and hides the editing controls. Press Pass.
+    expect: Profiles appears between Advanced and About, shows Test settings in the header and explains why editing controls are hidden. Press Pass.
     verify: [player]
     notes: Only the player can check native rendering. Offline checks cover profile edits outside test settings.
 - id: s38

@@ -44,7 +44,7 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 ## What it watches
 
-**Profiles** · Open `/cvn settings profiles` to share settings and window positions. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
+**Profiles** · Open `/cvn settings profiles` to share settings and window positions. The header names your active profile. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
 
 Change thresholds for the active profile in `/cvn` or via [slash commands](docs/commands.md):
 
@@ -62,9 +62,9 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
-- **Status window** · A Low label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
-- **Other vendors** · Compare up to four destinations, then select **Set waypoint**. With NorgannonDB, known NPC titles appear beside names.
-- **Notifications** · Choose Toast or Warning. Use **Sound** to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
+- **Status window** · Click the cog next to **Closest Vendor** to open settings. A red **! Low** label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
+- **Other vendors** · The recommended vendor starts selected. Compare up to four destinations and press **Set waypoint** to confirm. With NorgannonDB, known NPC titles appear beside names.
+- **Notifications** · Under **Appearance**, use the **Notifications** tab to preview a Toast or Warning. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup

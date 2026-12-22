@@ -10,9 +10,13 @@ Edge cases, limitations, and how to report a problem.
 
 ## Settings
 
+**What does ! Low mean?** A count reached its warning threshold. Shift-drag a row to move the unlocked window without starting a route.
+
+**Why does the status window say Preview?** The window shows sample rows during a preview or move. Live rows show only **Closest Vendor** in the title.
+
 **Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.
 
-**Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. Profiles needs a valid character and realm. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.
+**Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. If the game cannot identify your character, use `/reload` and try again. If the saved profile cannot load, keep your saved variables and use `/cvn log` to report the problem. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.
 
 **Why did a purchase wait?** Only one question can be open. Answer it, then reopen the merchant window to review the current offer. Closing a question never buys an item.
 
@@ -20,7 +24,7 @@ Edge cases, limitations, and how to report a problem.
 
 ## Vendors, trainers & reputation
 
-**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the borderless chevron at the right edge to compare other vendors. The arrow appears only when alternatives exist.
+**Why did clicking a row set a waypoint?** Clicking a row routes to the closest eligible destination. Use the borderless chevron at the right edge to compare other vendors. The arrow appears only when alternatives exist. The highlighted row starts on the recommended vendor. Changing this selection leaves the waypoint alone until you press **Set waypoint**. In **Choose a destination**, clicking **This map** or **Closest** sets the waypoint immediately.
 
 - **Reputation & faction:** Opposite-faction vendors are always skipped. Each character remembers vendors, trainers, and auctioneers seen as **Unfriendly or Hostile** (target, mouseover, or nameplate) — including goblin auction houses — and skips them. Neutral vendors taught by another character (such as faction/clan quartermasters) are used only after the current character has seen them at Neutral or better or opened them.
 - **Unvisited trainers:** Without NorgannonDB, you must open a profession trainer once before Closest Vendor can route to one. It watches only professions it has seen at a trainer or in your crafting window, and re-learns trainer names if you change client language.
@@ -50,7 +54,7 @@ Edge cases, limitations, and how to report a problem.
 ## Other
 
 - The status window may lag a fraction of a second behind rapid bag/ammo/skill changes. If a UI scale change pushes it off-screen, run `/cvn hud reset`.
-- A saved sound pack that becomes unavailable keeps its name and stays silent. Play stays disabled until the pack returns or you select another cue. Check the volume slider for the selected channel. None is silent.
+- A saved sound pack that becomes unavailable keeps its name and stays silent. Play stays disabled until the pack returns or you select another cue. Check the volume slider for the selected channel. Choose **Silent** to mute reminder sounds.
 - If a vendor has no title, NorgannonDB is absent, incompatible or missing the role. You can still compare distances and select a destination.
 - Addon text is currently English only — see [localization.md](localization.md) to contribute translations.
 

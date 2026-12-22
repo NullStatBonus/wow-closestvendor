@@ -22,7 +22,7 @@ Run `make plan` before handing off a plan. With both pinned Blizzard UI sources 
 
 ## Raising the CheckThat pin
 
-CI and the release workflow run `make test-ct` and `make plan` with a pinned CheckThat commit. Each plan runs offline on Era and Forever. Raise the pin when a ct test needs a newer `ct test` or fake client.
+Manual CI and the release workflow run `make test-ct` and `make plan` with a pinned CheckThat commit. Each plan runs offline on Era and Forever. Raise the pin when a ct test needs a newer `ct test` or fake client.
 
 1. Clone CheckThat outside this repository and check out the new commit.
 2. Run `make test-ct plan CT=<clone>/tools/ct` here.

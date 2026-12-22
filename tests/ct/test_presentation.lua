@@ -8,13 +8,14 @@ ct.test("presentation plan",{
     ctx.eq(ctx.entry("external"),"not found","base data")
     ctx.eq(ctx.entry("nav"),ct.client=="forever" and "native" or "chat","client routing")
     ctx.run("start")
-    ctx.ok(ctx.entry("version")>=11701,"version")
+    ctx.ok(ctx.entry("version")>=11704,"version")
     ctx.slash("/cvn debug on")
     ctx.reload()
     ctx.ok(ClosestVendorCharDB.realSettings,"restored after reload")
     ctx.slash("/cvn settings sound")
     local o=ctx.ns.Options
-    ctx.eq(o.window.id,"sound","sound opens")
+    ctx.eq(o.window.id,"appearance","opens Appearance")
+    ctx.eq(o.tabs.appearance,"sound","sound opens")
     local picker=o.widgets.sound
     picker.channel.options.set("Master")
     ctx.advance(2)

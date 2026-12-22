@@ -13,7 +13,14 @@ local function boot(opts, class, cfg)
                 Notify=function(app) reg:NotifyChange(app) end,
             } end
         end} end
+        if method=="NewProfilesPage" then return {
+            NewProfilesPage=function(host)
+                rec.readProfile=host.read
+                return {id="profiles",render=function() end}
+            end,
+        } end
         if method=="NewSettingsWindow" then return {
+            NewTabbedPage=function(p) p.render=function() end;return p end,
             NewFeaturePage=function() return function() end end,
             NewFormPage=function(p) p.render=function() end;return p end,
             NewSettingsWindow=function(host)
@@ -74,7 +81,8 @@ end
 eq(pages.navigation.args.vendorMode,nil,"no second destination control on Navigation")
 eq(pages.appearance.args.notices.args.autoNotice,nil,"On-screen notice is on Home, not Appearance")
 for _,key in ipairs({"home","restock","ammo","reagents","supplies","navigation","appearance","sound","advanced"}) do
-    eq(type(pages[key].args.intro.name),"string","page explains its purpose: "..key)
+    local intro=pages[key].args.intro.name
+    eq(type(type(intro)=="function" and intro() or intro),"string","page explains its purpose: "..key)
     eq(pages[key].args.intro.order,0,"intro comes first; Ace sorts negative orders last")
 end
 for _,key in ipairs({"notices","hud"}) do
@@ -83,7 +91,7 @@ end
 eq(pages.ammo.args.buyingHelp.order<pages.ammo.args.ammoBuyEnabled.order,true,"purchase consequence is shown before decision")
 eq(pages.reagents.args.buyingHelp.name:find("without confirmation",1,true)~=nil,true,"automatic buying consequence visible")
 eq(pages.appearance.args.notices.args.styleHelp.name:find("does not change your settings",1,true)~=nil,true,"safe preview meaning visible")
-eq(pages.advanced.args.debugHelp.name:find("repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
+eq(pages.advanced.args.debugHelp.name:find("Repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
 local bag=pages.home.args["bags.threshold"]
 bag.set(nil,4);eq(c.bagThreshold,4,"shared setter writes storage");eq(changed(),1,"refresh")
 ns.Commands.Run(c,"set bags.threshold 7");eq(bag.get(),7,"CLI/UI parity")
@@ -148,20 +156,40 @@ pick[4](pick[1],pick[2],pick[3]);eq(c.hudColor,"000000","cancel restores origina
 ns.Options.Register(c,{},function()end,"MAGE");eq(r.registrations,1,"no duplicate registration")
 ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens through LTT")
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
-ns.Options.Open(p,"ammo");eq(r.page,"ammo","a Restock page opens by its own name")
-ns.Options.Open(p,"sound");eq(r.page,"sound","the Sound tab opens by name")
-eq(#r.host.pages,12,"all shared settings routes")
-local parents={ammo="restock",reagents="restock",supplies="restock",notifications="appearance",["status-window"]="appearance",sound="appearance"}
-local parent
+ns.Options.Open(p,"ammo");eq(r.page,"restock","a Restock tab opens by its own name");eq(ns.Options.tabs.restock,"ammo")
+ns.Options.Open(p,"sound");eq(r.page,"appearance","the Sound tab opens by name");eq(ns.Options.tabs.appearance,"sound")
+eq(r.host.personalProfiles,true,"personal profile display")
+eq(r.host.formLayout.headings,"rule","section headings")
+eq(r.host.formLayout.actions,"flow","inline actions")
+eq(r.host.formLayout.maxWidth,600,"form width")
+eq(#r.host.pages,7,"one route per sidebar heading")
+eq(r.host.pages[5].id,"advanced","advanced before profiles")
+eq(r.host.pages[6].id,"profiles","profiles available without storage")
+eq(r.host.pages[7].id,"about","about remains last")
+eq(r.readProfile(),nil,"locked without a profile store")
 for _,page in ipairs(r.host.pages) do
-    if not page.sub then parent=page.id end
-    eq(page.sub and parent or nil,parents[page.id],"sidebar parent for "..page.id)
+    eq(page.sub,nil,"the sidebar has no duplicate tab links")
+    if page.tabs then
+        local expected=page.id=="appearance" and "notifications,status-window,sound" or "ammo,reagents,supplies"
+        eq(page.tabs[1].id..","..page.tabs[2].id..","..page.tabs[3].id,expected,page.id.." tab order")
+    end
 end
 eq(r.categories,0,"no second Ace settings UI")
 -- Reagent toggles name the item in the player's language when the game has it, English before.
 do
     local args = r.tree.args.restock.args.reagents.args
     local t = args.item17020
+    eq(args.itemsHeading.order<t.order and args.itemsHeading.order>args.reagentThreshold.order,true,"item choices have a separate heading")
+    c.reagentsEnabled=false
+    c.reagentBuyEnabled=true
+    eq(t.disabled(),false,"items still used for purchases")
+    eq(args.reagentThreshold.disabled(),true,"warning threshold independent")
+    eq(args.reagentBuyTarget.disabled(),false,"buy target independent")
+    c.reagentBuyEnabled=false
+    eq(t.disabled(),true,"both off")
+    c.reagentsEnabled=true
+    eq(t.disabled(),false,"items still used for warnings")
+    eq(args.reagentBuyTarget.disabled(),true,"buying still off")
     eq(type(t.name), "function", "reagent label is computed when shown")
     eq(t.name(), "Reagent: Arcane Powder", "English until the game has the name")
     ns.Options.itemName = function(id) return id == 17020 and "Arkanpulver" or nil end

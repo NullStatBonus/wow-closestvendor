@@ -80,8 +80,12 @@ local function askPurchase(which,area,text,accept,lines,current)
 end
 
 -- What ns.Ammo needs when a merchant opens: all game reads and the purchase go through the Adapter.
+-- A carried weapon unlocks the settings. Only an equipped weapon determines live ammo.
+local function activeAmmo()
+    if ns.Options.profiles and ns.Options.profiles.kind()=="default" then return A.ammoStatus() end
+end
 local AMMO_ENV = {
-    kind = function() return (A.ammoStatus()) end,
+    kind = function() return (activeAmmo()) end,
     equippedID = A.equippedAmmoID,
     level = A.level,
     offers = A.merchantAmmo,
@@ -514,7 +518,7 @@ local REAGENT_ENV = {
 
 -- What Status.Snapshot reads. Skills are kept until SKILL_LINES_CHANGED says they changed.
 local STATUS_SRC = {
-    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = A.ammoStatus,
+    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = activeAmmo,
     knows = A.knowsSpell, itemCount = A.itemCount, itemName = A.itemName,
     supplies = supplyState,
     trainerTiers = function() return trainerTiers() end,
@@ -661,7 +665,8 @@ local function choiceMenu(title,items,anchor)
             if role then
                 roles=roles+1
                 local name = item.name or item.text
-                item.text=L["%s — %s%s"]:format(name,role,item.text:sub(#name+1))
+                item.name=L["%s — %s"]:format(name,role)
+                item.text=item.name..item.text:sub(#name+1)
             end
         end
         log.Add(("vendor roles: %d of %d"):format(roles,#items))
@@ -689,7 +694,7 @@ local function buildWindow()
         end,
         -- The row's arrow: shown with this tooltip title when there is another seller to choose.
         choiceTitle = function(row)
-            if not (controller and ns.Shared and ns.LTTProvider(17,"NewWindow","NewTracker","NewStatus")) then return nil end
+            if not (controller and ns.Shared and ns.LTTProvider(17,"NewWindow","NewTracker")) then return nil end
             return controller.ChoiceTitle(row.kind, row.id)
         end,
         choose = function(row, anchor)
@@ -697,7 +702,7 @@ local function buildWindow()
             if not c then return end
             local items = {}
             for i, e in ipairs(c.entries) do
-                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, checked = e.default, func = function()
+                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, detail = e.detail, checked = e.default, func = function()
                     log.Add("choice: " .. row.key .. " -> " .. tostring(e.v[2]))
                     endShows()
                     if not controller.Pick(row.kind, row.id, e) then log.Add("choice: nothing pinned") end
@@ -867,7 +872,7 @@ local runStarted, runEnded, runGone
 
 local function start()
     if ns.Profiles then
-        ns.Options.profiles=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
+        ns.Options.profiles,ns.Options.profileReason=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
     end
     log.Add("---- login ----")
     if CHAR.realSettings then
@@ -896,7 +901,7 @@ local function start()
         buckets = buckets,
         sourceOf = sourceOf,
         nav = nav,
-        ammo = A.ammoStatus,
+        ammo = activeAmmo,
         reagents = reagentList,
         supplies = supplyState,
         confirm = function(kind, v, accept, count, trade, two, decline)
@@ -905,8 +910,8 @@ local function start()
                 ask(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline })
                 return
             end
-            local text = ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
-            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst=two.mapFirst, decline = decline })
+            local text, cards = ns.Controller.Destinations(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
+            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst = two.mapFirst, destinations = cards, decline = decline })
         end,
         cancelConfirm = closeQuestions,
         questionOpen = function() return decisions.Shown(POPUP) or decisions.Shown(POPUP_MAP) or decisions.Shown(POPUP_DIST) end,
@@ -961,6 +966,8 @@ local function start()
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
     ns.Options.Sample = function(text)
+        if A.hideSamples then A.hideSamples() end
+        if sampleToast then sampleToast.Hide() end
         if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
         elseif sampleToast then sampleToast.Show(text, 5) end
     end
@@ -1296,6 +1303,9 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     end
     -- Only the player's own gear, casts and pet matter; party and raid members fire these too.
     if (event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_PET") and arg1 ~= "player" then return end
+    if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="UNIT_INVENTORY_CHANGED" then
+        ns.Options.AmmoChanged()
+    end
     if event == "UPDATE_INVENTORY_DURABILITY" or event == "UNIT_INVENTORY_CHANGED" then
         evaluateSoon() -- not logged one by one: the burst gets one line
         return

@@ -3,7 +3,7 @@ local L = ns.L
 ns.Tracker = {}
 
 function ns.Tracker.New(env)
-    local lib = assert(ns.LTTProvider(17, "NewPanel", "NewControl", "NewTracker", "NewForm", "NewStatus", "ApplySurface", "NewMove"))
+    local lib = assert(ns.LTTProvider(17, "NewPanel", "NewControl", "NewTracker", "NewForm", "ApplySurface", "NewMove"))
     local cfg, pos = env.cfg, env.pos
     -- Unpainted root owns the saved position and the client's Escape registration.
     local f = CreateFrame("Frame",env.escape and "ClosestVendorTracker",UIParent)
@@ -11,12 +11,15 @@ function ns.Tracker.New(env)
     panel:SetAllPoints()
     local self = {frame=f}
     local moving, escape, controls
-    local header = lib.NewStatus(f)
+    local demo
+    local header = assert(lib.NewForm(f,{
+        {heading=L["Closest Vendor"],rule=false},
+        {description=L["Preview"],visible=function() return demo~=nil end},
+    },nil,{headings="rule"}))
     local gear = assert(lib.NewControl(f, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
         run=function() env.openSettings() end}))
     self.title, self.gear = header.frame, gear
     header.frame:SetPoint("TOPLEFT",8,-8)
-    gear.frame:SetPoint("TOPRIGHT",-8,-8)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:Hide()
@@ -29,24 +32,27 @@ function ns.Tracker.New(env)
     function self.StopDrag()
         if moving then f:StopMovingOrSizing(); moving = nil end
     end
+    local function startDrag(shift)
+        if locked() or shift and not env.shiftDown() then return end
+        moving = true
+        f:StartMoving()
+        return true
+    end
+    local function stopDrag()
+        if not moving then return end
+        self.StopDrag()
+        if not self.Move.active and not locked() then save() end
+    end
     local function drag(frame, shift)
         frame:EnableMouse(true)
         frame:RegisterForDrag("LeftButton")
-        frame:SetScript("OnDragStart",function()
-            if locked() or shift and not env.shiftDown() then return end
-            moving = true
-            f:StartMoving()
-        end)
-        frame:SetScript("OnDragStop",function()
-            if not moving then return end
-            self.StopDrag()
-            if not self.Move.active and not locked() then save() end
-        end)
+        frame:SetScript("OnDragStart",function() startDrag(shift) end)
+        frame:SetScript("OnDragStop",stopDrag)
     end
     drag(f,true)
     drag(header.frame,false)
 
-    local real, demo, current, items = {}, nil, {}, {}
+    local real, current, items = {}, {}, {}
     local function activate(id, secondary)
         local row = current[id]
         if not row or demo or moving or self.Move.active or not row.routable then return end
@@ -55,6 +61,7 @@ function ns.Tracker.New(env)
         else env.go(row) end
     end
     self.list = assert(lib.NewTracker(f,{search=false,fit=true,rowHeight=20,
+        onDragStart=function() return startDrag(true) end, onDragStop=stopDrag,
         items=function() return items end, selected=function() return nil end,
         select=function(id) activate(id) end, secondary=function(id) activate(id,true) end}))
     local function draw(rows)
@@ -64,12 +71,15 @@ function ns.Tracker.New(env)
             local tip = not demo and row.routable and env.choiceTitle and env.choiceTitle(row)
             local key = row.key or tostring(i)
             current[key] = row
-            items[i] = {id=key, title=row.low and L["Low: %s"]:format(row.text) or row.text,
+            items[i] = {id=key, title=row.low and "|cffff4040! "..L["Low: %s"]:format(row.text).."|r" or row.text,
                 secondary=tip and {icon="chevron",title=tip} or nil}
         end
-        local top = math.max(gear.frame:GetHeight()*gear.frame:GetScale(),header.Render(160,"info",
-            L["Closest Vendor"],demo and L["Preview"] or L["Status"]))+12
-        local width = 164+gear.frame:GetWidth()*gear.frame:GetScale()
+        -- A larger hit target at low scale takes space from the title, not the rows.
+        local width, gearScale = 196, gear.frame:GetScale()
+        local titleHeight = header.Refresh(width-gear.frame:GetWidth()*gearScale-4)
+        local gearHeight=gear.frame:GetHeight()*gearScale
+        header.frame:SetPoint("TOPLEFT",8,-8-math.max(0,(gearHeight-titleHeight+4)/2))
+        local top = math.max(gearHeight,titleHeight)+12
         self.list.frame:SetPoint("TOPLEFT",8,-top)
         local ok,h = self.list.Refresh(width,math.max(20,UIParent:GetHeight()/f:GetScale()-top-24))
         assert(ok,h)
@@ -92,7 +102,9 @@ function ns.Tracker.New(env)
     function self.Apply(preview)
         local scale = math.max(.5,math.min(2,(tonumber(cfg.hudScale) or 100)/100))
         f:SetScale(scale)
-        gear.frame:SetScale(math.max(1,1/scale))
+        local gearScale = math.max(1,1/scale)
+        gear.frame:SetScale(gearScale)
+        gear.frame:SetPoint("TOPRIGHT",-8/gearScale,-8/gearScale)
         local r,g,b = ns.Status.Color(cfg.hudColor)
         if type(preview)=="table" then r,g,b=unpack(preview) end
         surface.fill:SetColorTexture(r or 0,g or 0,b or 0,1)
@@ -100,7 +112,7 @@ function ns.Tracker.New(env)
         local ink = math.max(20,math.min(100,tonumber(cfg.hudTextAlpha) or 100))/100
         lib.ApplySurface(surface,bg,ink,ink,bg)
         header.frame:SetAlpha(ink)
-        gear.SetOpacity(bg,ink,ink,bg)
+        gear.SetOpacity(0,ink,ink,0)
         -- Minor 17 has no tracker ink channel. The HUD never requests row keyboard focus.
         self.list.frame:SetAlpha(ink)
         if locked() then self.StopDrag();self.Move.Cancel() end

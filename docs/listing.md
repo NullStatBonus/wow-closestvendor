@@ -48,14 +48,14 @@ Stop tabbing out to look up where to repair, dump full bags, or restock mid-ques
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/ui-showcase.jpg)
 
-- **Compare vendors** · A Low label marks rows that need attention. Click a row for the closest destination. Use the borderless chevron on the right to compare distances and known NPC titles from optional NorgannonDB. Select **Set waypoint** to start navigation.
-- **Notification sounds** · Choose Toast or Warning. Select a game or sound-pack cue, choose its volume channel and press Play to listen.
+- **Compare vendors** · A red **! Low** label marks rows that need attention. Click a row for the closest destination. Use the borderless chevron on the right to compare distances and known NPC titles from optional NorgannonDB. The recommended vendor starts selected. Press **Set waypoint** to start navigation.
+- **Notification sounds** · Use the Notifications tab in Appearance to preview a Toast or Warning. Under Sound, choose Silent or select a game or sound-pack cue and its volume channel. Press Play to listen.
 - **Find supplies before you run out:** type `/cvn find Moonberry Juice` (or use **Find supplies** on Home) to see the closest known sellers of any food, drink, pet food, or class reagent and set a waypoint in one click.
 - **Try it safely in 10 seconds:** type `/cvn demo` for an interactive tour of prompts, toasts, and routes (your previous waypoint is restored when it ends), or `/cvn preview notice/hud/prompt` for a single safe sample.
 
 ### Get started
 
-Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings (also under **Options > AddOns > Closest Vendor**). Choose **Restock** to open Ammo, Reagents or Supplies. Use **Profiles** to share thresholds, restock rules, sounds and window positions, or keep separate settings for each character. See the [Commands & Settings Reference](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/commands.md) and [Player Guide](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/guide.md) on GitHub for full details.
+Install and type `/cvn demo` for a quick tour, or `/cvn` to open settings. The cog on the status window opens the same page (also under **Options > AddOns > Closest Vendor**). Choose **Restock** to open Ammo, Reagents or Supplies. On Classic Era and WoW Forever, use **Profiles** to share thresholds, restock rules, sounds and window positions, or keep separate settings for each character. See the [Commands & Settings Reference](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/commands.md) and [Player Guide](https://github.com/NullStatBonus/wow-closestvendor/blob/main/docs/guide.md) on GitHub for full details.
 
 ### Good to know
 

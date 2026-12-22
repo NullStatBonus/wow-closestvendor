@@ -71,3 +71,19 @@ The addon SHALL present one LTT decision at a time. It SHALL identify both alter
 #### Scenario: Competing requests
 - **WHEN** another owner asks while a question is open
 - **THEN** neither action runs from the conflict and no answer is replayed
+
+### Requirement: Consistent settings and window actions
+ClosestVendor SHALL use the shared Close button for addon windows, explain Settings sections, and present Enable debug recording, Show debug report and Clear recording in order. Ammo controls SHALL require the Default profile and an equipped or carried bow, crossbow or gun. Unavailable controls SHALL retain saved values.
+
+#### Scenario: Review the controls
+- **WHEN** a player opens Advanced and inspects Debug
+- **THEN** the recording toggle precedes report and clear actions
+- **AND** closing Settings leaves the selected profile intact
+
+### Requirement: Settings diagnostics and command reference
+Closest Vendor SHALL present Recording, Debug report and Clear with separate instructions. About SHALL show version, purpose, a getting started tip and library status in one column. CLI SHALL list chat commands separately.
+
+#### Scenario: Inspect loaded versions
+- **WHEN** a player opens About with the bundled provider
+- **THEN** each library shows embedded and active versions and status without a separate expansion action
+- **AND** choosing CLI and returning to About retains the active profile

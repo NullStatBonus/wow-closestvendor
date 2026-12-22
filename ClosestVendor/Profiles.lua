@@ -16,8 +16,11 @@ local function snapshot(source)
 end
 
 function P.New(db,char,character,first,normalize,before,after)
-    if not character then return end
-    local store=db.settingsProfiles or {saved={},assigned={}}
+    if not character then
+        return nil,L["Could not identify this character. Reload the interface and try again."]
+    end
+    local store=db.settingsProfiles
+    if store==nil then store={saved={},assigned={}} end
     if type(store)~="table" or type(store.saved)~="table" or type(store.assigned)~="table" then return end
     local saved,assigned=store.saved,store.assigned
     local active=assigned[character]
@@ -43,9 +46,10 @@ function P.New(db,char,character,first,normalize,before,after)
         if active==character then return "character" end
         return active=="Default" and "default" or "named"
     end
-    function api.scope()
+    function api.scope(display)
         if char.realSettings then return L["Test settings"] end
-        return L["Profile: %s"]:format(active)
+        local shown=display and display(active,character,saved)
+        return L["Profile: %s"]:format(shown or (active:gsub("|","||")))
     end
     local function current()
         return db.settingsProfiles==store and store.saved==saved and store.assigned==assigned
