@@ -75,3 +75,101 @@ ct.test("decision quote expires on change and cannot replay",function(ctx)
     ctx.click(d.Current().cancel)
     ctx.eq(calls,1,"cancel retry")
 end)
+
+local STATE={player={faction="Alliance"},location={mapID=1453,x=0.5,y=0.5},
+    bags={[0]={size=21,slots={{id=117,count=7}}}}}
+local function quiet(ctx)
+    setup(ctx)
+    ctx.slash("/cvn debug on")
+    for _,key in ipairs({"supplies","reagents","trade","dur"}) do ctx.slash("/cvn "..key.." off") end
+end
+local function count(text)
+    local n=0
+    for _,entry in ipairs(ClosestVendorCharDB.log.entries) do
+        if entry.msg:find(text,1,true) then n=n+1 end
+    end
+    return n
+end
+
+-- covers: Owned questions
+ct.test("a warning waits for another question and is asked after it closes",{
+    scenario="core",savedVariables={ClosestVendorDB={},ClosestVendorCharDB={}},state=STATE,
+},function(ctx)
+    quiet(ctx)
+    ctx.slash("/cvn ammo off")
+    local d=ctx.ns.Decisions
+    ctx.ok(d.Open("CLOSESTVENDOR_CONFIRM_AMMO","Buy?",{accept=function() end}))
+    ctx.slash("/cvn bags 200")
+    ctx.advance(12)
+    ctx.ok(d.Shown("CLOSESTVENDOR_CONFIRM_AMMO"),"the open question stays")
+    ctx.eq((ctx.entry("active")),nil,"nothing is marked as asked")
+    ctx.eq(count("question shown: sell"),0,"no false question line")
+    ctx.eq(count("trigger held while another question is open: sell"),1,"the hold is logged once")
+    d.Close("CLOSESTVENDOR_CONFIRM_AMMO")
+    ctx.advance(6)
+    ctx.eq((ctx.entry("active")),"sell","asked once the other question closed")
+    ctx.ok(d.Current(),"the question is on screen")
+    ctx.click(d.Current().cancel)
+end)
+
+-- covers: Ammo availability
+ct.test("an upgraded character on a personal profile keeps ammo warnings",{
+    scenario="core",savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=2}}},
+    -- A Worn Shortbow (weapon class 2, bow 2) and no arrows: the count is 0.
+    state={player=STATE.player,location=STATE.location,bags=STATE.bags,equipment={[18]={id=2504}}},
+},function(ctx)
+    ctx.eq(ctx.ns.Options.profiles.kind(),"character","personal profile")
+    ctx.eq((ctx.ns.Adapter.ammoStatus()),"arrow","a bow is equipped")
+    ctx.advance(2)
+    ctx.eq((ctx.entry("active")),"ammo","low arrows ask after login")
+    setup(ctx)
+end)
+
+-- covers: Warnings wait for an open question
+ct.test("hiding the interface withdraws a warning and asks it again",{
+    scenario="core",savedVariables={ClosestVendorDB={},ClosestVendorCharDB={}},state=STATE,
+},function(ctx)
+    quiet(ctx)
+    ctx.slash("/cvn ammo off")
+    local d=ctx.ns.Decisions
+    ctx.slash("/cvn bags 200")
+    ctx.advance(2)
+    ctx.ok(d.Current(),"asked")
+    UIParent:Hide()
+    ctx.advance(12)
+    ctx.eq(d.Current(),nil,"closed with the interface")
+    ctx.eq(count("question declined"),0,"hiding is not No")
+    ctx.eq(count("question withdrawn: the interface was hidden"),1,"withdrawn once")
+    ctx.eq(count("trigger held while the interface is hidden: sell"),1,"held once")
+    ctx.eq((ctx.entry("active")),nil,"nothing is marked as asked")
+    UIParent:Show()
+    ctx.advance(6)
+    ctx.ok(d.Current(),"asked again")
+    ctx.click(d.Current().cancel)
+    ctx.eq(count("question declined: sell"),1,"Cancel is still No")
+end)
+
+-- covers: Item choice menu
+ct.test("the item menu opens at the pointer with its title",{
+    mocks={GetCursorPosition={returns={400,500}}},
+},function(ctx)
+    setup(ctx)
+    local picked
+    local made
+    local provider=ctx.ns.LTTProvider
+    ctx.ns.LTTProvider=function(...)
+        local lib,minor=provider(...)
+        return setmetatable({NewActionMenu=function(p) made=lib.NewActionMenu(p);return made end},{__index=lib}),minor
+    end
+    ctx.ok(ctx.ns.Shared.Menu("Which item?",{{text="Melon Juice",func=function() picked=1 end},{text="Moonberry Juice",func=function() picked=2 end}}))
+    ctx.ns.LTTProvider=provider
+    ctx.eq(made.buttons[1].heading:GetText(),"Which item?","title")
+    local point,anchor,rel=made.frame:GetPoint(1)
+    ctx.ok(anchor~=UIParent,"not the screen corner")
+    local _,_,_,x,y=anchor:GetPoint(1)
+    local scale=UIParent:GetEffectiveScale()
+    ctx.eq(math.floor(x*scale+.5),400,"pointer x")
+    ctx.eq(math.floor(y*scale+.5),500,"pointer y")
+    ctx.click(made.buttons[2])
+    ctx.eq(picked,2,"choice runs")
+end)

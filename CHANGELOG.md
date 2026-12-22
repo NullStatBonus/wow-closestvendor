@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.17.5
+
+- **Fixed: Ammo warnings and refills stopped on personal and named profiles.** Ammo now works on every profile.
+- Fixed: Ammo settings were locked outside the Default profile. They now need only a bow, crossbow or gun.
+- Fixed: A vendor question could be lost while another question was open. It now waits and then asks.
+- Fixed: The reagent question did not appear after an ammo question. Reagents now ask after you answer.
+- Fixed: Hiding the interface counted as No to a vendor question. The question now comes back.
+- Fixed: The item list of `/cvn find` opened in a screen corner without a title. It now opens at the pointer.
+
 ## 1.17.4
 
 - Changed: **About.** Compare active and embedded libraries at a glance. Find chat commands on the CLI tab.

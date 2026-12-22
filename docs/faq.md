@@ -18,7 +18,9 @@ Edge cases, limitations, and how to report a problem.
 
 **Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. If the game cannot identify your character, use `/reload` and try again. If the saved profile cannot load, keep your saved variables and use `/cvn log` to report the problem. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.
 
-**Why did a purchase wait?** Only one question can be open. Answer it, then reopen the merchant window to review the current offer. Closing a question never buys an item.
+**Why did a purchase wait?** Only one question can be open. When ammo and reagents both ask first, the second question follows your answer to the first. If a different question was open, answer it, then reopen the merchant window to review the current offer. Closing a question never buys an item.
+
+**Why did a vendor question wait?** Another question was open, such as a purchase review. The warning is kept. It asks within a few seconds after you close the other question, if you still need the vendor. Hiding the interface with Alt-Z also closes a vendor question without an answer. It comes back when the interface does.
 
 **Where are the restock controls?** Open **Restock** and choose **Ammo**, **Reagents** or **Supplies**. The controls use the same settings window as Home. Turn on the matching warning on Home to edit its threshold.
 
@@ -39,7 +41,7 @@ Edge cases, limitations, and how to report a problem.
 
 - **Missing refill?** A request in chat can still fail. Check your bags. Reopen the vendor if the price or batch changed, or if item data was missing. The addon skips offers with unclear currency costs. The `best` option waits for all matching grades to load.
 
-- **Ammo:** Counts equipped ammo (including bags). Does not watch thrown weapons or wands. Auto-buying fills only matching quivers/ammo pouches (never ordinary bags), ignores the ammo slot stack, and ranks `best` by required item level (the game does not expose ammo DPS).
+- **Ammo:** Works on every profile. The settings need a bow, crossbow or gun that you carry or equip. Warnings and buying need it equipped. Counts equipped ammo (including bags). Does not watch thrown weapons or wands. Auto-buying fills only matching quivers/ammo pouches (never ordinary bags), ignores the ammo slot stack, and ranks `best` by required item level (the game does not expose ammo DPS).
 - **Reagents:** Counts bags only (not bank), tracks only your highest known rank of each spell, and does not cover rogue poisons. Reagent auto-buying places items in ordinary bags only and buys whole vendor stacks/batches without exceeding your target count, taking any ammo purchase at the same merchant into account.
 - **Food, water & pet food:** Counts bags only (not bank) and never auto-buys. Some pets eat only meat or fish, which few vendors sell.
 

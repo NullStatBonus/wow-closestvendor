@@ -40,6 +40,22 @@ function A.isDead()
     return call("UnitIsDeadOrGhost", UnitIsDeadOrGhost, "player") and true or false
 end
 
+-- True while the player hides the interface (Alt-Z) or a cinematic does: no question can be on screen.
+function A.uiHidden()
+    if type(UIParent) ~= "table" or type(UIParent.IsShown) ~= "function" then return false end
+    return call("UIParent.IsShown", UIParent.IsShown, UIParent) == false
+end
+
+-- The pointer in UIParent's units, or nil.
+function A.cursor()
+    local ok, x, y = pcall(function()
+        local px, py = GetCursorPosition()
+        local scale = UIParent:GetEffectiveScale()
+        return px / scale, py / scale
+    end)
+    if ok then return x, y end
+end
+
 function A.inCombat()
     return call("InCombatLockdown", InCombatLockdown) and true or false
 end

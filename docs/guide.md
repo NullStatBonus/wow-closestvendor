@@ -27,7 +27,7 @@ Everything you need to get the most out of Closest Vendor — how it chooses ven
 Closest Vendor watches your immediate needs and **asks one question at a time** in priority order:
 
 1. **Durability** (default **20%**) — routes to the closest repair vendor.
-2. **Ammo** (default **200**) — with a bow, crossbow, or gun equipped, routes to the closest vendor selling arrows or bullets.
+2. **Ammo** (default **200**) — with a bow, crossbow, or gun equipped, routes to the closest vendor selling arrows or bullets. Works on every profile.
 3. **Class reagents** (default **5**) — watches reagents for spells you actually know (Mage: Arcane Powder, Rune of Teleportation, Rune of Portals; Rogue: Flash Powder; Priest: Holy/Sacred Candle; Paladin: Symbol of Kings/Divinity; Shaman: Ankh; Druid: Rebirth seeds, Wild Berries, Wild Thornroot). You can toggle each reagent individually.
 4. **Food** (default **5**) — counts all food in bags (bought, cooked, looted, or conjured) for all classes.
 5. **Water** (default **5**) — mana classes only (Mage, Priest, Paladin, Shaman, Druid, Warlock, Hunter). Warriors and rogues never see water prompts.
@@ -74,7 +74,7 @@ Learned locations stay on your account. Your reputation observations, hearthston
 
 Open **Restock** and select the **Ammo**, **Reagents** or **Supplies** tab. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
 
-Choose **Buy** to approve the displayed order. **Cancel**, Escape and closing the merchant window dismiss the review. If another question is open, finish it first. Reopen the merchant window for a new review.
+Choose **Buy** to approve the displayed order. **Cancel**, Escape and closing the merchant window dismiss the review. Ammo and reagents take turns when both ask first. If a different question is open, finish it first. Then reopen the merchant window for a new review.
 
 - **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports requests in chat.
 - **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting requests in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents. You can select items when either buying or warnings are on. An unchecked item is excluded from both.

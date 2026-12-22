@@ -29,6 +29,9 @@ local decisions = ns.Decisions
 local function closeQuestions()
     decisions.Close(POPUP); decisions.Close(POPUP_MAP); decisions.Close(POPUP_DIST)
 end
+local function routeOpen()
+    return decisions.Shown(POPUP) or decisions.Shown(POPUP_MAP) or decisions.Shown(POPUP_DIST)
+end
 
 local DB, CHAR, controller, timerArmed, panel, log, runMerchantParts
 local colorNote = "not registered" -- what Options said about the background colour control
@@ -48,6 +51,7 @@ end
 -- (GET_ITEM_INFO_RECEIVED for one of the missing items), a few times at most; closing the merchant
 -- window drops them.
 local merchantActed, retryParts, retryItems, retries = false, {}, {}, 0
+local waitParts = {} -- purchases that would ask while the other purchase question is open; they run after its answer
 local MAX_RETRIES = 3
 local pickGen = 0 -- bumped when test settings switch: a colour pick or a purchase answer begun before then does nothing
 
@@ -59,6 +63,17 @@ local function ask(which,text,data)
             or L["The question is unavailable. Nothing changed. Try again."])
     end
     return shown
+end
+
+-- Shortly after an answer, so the bags and money already show what it bought.
+local function nextPurchase()
+    if #waitParts == 0 then return end
+    local function run()
+        local names = waitParts
+        waitParts = {}
+        if #names > 0 then runMerchantParts(names) end
+    end
+    if not A.after(0.5, run) then run() end
 end
 
 local function askPurchase(which,area,text,accept,lines,current)
@@ -74,18 +89,15 @@ local function askPurchase(which,area,text,accept,lines,current)
     end
     if not merchant then say(L["Cannot identify this merchant. Reopen the merchant window to try again."]) end
     local shown=merchant and ask(which,text,{lines=lines,vendor=name or L["Merchant"],check=check,
-        accept=function() if check() then accept() end end,
-        decline=function() if log then log.Add(area.."declined") end end})
+        accept=function() if check() then accept() end; nextPurchase() end,
+        decline=function() if log then log.Add(area.."declined") end; nextPurchase() end})
     if log then log.Add(area .. (shown and "asked" or "FAILED: the question did not show")) end
 end
 
 -- What ns.Ammo needs when a merchant opens: all game reads and the purchase go through the Adapter.
 -- A carried weapon unlocks the settings. Only an equipped weapon determines live ammo.
-local function activeAmmo()
-    if ns.Options.profiles and ns.Options.profiles.kind()=="default" then return A.ammoStatus() end
-end
 local AMMO_ENV = {
-    kind = function() return (activeAmmo()) end,
+    kind = function() return (A.ammoStatus()) end,
     equippedID = A.equippedAmmoID,
     level = A.level,
     offers = A.merchantAmmo,
@@ -265,8 +277,8 @@ local function evaluateNow()
     if not controller then return end
     trackPlace()
     controller.Evaluate()
-    -- Re-check later only while a request is waiting for a map position.
-    if controller.pending and not timerArmed then
+    -- Re-check later only while a request is waiting for a map position or until a question can be asked.
+    if (controller.pending or controller.waiting) and not timerArmed then
         if A.after(POLL_SECONDS, function() timerArmed = false; evaluate() end) then timerArmed = true end
     end
 end
@@ -518,7 +530,7 @@ local REAGENT_ENV = {
 
 -- What Status.Snapshot reads. Skills are kept until SKILL_LINES_CHANGED says they changed.
 local STATUS_SRC = {
-    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = activeAmmo,
+    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = A.ammoStatus,
     knows = A.knowsSpell, itemCount = A.itemCount, itemName = A.itemName,
     supplies = supplyState,
     trainerTiers = function() return trainerTiers() end,
@@ -901,20 +913,23 @@ local function start()
         buckets = buckets,
         sourceOf = sourceOf,
         nav = nav,
-        ammo = activeAmmo,
+        ammo = A.ammoStatus,
         reagents = reagentList,
         supplies = supplyState,
-        confirm = function(kind, v, accept, count, trade, two, decline)
+        confirm = function(kind, v, accept, count, trade, two, decline, withdraw)
             closeQuestions() -- one question is open at a time, whichever kind it is
             if not two then
-                ask(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline })
-                return
+                return ask(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline, withdraw = withdraw }) or false
             end
             local text, cards = ns.Controller.Destinations(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
-            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst = two.mapFirst, destinations = cards, decline = decline })
+            return ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst = two.mapFirst, destinations = cards, decline = decline, withdraw = withdraw }) or false
         end,
         cancelConfirm = closeQuestions,
-        questionOpen = function() return decisions.Shown(POPUP) or decisions.Shown(POPUP_MAP) or decisions.Shown(POPUP_DIST) end,
+        questionOpen = routeOpen,
+        busy = function()
+            if A.uiHidden() then return "hidden" end
+            if decisions.Current() and not routeOpen() then return "question" end
+        end,
         skills = STATUS_SRC.skills,
         level = A.level,
         now = A.now,
@@ -1029,7 +1044,7 @@ end
 beforeSwap = function()
     endShows()
     if tracker and tracker.StopDrag then tracker.StopDrag() end -- an ordinary drag would write into the other set
-    retryParts, retryItems, relearnMerchant = {}, {}, false -- a purchase retry would buy under the other set
+    retryParts, retryItems, relearnMerchant, waitParts = {}, {}, false, {} -- a purchase retry would buy under the other set
     log.CancelClear()
     pendingReport=nil
     ns.Report.Close()
@@ -1243,15 +1258,22 @@ local MERCHANT_PARTS = {
     end,
     reagents = function() ns.Reagents.OnMerchant(CHAR.cfg, REAGENT_ENV) end,
 }
+local ASKS = { ammo = { "ammoBuyEnabled", "ammoBuyPrompt" }, reagents = { "reagentBuyEnabled", "reagentBuyPrompt" } }
 runMerchantParts = function(names)
     for _, name in ipairs(names) do
-        A.resetItemData()
-        merchantActed = false
-        MERCHANT_PARTS[name]()
-        local missing = A.missingItems()
-        if missing and not merchantActed then
-            retryParts[#retryParts + 1] = name
-            for id in pairs(missing) do retryItems[id] = true end
+        if CHAR.cfg[ASKS[name][1]] and CHAR.cfg[ASKS[name][2]]
+                and (decisions.Shown(POPUP_AMMO) or decisions.Shown(POPUP_REAGENTS)) then
+            waitParts[#waitParts + 1] = name
+            log.Add("purchase question waits: " .. name)
+        else
+            A.resetItemData()
+            merchantActed = false
+            MERCHANT_PARTS[name]()
+            local missing = A.missingItems()
+            if missing and not merchantActed then
+                retryParts[#retryParts + 1] = name
+                for id in pairs(missing) do retryItems[id] = true end
+            end
         end
     end
 end
@@ -1282,7 +1304,7 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "MERCHANT_CLOSED" then
-        retryParts, retryItems, relearnMerchant = {}, {}, false
+        retryParts, retryItems, relearnMerchant, waitParts = {}, {}, false, {}
         -- A purchase question ends with its merchant, unanswered: nothing is bought.
         -- Logged only after the hide, once the question is confirmed gone; still shown is a failure.
         local function close(which, closed, failed)
@@ -1335,7 +1357,7 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
         if DB then learnMerchant(true) end
         if controller then controller.OnMerchantShow() end
         if DB then
-            retryParts, retryItems, retries = {}, {}, 0
+            retryParts, retryItems, retries, waitParts = {}, {}, 0, {}
             runMerchantParts({ "ammo", "reagents" })
         end
     elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then

@@ -40,6 +40,7 @@ local function world(over)
         itemIcon = function(id) return w.icons and w.icons[id] end,
         menu = (not w.noMenu) and function(title, items) w.menus[#w.menus + 1] = { title = title, items = items }; return true end or nil,
         questionOpen = function() return w.open end,
+        busy = function() return w.busy end,
         freeSlots = function() return w.free end,
         lowestDurability = function() return w.dur end,
         inCombat = function() return w.combat end,
@@ -62,6 +63,7 @@ local function world(over)
         ammo = function() return w.ammoKind, w.ammoCount end,
         confirm = function(kind, v, accept, count, trade, two, decline)
             w.prompts[#w.prompts + 1] = { kind = kind, vendor = v, accept = accept, count = count, trade = trade, two = two, decline = decline }
+            if w.refuse then return false end
             if w.autoAccept ~= false then (w.pickOther and two and two.acceptOther or accept)() else w.open = true end -- tests say autoAccept = false to hold the question open
         end,
         cancelConfirm = function() w.cancelCount = w.cancelCount + 1; w.open = w.stuckOpen or false end, -- stuckOpen: the dialog does not close
@@ -2458,6 +2460,30 @@ do
     wr.unread = nil
     wr.c.Evaluate()
     eq(wr.c.Reagents(), "17020:7", "reagents: readable again")
+end
+
+-- Another question (a purchase, clearing the log) is open: a warning waits, unhandled, and is asked after.
+do
+    local w = world({ free = 1, busy = "question", autoAccept = false })
+    w.c.Evaluate(); w.c.Evaluate()
+    eq(#w.prompts, 0, "busy: nothing asked")
+    eq(w.c.waiting, true, "busy: Core checks again later")
+    eq(count(w, "trigger held while another question is open: sell"), 1, "busy: the hold is logged once")
+    w.busy = false
+    w.c.Evaluate()
+    eq(#w.prompts, 1, "free again: the warning is asked")
+    eq(w.c.waiting, false, "free again: no more waiting")
+    -- Auto mode asks nothing, so another question does not hold it back.
+    local auto = world({ free = 1, busy = "question", cfg = { vendorMode = "auto" } })
+    auto.c.Evaluate()
+    eq(auto.setCount, 1, "busy: auto mode still pins")
+    -- A question that cannot be shown ends its request, so lower warnings are not blocked.
+    local bad = world({ dur = 5, refuse = true })
+    bad.c.Evaluate()
+    eq(has(bad, "FAILED: the question did not show: repair"), true, "refused: logged")
+    bad.refuse = nil; bad.autoAccept = false; bad.dur = nil; bad.free = 1
+    bad.c.Evaluate()
+    eq(#bad.prompts, 2, "refused: the next warning is asked")
 end
 
 H.done()

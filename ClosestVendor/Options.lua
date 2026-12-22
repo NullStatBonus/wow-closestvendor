@@ -6,10 +6,6 @@ ns.Options = O
 local weapon
 function O.AmmoReason()
     if weapon==nil then weapon=ns.Adapter and ns.Adapter.hasAmmoWeapon() or false end
-    if not O.profiles or O.profiles.kind()~="default" then
-        if not weapon then return L["Switch to the Default profile and carry a bow, crossbow or gun to enable Ammo."] end
-        return L["Switch to the Default profile to use Ammo."]
-    end
     if not weapon then return L["Carry a bow, crossbow or gun to enable Ammo."] end
 end
 function O.AmmoChanged()
@@ -114,11 +110,11 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         opt.disabled=function() return O.AmmoReason()~=nil or (disabled and disabled()) or false end
         opt.set=function(_,value) if not O.AmmoReason() then write(nil,value) end end
     end
-    home.ammoEnabled.desc=L["Ammo requires the Default profile and a bow, crossbow or gun."]
-    ammo.ammoThreshold.desc=L["Requires the Default profile, a compatible weapon and Ammo enabled on Home."]
+    home.ammoEnabled.desc=L["Ammo requires a bow, crossbow or gun."]
+    ammo.ammoThreshold.desc=L["Requires a compatible weapon and Ammo enabled on Home."]
     ammo.ammoBuyEnabled.desc=home.ammoEnabled.desc
     for _,opt in ipairs({ammo.ammoBuyPrompt,ammo.arrowGrade,ammo.bulletGrade}) do
-        opt.desc=L["Requires the Default profile, a compatible weapon and Buy ammo enabled."]
+        opt.desc=L["Requires a compatible weapon and Buy ammo enabled."]
     end
     gateAmmo(home.ammoEnabled)
     for _,opt in pairs(ammo) do gateAmmo(opt) end

@@ -16,7 +16,9 @@
 --   env.supplies()                  -> { class, totals, knows, diets } or nil: the player's class token, the
 --                                      bag totals (Supplies.Totals, nil when bags are unreadable), knows(spellId)
 --                                      and the active pet's diet set (nil without a pet); see Supplies.Evaluate
---   env.confirm(kind, vendor, accept, count, trade, two)  ask the player; call accept() only on Yes
+--   env.confirm(kind, vendor, accept, count, trade, two, decline, withdraw)  ask the player; call accept()
+--       only on Yes, decline() on No and withdraw() when the interface was hidden; returns false when the
+--       question could not be shown
 --       kind is "sell", "repair", "arrow", "bullet", "reagent", "supply" or "trainer"; count is the ammo or
 --       reagent left, or for a trainer the points left to the cap; trade names the profession (or,
 --       for a reagent, the reagent). two (optional) is a second
@@ -24,6 +26,8 @@
 --       is the first button, other the second; mapFirst says whether vendor is the one on the player's map
 --   env.cancelConfirm()             close the question if it is showing
 --   env.questionOpen()              optional: true while a question is showing
+--   env.busy()                      optional: why no question can be asked now: "question" while one that is
+--                                      not a route question is open, "hidden" while the interface is hidden, or nil
 --   env.skills()                    -> list of { name, rank, max } for the player's skills, or nil
 --   env.known                       set of profession names the addon has seen (live table)
 --   env.trainerBuckets              { [continentId] = { trainer records, see Search.NearestTrainer } }
@@ -138,6 +142,8 @@ function C.New(env)
     local log = env.log or function() end
     local professions = ns.Professions.New()
     local questionOpen = env.questionOpen or function() return false end
+    -- Why a warning that would ask must wait, or nil. Automatic mode asks nothing.
+    local function busy() return env.cfg.vendorMode ~= "auto" and env.busy and env.busy() or nil end
     local say = env.say or function() end
     local pinVendor -- the record the current waypoint is for, so a demo can put it back
     local demoing = false -- a /cvn demo is running: its notifications show even with On-screen notice off
@@ -302,7 +308,8 @@ function C.New(env)
     -- fight that held nothing), and again once the reason ended or changed. Instance comes first, so
     -- a fight inside a dungeon does not change the reason.
     local HOLD = { instance = "trigger held in an instance: ", dead = "trigger held while dead: ",
-        combat = "trigger held in combat: " }
+        combat = "trigger held in combat: ", question = "trigger held while another question is open: ",
+        hidden = "trigger held while the interface is hidden: " }
     local REMIND_HOLD = { instance = "reminder held in an instance: ", dead = "reminder held while dead: ",
         combat = "reminder held in combat: " }
     local holdWhy, held = nil, {}
@@ -355,9 +362,20 @@ function C.New(env)
             fresh()
             if declined then declined() end
         end
+        -- The interface was hidden: no answer, so a warning is asked again once questions can show.
+        local function withdraw()
+            if mine ~= promptId then return end
+            log("question withdrawn: the interface was hidden")
+            fresh()
+            if declined and triggers.Release(triggerOf(kind, id), id, true) then (env.evaluate or self.Evaluate)() end
+        end
         local two = second and { other = second, acceptOther = answer(second), mapFirst = mapFirst,
             dist = yards(first, i, x, y), otherDist = yards(second, i, x, y) }
-        env.confirm(kind, first, answer(first), count, trade or name, two, decline)
+        if env.confirm(kind, first, answer(first), count, trade or name, two, decline, withdraw) == false then
+            log("FAILED: the question did not show: " .. kind)
+            fresh()
+            if declined then declined() end
+        end
     end
 
     -- Offer a target: in "auto" mode pin without asking, otherwise ask (see ask for the arguments).
@@ -409,7 +427,9 @@ function C.New(env)
         if instance() then return skip("profession check skipped: in an instance") end
         -- Lowest priority: never over an open question, an open or active vendor request, or a trainer trip.
         if pinTrade then return skip("profession check skipped: a " .. pinTrade .. " trainer waypoint is set") end
-        if questionOpen() then return skip("profession check skipped: a question is open") end
+        local blocked = busy()
+        if blocked == "hidden" then return skip("profession check skipped: the interface is hidden") end
+        if blocked or questionOpen() then return skip("profession check skipped: a question is open") end
         local act = triggers.Active()
         if act then return skip("profession check skipped: the " .. act .. " request is open or active") end
         said.skip = nil
@@ -585,8 +605,10 @@ function C.New(env)
             triggers.Release(act, nil, true)
             placedFor[act], self.pending, self.pendingId = nil, nil, nil
         end
-        local a, heldKind, heldId = triggers.Update(free, dur, combat, ammoKind and ammoCount or nil, lowIds, inside ~= nil, supKeys)
-        local why = (inside and "instance") or (isDead and "dead") or (fighting and "combat") or nil
+        local blocked = busy()
+        local a, heldKind, heldId = triggers.Update(free, dur, combat, ammoKind and ammoCount or nil, lowIds, inside ~= nil or blocked ~= nil, supKeys)
+        self.waiting = blocked ~= nil and heldKind ~= nil -- Core checks again until a question can be asked
+        local why = (inside and "instance") or (isDead and "dead") or (fighting and "combat") or blocked
         if why ~= holdWhy then holdWhy, held = why, {} end
         if heldKind and why then
             local line = HOLD[why] .. heldKind .. (heldId and (" " .. tostring(heldId)) or "")
@@ -604,7 +626,7 @@ function C.New(env)
             else
                 place(a[2], a[3])
             end
-        elseif self.pending and not combat and not inside then
+        elseif self.pending and not combat and not inside and not blocked then
             log("retrying the " .. self.pending .. " request")
             place(self.pending, self.pendingId)
         end
