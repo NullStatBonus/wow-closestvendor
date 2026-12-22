@@ -171,7 +171,7 @@ local function boot(opts)
         setfenv(chunk, env)
         chunk("ClosestVendor", ns)
     end
-    -- This harness omits Profiles.lua and exercises the Default profile.
+    -- This harness omits Profiles.lua and stands in for a character on the Default profile.
     ns.Options.profiles={kind=function() return "default" end,save=function() end}
     require("fake_ltt")(ns,g,env)
     ns.ShippedVendors = SHIPPED
@@ -3541,6 +3541,29 @@ do
     eq(g.popup and g.popup.which, "CLOSESTVENDOR_CLEAR_LOG", "the clear confirmation is open")
     g.env.SlashCmdList.CLOSESTVENDOR("testsettings on")
     eq(g.popup, nil, "the clear confirmation closes at the switch")
+end
+
+-- Ammo and reagents both ask first: they take turns, whatever the answer to the first is.
+for _, way in ipairs({ "accept", "decline", "close" }) do
+    local g = reagentShop()
+    local bought = 0
+    g.env.ClosestVendorCharDB.cfg.ammoBuyEnabled = true
+    g.env.ClosestVendorCharDB.cfg.ammoBuyPrompt = true
+    g.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
+    g.ns.Ammo.OnMerchant = function(_, e)
+        e.confirm("Buy 200 arrows?", function() bought = bought + 1 end, {}, function() return true end)
+        return 0
+    end
+    g.timers = {}
+    g.onEvent("MERCHANT_SHOW")
+    eq(g.popup and g.popup.which, "CLOSESTVENDOR_CONFIRM_AMMO", way .. ": ammo asks first")
+    local first = g.popup
+    g.popup = nil
+    if way == "accept" then first.data.accept() elseif way == "decline" then first.data.decline() else g.onEvent("MERCHANT_CLOSED") end
+    local timers = g.timers; g.timers = {}
+    for _, fn in ipairs(timers) do fn() end
+    eq(g.popup and g.popup.which, way ~= "close" and "CLOSESTVENDOR_CONFIRM_REAGENTS" or nil, way .. ": then reagents, unless the merchant closed")
+    eq(bought, way == "accept" and 1 or 0, way .. ": ammo bought only on Yes")
 end
 
 H.done()

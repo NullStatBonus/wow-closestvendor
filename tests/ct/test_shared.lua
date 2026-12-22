@@ -372,16 +372,16 @@ ct.test("shared support copy opens without AceGUI",function(ctx)
 end)
 
 -- covers: Ammo availability
-ct.test("Window review Ammo needs Default and a compatible weapon",function(ctx)
+ct.test("Window review Ammo needs only a compatible weapon",function(ctx)
     local o,a=ctx.ns.Options,ctx.ns.Adapter
     if ctx.ns.Decisions.Current() then ctx.ns.Decisions.Current().Close() end
     local cfg=ClosestVendorCharDB.cfg
     local saved=cfg.ammoEnabled
-    for _,case in ipairs({{"default",false},{"named",true},{"character",false},{"default",true}}) do
+    for _,case in ipairs({{"default",false},{"named",true},{"character",false},{"character",true},{"default",true}}) do
         o.profiles.kind=function() return case[1] end
         a.hasAmmoWeapon=function() return case[2] end
         ctx.fire("BAG_UPDATE_DELAYED")
-        local allowed=case[1]=="default" and case[2]
+        local allowed=case[2]
         ctx.ok(o.Open(o.APP,"home"))
         ctx.eq(field(o,"home","ammoEnabled").control:IsEnabled(),allowed)
         ctx.ok(o.Open(o.APP,"ammo"))

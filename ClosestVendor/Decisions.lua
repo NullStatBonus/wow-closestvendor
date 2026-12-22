@@ -1,4 +1,4 @@
--- One owner per opening. An external close revokes the ticket without declining a route.
+-- One owner per opening. An external close, or hiding the interface, revokes the ticket without declining it.
 local _,ns=...
 local L=ns.L
 local D,views={},{}
@@ -35,7 +35,9 @@ local function answer(ticket,action)
     pending=nil
     ticket.view.Close()
     local fn
-    if action then fn=data[action] else fn=data.cancel or data.decline end
+    if action then fn=data[action]
+    elseif ns.Adapter.uiHidden() then fn=data.cancel or data.withdraw
+    else fn=data.cancel or data.decline end
     if fn then fn() end
 end
 

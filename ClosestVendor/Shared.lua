@@ -279,7 +279,7 @@ function S.Page(lib,o,id,node,path)
     return page
 end
 
-local picker, pickerHost, selection, choices, rows, menu
+local picker, pickerHost, selection, choices, rows, menu, menuAnchor
 function S.Close()
     if picker then picker.Close() end
     if menu then menu.Close() end
@@ -293,7 +293,14 @@ function S.Menu(title,items)
     menu=menu or lib.NewActionMenu(UIParent)
     local entries={}
     for i,item in ipairs(items) do entries[i]={id=tostring(i),title=item.text,icon=item.icon} end
-    return menu.Open(UIParent,entries,function(id) items[tonumber(id)].func() end)
+    entries[1].section=title
+    -- The menu hangs from its anchor's bottom right, so it opens at the pointer, or mid-screen without one.
+    menuAnchor=menuAnchor or CreateFrame("Frame",nil,UIParent)
+    menuAnchor:SetSize(1,1)
+    menuAnchor:ClearAllPoints()
+    local x,y=ns.Adapter.cursor()
+    if x then menuAnchor:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y) else menuAnchor:SetPoint("CENTER") end
+    return menu.Open(menuAnchor,entries,function(id) items[tonumber(id)].func() end)
 end
 
 function S.Vendors(title,items)

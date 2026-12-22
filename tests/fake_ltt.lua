@@ -78,6 +78,7 @@ return function(ns,g,env)
         if old then return old(minor,method) end
     end
     ns.Decisions={
+        Current=function() return g.popup end,
         Shown=function(which) return g.popup and g.popup.which==which or false end,
         Close=function(which) pcall(env.CloseQuestion,which) end,
         Open=function(which,text,data)
