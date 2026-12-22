@@ -101,7 +101,7 @@ A reminder SHALL play the notification sound, once for a batch of reminders show
 - **THEN** the chat line prints and no sound plays
 
 ### Requirement: The reminder sound is a choice
-The notification sound SHALL be one choice for every notification. The choices SHALL be the whisper ping, the minimap ping, the group invite, the ready check and none (silent), then any sound-pack sounds another installed addon shares. The choice SHALL be the Notification sound dropdown on the Appearance Sound tab and `/cvn sound <name>`. No other page SHALL have a sound control. Choosing one SHALL play it. A missing saved sound-pack sound SHALL play the default and stay saved.
+All notifications SHALL share one choice of whisper ping, minimap ping, group invite, ready check, silence or a shared sound-pack cue. Appearance, Notifications and `/cvn sound <name>` SHALL share it. Settings edits SHALL stay silent until Play. An unavailable pack SHALL remain saved and silent.
 
 #### Scenario: Choosing previews
 - **WHEN** the player runs `/cvn sound ping`
@@ -129,7 +129,7 @@ The notification sound SHALL be one choice for every notification. The choices S
 
 #### Scenario: Missing sound-pack sound
 - **WHEN** the saved sound-pack sound is no longer shared (the pack is removed or not loaded yet)
-- **THEN** a notification plays the whisper ping, the setting keeps the sound-pack choice, and that sound plays again once the pack is back
+- **THEN** a notification stays silent, the setting keeps the sound-pack choice, and that sound plays again once the pack is back
 
 #### Scenario: Pack that loads late
 - **WHEN** the sharing addon loads after Closest Vendor

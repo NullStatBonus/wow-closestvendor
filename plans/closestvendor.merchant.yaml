@@ -7,6 +7,10 @@ preamble: Use a hunter near an ammo vendor if available. Decline the purchase. O
 commands:
 - /cvn
 logs:
+  # ClosestVendorDB.settingsProfiles and profile scope are diagnostic only. No plan step.
+  # Shared logger retains numeric t. Match the payload after [Core].
+  # soundChannel and sound preview are verified in the presentation plan.
+  # vendor roles and FAILED: shared menu are diagnostic only.
   debug:
     global: ClosestVendorCharDB
     path: log.entries
@@ -52,7 +56,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.14.3 or newer.
+    expect: The ClosestVendor version is 1.17.4 or newer.
     verify:
     - assertions
     call:
@@ -65,9 +69,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11403
-      label: ClosestVendor is 1.14.3 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.14.3 is 11403. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s30.2
     title: Turn on Lua errors and debug logging
     auto: true
@@ -123,7 +127,7 @@ sections:
     auto: true
     action:
       kind: manual
-      text: Open the ammo vendor and click No on the refill question.
+      text: Open the ammo vendor and click Cancel on the refill question.
     expect: The question shows the ammo, quantity and price and closes without a purchase.
     verify: [assertions]
     assertions:

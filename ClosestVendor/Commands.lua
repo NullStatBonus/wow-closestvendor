@@ -314,6 +314,11 @@ local function refill(t, from)
     for k in pairs(t) do t[k] = nil end
     for k, v in pairs(from or {}) do t[k] = copy(v) end
 end
+function M.LoadSettings(char, source)
+    refill(char.cfg, source.cfg)
+    refill(char.hud, source.hud)
+    refill(char.toast, source.toast)
+end
 function M.SwapSettings(char, on, fresh)
     if on then
         local result = "reset"
@@ -328,9 +333,7 @@ function M.SwapSettings(char, on, fresh)
     end
     local real = char.realSettings
     if not real then return "not on" end
-    refill(char.cfg, real.cfg)
-    refill(char.hud, real.hud)
-    refill(char.toast, real.toast)
+    M.LoadSettings(char, real)
     char.realSettings = nil
     return "off"
 end
@@ -344,7 +347,7 @@ function M.Run(cfg, msg, class, itemName)
     if cmd == "help" and rest == "" then
         local out = {
             L["Closest Vendor finds vendors, trainers and supplies when you need them."],
-            L["Settings belong to this character; learned places are shared account-wide. Use /cvn to open settings, /cvn status for current values, and /cvn demo for a tour of real routes."],
+            L["Settings use the active profile. Learned places are shared account-wide. Use /cvn to open settings, /cvn status for current values, and /cvn demo for a tour of real routes."],
         }
         for _, line in ipairs(HELP) do out[#out + 1] = line end
         return out, { "read" }
@@ -355,7 +358,7 @@ function M.Run(cfg, msg, class, itemName)
         local key, value = rest:match("^(%S+)%s*(.-)$")
         local e = key and P.KEYS[key]
         if not e then return { L["Use /cvn help appearance for supported setting keys."] }, { "read" } end
-        if cmd == "get" and value == "" then return { L["%s = %s (This character)"]:format(key, P.Value(cfg, key)) }, { "read" } end
+        if cmd == "get" and value == "" then return { L["%s = %s (Active profile)"]:format(key, P.Value(cfg, key)) }, { "read" } end
         if cmd == "set" and P.Set(cfg, key, value) then
             return { L["%s = %s"]:format(key, P.Value(cfg, key)) }, { "refresh" }
         end
@@ -364,7 +367,7 @@ function M.Run(cfg, msg, class, itemName)
     end
     if P and (cmd == "settings" or cmd == "config" or cmd == "options") then
         local page = rest == "" and "home" or rest
-        if not P.PAGES[page] then return { L["Pages: home, restock, ammo, reagents, supplies, navigation, appearance, notifications, status-window, sound, advanced, about."] }, { "read" } end
+        if not P.PAGES[page] then return { L["Pages: home, restock, ammo, reagents, supplies, navigation, appearance, notifications, status-window, sound, advanced, profiles, about."] }, { "read" } end
         return { L["Opening the settings page..."] }, { "open", page }
     end
     if P and cmd == "preview" then
@@ -373,7 +376,7 @@ function M.Run(cfg, msg, class, itemName)
     end
     if P and cmd == "status" and rest == "" then
         local out = status(cfg)
-        out[#out + 1] = L["Scope: This character."]
+        out[#out + 1] = L["Scope: Active profile."]
         out[#out + 1] = L["Class: %s; ammo available: %s; class reagents: %d; water available: %s; pet food available: %s; class reminders available: %s."]:format(
             tostring(class or "?"), ({HUNTER=true,ROGUE=true,WARRIOR=true})[class] and L["yes"] or L["no"],
             #ns.Reagents.ForClass(class), ns.Supplies.UsesMana(class) and L["yes"] or L["no"],
@@ -386,7 +389,7 @@ function M.Run(cfg, msg, class, itemName)
         if rest == "appearance" then
             local out = { L["Use /cvn get <key> or /cvn set <key> <value>; /cvn preview notice/hud/prompt; /cvn demo."] }
             local keys = {}; for key in pairs(P.KEYS) do keys[#keys + 1] = key end; table.sort(keys)
-            for _, key in ipairs(keys) do out[#out + 1] = L["%s: %s (This character)"]:format(key, P.Choices(P.KEYS[key])) end
+            for _, key in ipairs(keys) do out[#out + 1] = L["%s: %s (Active profile)"]:format(key, P.Choices(P.KEYS[key])) end
             return out, { "read" }
         end
         if rest == "diagnostics" then return { L["/cvn debug on/off; /cvn log; /cvn log clear (confirmation required)."] }, { "read" } end

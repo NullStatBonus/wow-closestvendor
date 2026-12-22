@@ -12,10 +12,21 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - The report header is built by `reportText` in `ClosestVendor/Core.lua`.
 - `tests/test_readme.lua` checks the command list and limits in `docs/commands.md`.
 
+## Addon UX
+
+Before changing a screen, audit the current player task, failure states and cues worth keeping. Review an interactive HTML example with representative data and get owner approval before changing visuals. Use public LibThatThat controls for addon presentation. Keep data, decisions and protected actions in the host. Request missing reusable capabilities upstream.
+
+Keep the vendor HUD readable in motion. Use a compact title and unboxed gear. Distinguish low supplies in words and color. Test the secondary picker, Shift-drag, movement cancellation and typing in chat with the tracker open.
+
+Keep Home first, then feature pages, optional Advanced, Profiles and About. Use the shared Profiles page. Match the active profile label to its header without changing stored keys. Group distinct tasks with quiet ruled headings. Fit controls to labels, place related actions left to right and wrap when needed. Keep icon actions unboxed unless explicitly requested. Test the affected flows at narrow and wide sizes on Era and Forever. Start with `tests/ct/test_tracker.lua`, `tests/ct/test_shared.lua` and `tests/ct/test_profiles.lua`.
+
+Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Settings and Profiles** in `guide/index.html` and run `python3 "${WOW_ADDON_UX:-$HOME/projects/wow-addon-ux}/check.py" ClosestVendor` from this repository for Settings changes. This is optional. Keep all required guidance and tests here. Never require that checkout for builds, CI or review. Capture cross-addon decisions there when available and carry each approved rule into the affected host tests.
+
 ## Testing
 
 - Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.
-- Run the focused test during implementation. Use `make test` for the full suite and `make check` for packaging and version checks.
+- For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
+- Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
 - Keep player steps short and few. Give each step one player action (`action`), then an `expect` that states the result in words a player understands. Put the log line that proves it in `assertions` (or `reviewer` while it is a player step). Never ask the player to read or interpret a log line. Log a distinct line for each behavior the step verifies.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.
@@ -27,7 +38,7 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## CheckThat
 
-CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
+CheckThat integration: doc 10, api 5, plan 5, offline 9, ctx 8
 
 - Use the contract from the same release tag or review commit as the toolkit. To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
 - Before any change to `ClosestVendor/CheckThat.lua`, a plan or a ct test, fetch that file and compare its `ct-integration` block with the stamp above. If any number there is higher, follow its Procedure first.
@@ -43,6 +54,7 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - **Entries.** Expose pure functions a plan should call with `CheckThat.Entry`, registered at `PLAYER_LOGIN` from `start()`, never at file scope. Each is side-effect free and returns scalars of at most 100 characters, never a character name. Cover them in the plan's `offline:` block, with only the cases a unit test cannot prove: real load order, saved variables, timers and the client's surface.
 - **One integration file.** All CheckThat calls sit in `ClosestVendor/CheckThat.lua`, which reads the `CheckThat` global only through `A.checkThat()` and guards each call, so ClosestVendor works when CheckThat is missing or old. It registers at `PLAYER_LOGIN`, which works in any load order, so `OptionalDeps: CheckThat` is not needed. `make test` and `make check` never need CheckThat.
 - **Before a tester runs a plan:** Run the integration contract’s Verify commands on each plan. `make plan` runs `ct validate --strict --addon-src ClosestVendor`, `ct compile` (to `build/<plan name>.ct`), `ct replay-flow`, `ct lines --addon-src ClosestVendor --strict` and `ct offline --client both` (the offline block at `level: 9`, once with each TOC in `tocs`) on each plan, and stops at the first failure. Then review the plans against what the card shows. Fix every finding. Read each run back with `ct collect --plan <plan file> --dest evidence` (kept out of Git) before asking for more in-game steps.
+- **Plan handoff.** Map new and revised cards in a sibling review JSON file. Link the actual commands, checks, prerequisites and player observations. Before handoff run `ct check-plan` with both pinned UI sources. For the presentation plan use `make review-presentation` after `make plan`. This stages the scenario outside the addon package. Hold the handoff on failure.
 - **Contracts.** A new log format, saved variable, entry or fact key goes in `docs/contracts.md` and in each plan's `logs:` block. Mark a line or entry that no plan step checks "Diagnostic, no plan step".
 - **Stay in this repository.** Run the tools; do not edit, create or leave files in CheckThat's. Write temporary copies only to the session scratchpad and delete them. When CheckThat lacks something, file an issue (`gh issue create -R NullStatBonus/wow-checkthat`) and note it in the change, instead of patching locally.
 
@@ -80,3 +92,10 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
 - Tests, log lines and `ct.py` results outrank Jev.
 - Send only the excerpt the question needs, without character names. Never send API keys, whole saved variables files or evidence folders.
 - Never call Jev from an addon's code, tests, tools or build scripts. Their results stay deterministic.
+
+## Testing by development stage
+
+- **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
+- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
+- **Only after implementation and focused checks are complete**, commit the finished candidate and run `make verify-release` locally before merge. This runs CI checks and the full suite, including `make integration`. Keep logs and the exact commit. A failure blocks merge.
+- Immediately before merge, require `make verify-status` on the clean PR head, green required GitHub checks and any required owner playtest approval. A different commit or dirty tree invalidates the result. Return to focused tests during fixes, then repeat full verification once work is complete. For coordinated changes verify each affected repository.

@@ -6,7 +6,7 @@ ns.Presentation = P
 P.DEFAULTS = { notificationStyle = "toast", toastAlpha = 100, toastTextAlpha = 100,
     toastScale = 100 }
 P.PAGES = { home = true, restock = true, ammo = true, reagents = true, supplies = true, navigation = true,
-    appearance = true, sound = true, advanced = true, about = true,
+    appearance = true, sound = true, advanced = true, profiles = true, about = true,
     notifications = true, ["status-window"] = true }
 P.KINDS = { notice = true, hud = true, prompt = true }
 P.KEYS = {
@@ -22,7 +22,7 @@ P.KEYS = {
 }
 for _, entry in pairs(P.KEYS) do
     local e = entry
-    e.scope = "character"
+    e.scope = "profile"
     e.get = function(cfg) if cfg[e.storage] == nil then return e.default end return cfg[e.storage] end
     e.set = function(cfg, value) cfg[e.storage] = value end
     e.refresh = function(refresh) if refresh then refresh() end end
@@ -70,26 +70,4 @@ function P.Migrate(cfg, existingUser)
             if ok then cfg[e.storage] = value else cfg[e.storage] = e.default end
         end
     end
-end
-
--- Existing client font objects first; a missing preferred template falls back locally.
-function P.Font(frame, preferred)
-    for _, template in ipairs({ preferred, "GameFontHighlight", "GameFontNormal" }) do
-        local ok, font = pcall(frame.CreateFontString, frame, nil, "OVERLAY", template)
-        if ok and font then return font end
-    end
-    error("No supported client font object")
-end
-
--- Native button chrome first; a client without that template gets a text button.
-function P.Button(create, parent, label, click)
-    local ok, button = pcall(create, "Button", nil, parent, "UIPanelButtonTemplate")
-    if ok and button then button:SetText(label)
-    else
-        button = create("Button", nil, parent)
-        button.text = P.Font(button, "GameFontHighlight")
-        button.text:SetPoint("CENTER"); button.text:SetText(label)
-    end
-    button:SetSize(112, 24); button:SetScript("OnClick", click)
-    return button
 end

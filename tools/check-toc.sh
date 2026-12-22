@@ -16,11 +16,14 @@ for file in $(cd "$dir" && find . -name '*.lua' | sed 's|^\./||' | sort); do
 done
 # Embedded dependencies and notices must travel in the standalone package.
 if printf '%s\n' "$listed" | grep -q '^Libs/'; then
-  for notice in Libs/LICENSE.txt Libs/PROVENANCE.md; do
+  for notice in Libs/LICENSE.txt Libs/PROVENANCE.md Libs/LibThatThat-1.0/LICENSE; do
     [ -f "$dir/$notice" ] || { echo "MISSING  $notice"; status=1; }
   done
+  if printf '%s\n' "$listed" | grep -Eq 'AceGUI|AceConfigDialog'; then
+    echo "UNEXPECTED Ace rendering dependency"; status=1
+  fi
   previous=0
-  for dependency in Libs/LibStub/LibStub.lua Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua Libs/AceGUI-3.0/AceGUI-3.0.lua Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua Libs/AceConfig-3.0/AceConfigDialog-3.0/AceConfigDialog-3.0.lua Options.lua; do
+  for dependency in Libs/LibStub/LibStub.lua Libs/LibThatThat-1.0/LibThatThat-1.0.lua Libs/LibThatThat-1.0/Versions.lua Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua Shared.lua Options.lua; do
     line=$(printf '%s\n' "$listed" | awk -v path="$dependency" '$0 == path { print NR; exit }')
     if [ -z "$line" ] || [ "$line" -le "$previous" ]; then
       echo "ORDER    $dependency (missing or before its dependencies)"; status=1

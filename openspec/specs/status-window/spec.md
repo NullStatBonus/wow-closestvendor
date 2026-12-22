@@ -74,14 +74,14 @@ The addon SHALL track Soul Shards (Warlock), Blinding Powder (Rogue), Conjured F
 - **THEN** no waypoint is set and no question is shown
 
 ### Requirement: Click a row to navigate
-Clicking a routable row SHALL pin the closest eligible vendor for that item at once, without a question, whatever the map choice mode is, and SHALL use the map preference to choose between a target on the player's map and the closest. It SHALL work in combat. It SHALL print the same notice as an automatic pin, stating why. It SHALL close an open question for another trigger, and SHALL be treated as that condition being handled. A click with no known vendor SHALL say so in chat.
+A routable row SHALL immediately pin the closest eligible target by map preference, including in combat, in Ask mode and when alternatives exist. A successful pin SHALL explain why, close any other question and count as handling the warning. With no known vendor, the addon SHALL say so in chat.
 
 #### Scenario: Pin without asking
-- **WHEN** the choice mode is `ask` and the player clicks the arrows row
+- **WHEN** the choice mode is `ask` and the player clicks an arrows row with multiple destinations
 - **THEN** the closest arrow vendor is pinned and no question is shown
 
 #### Scenario: In combat
-- **WHEN** the player clicks a row in combat
+- **WHEN** the player clicks a routable row in combat
 - **THEN** the pin is set
 
 #### Scenario: Notice says why
@@ -267,11 +267,11 @@ The addon SHALL also provide transactional Move mode under visual-preview: Done 
 - **THEN** Move mode does not start until the window is unlocked
 
 ### Requirement: Demo row click
-A click on a made-up row during `/cvn demo` SHALL stop the tour and route that row's kind for real, as in notification-presentation.
+Preview rows SHALL be inert in the shared tracker.
 
-#### Scenario: Click a demo row
-- **WHEN** the tour is running and the player clicks a made-up repair row
-- **THEN** the tour stops and the nearest repair vendor is pinned
+#### Scenario: Demo row click
+- **WHEN** the player clicks a preview row
+- **THEN** navigation and merchant state stay unchanged
 
 ### Requirement: A click keeps the warning it closes
 When a row click or a seller choice closes a warning's open question, or replaces a warning trip that is active, that warning SHALL NOT be lost or left blocking. When the click made its own condition the handled request, the closed warning SHALL be asked again after the clicked trip resolves, if its condition still holds. Otherwise it SHALL be asked again at the next check. While a clicked trip is active, a higher warning SHALL NOT replace it.
@@ -287,3 +287,18 @@ When a row click or a seller choice closes a warning's open question, or replace
 #### Scenario: Lower warnings are not blocked
 - **WHEN** the player clicks a row that is not low while a repair question is open, and then answers No to the repair question when it is asked again
 - **THEN** the next low warning is asked as usual
+
+### Requirement: Compare destinations
+The status window SHALL expand to fit all rows without a scrollbar. The LTT status list SHALL use the outline style for its right-aligned arrows. Closest Vendor SHALL separate alternative selection from waypoint placement. The status window and vendor list SHALL leave keyboard input available to chat and text fields unless the player deliberately focuses a row.
+
+#### Scenario: Compare destinations on a supported client
+- **WHEN** the player opens the relevant control
+- **THEN** the current waypoint remains unchanged until confirmation.
+
+### Requirement: Status window heading
+The live heading SHALL show only Closest Vendor. A separate Preview label SHALL appear only when previewing. The settings cog SHALL follow text and icon opacity without a fill or border of its own.
+
+#### Scenario: Scale a visible status window
+- **WHEN** a player changes the window scale between 50, 100 and 200 percent with a visible background
+- **THEN** the cog stays clear of the heading, shows a Settings tooltip and opens settings
+- **AND** the live row width stays constant in local units

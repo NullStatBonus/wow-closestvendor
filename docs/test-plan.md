@@ -12,7 +12,7 @@ The unit tests (`make test`) prove the logic. The plans keep only what a fake ga
 
 The core plan proves six systems. If one fails, everything fails.
 
-- **Reads:** the real bag and durability counts on the `trigger go sell` line, and the food count on the food question.
+- **Reads:** the real bag and durability counts on the `trigger go sell` line. Offline tests cover repair and food requests, including the food count.
 - **Wiring:** a real bag threshold crossing starts the warning, and putting it back removes the Bag space row.
 - **Search:** the question names the closest vendor or trainer, with where it came from (`learned`, `NorgannonDB` or `shipped`) and its distance in yards.
 - **Waypoint:** the game waypoint on WoW Forever, the chat line on Classic Era, and the waypoint going away at the vendor.
@@ -22,6 +22,8 @@ The core plan proves six systems. If one fails, everything fails.
 It also checks that the status window shows the low Bag space row, because the window is the part of the addon people see.
 
 One ordinary character runs it, once on each client. Any class and any level works, and the character needs no profession. It stands in a capital city, such as Stormwind or Orgrimmar, where a vendor and a profession trainer are both within about 30 yards. It has at least 3 free bag slots and no addon except ClosestVendor and CheckThat. Test settings are on for the whole run, so the player's own settings do not matter.
+
+`make test-ct` exercises the sell route, learning, reload and settings restoration on both simulated clients. It also asks for repair and food vendors and declines each route. These two prompts no longer require player actions. Keep the same vendor for the return visit so the run checks what the account learned.
 
 ## Feature plans
 
@@ -36,8 +38,8 @@ Class and profession checks that are not in the gate (ammo, reagents, pet food, 
 - **Setup** uses three Run cards in the core plan and two in the merchant plan. Press Run on each card out of combat. The last setup card reloads the game. CheckThat hides Run above four command lines or 255 bytes.
 - **Run one** with the CheckThat addon (1.0.0 or newer, tested offline with toolkit 1.5.0) in game: type `/ct import`, paste the contents of one `.ct` file, type `/ct start ClosestVendor` and finish the run. Then type `/ct export` and `/reload` before you import another plan: a run uses the last plan imported. Steps marked automatic are judged from the debug log, CheckThat facts and ClosestVendor's entries; the others ask the player.
 - **Read a run back** with `ct collect --plan <plan file> --dest evidence` (the evidence folder is kept out of Git), or the `/ct-verify` skill.
-- **Cards** give one action and the expected result. Press Pass or Fail for visual checks.
-- **Numbers:** "test plan check 2.1" means step `cv.s2.1`; "test plan section 2" means section `s2`. Each plan owns its section range, so a number names one step across the plans. Step ids are fixed: never renumber or reuse one. The core plan keeps s3, s4 and s5 unused, because their steps moved out of the gate.
+- **Cards** give one action and the expected result. Each client has 11 core cards. Only the sell route needs Pass or Fail. Check the **Low** label and the map waypoint on Forever or coordinates in chat on Era.
+- **Numbers:** "test plan check 2.5" means step `cv.s2.5`; "test plan section 2" means section `s2`. Each plan owns its section range, so a number names one step across the plans. Step ids are fixed: never renumber or reuse one. The core plan keeps s3, s4 and s5 unused, because their steps moved out of the gate.
 
 ## Not covered yet
 

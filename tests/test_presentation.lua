@@ -23,7 +23,7 @@ legacy.notificationStyle="toast";P.Migrate(legacy,true)
 eq(legacy.notificationStyle,"toast","existing saved Toast choice retained")
 local second=cfg();P.Migrate(second)
 for key,e in pairs(P.KEYS) do
-    eq(e.scope,"character","declared scope")
+    eq(e.scope,"profile","declared scope")
     local before=P.Value(c,key)
     for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "201", "nan"}) do
         C.Run(c,"set "..key.." "..bad)
@@ -58,15 +58,4 @@ move.Cancel();eq(tentative,5,"cancel restores");eq(persisted,5,"cancel does not 
 move.Begin();move.Done();eq(persisted,99,"Done saves")
 locked=true;eq(move.Begin(),false,"locked Begin blocked")
 locked=false;move.Begin();locked=true;move.Done();eq(persisted,99,"locked mid move cancels")
--- Font fallback is local and does not modify native fonts.
-local seen={};local font={}
-local frame={CreateFontString=function(_,_,_,name) seen[#seen+1]=name;if name=="Missing"then error("missing")end;return font end}
-eq(P.Font(frame,"Missing"),font,"font fallback");eq(seen[2],"GameFontHighlight","existing fallback")
-local clicked=false
-local b={CreateFontString=function() return {SetPoint=function()end,SetText=function(self,v)self.text=v end} end,
-    SetSize=function()end,SetScript=function(self,_,fn)self.click=fn end}
-local function create(_,_,_,template) if template then error("missing template") end; return b end
-local result=P.Button(create,{},"Done",function()clicked=true end)
-eq(result.text.text,"Done","standard-template fallback preserves full label")
-result.click();eq(clicked,true,"fallback action works")
 H.done()

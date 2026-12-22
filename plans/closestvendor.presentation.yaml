@@ -1,0 +1,220 @@
+ct: 1
+kind: plan
+purpose: feature
+addon: ClosestVendor
+title: Vendor choices and sound
+preamble: Use any character in a capital near vendors. Enable game sound. NorgannonDB is optional.
+commands:
+- /cvn
+logs:
+  # ClosestVendorDB.settingsProfiles and profile scope are diagnostic only. No plan step.
+  # Shared logger retains numeric t. Match the payload after [Core].
+  # soundChannel and sound preview are verified in the presentation plan.
+  # vendor roles and FAILED: shared menu are diagnostic only.
+  debug:
+    global: ClosestVendorCharDB
+    path: log.entries
+    format: entries
+    cap: 1000
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  addon-loaded:
+    text: ClosestVendor is loaded
+    probe: addon-loaded
+    name: ClosestVendor
+offline:
+  level: 9
+  savedVariables:
+    ClosestVendorDB: {}
+    ClosestVendorCharDB: {}
+  toc: ClosestVendor/ClosestVendor_Vanilla.toc
+  tocs:
+    era: ClosestVendor/ClosestVendor_Vanilla.toc
+    forever: ClosestVendor/ClosestVendor_Camelot.toc
+  steps:
+  - label: The CheckThat integration is working after a real load
+    call:
+      addon: ClosestVendor
+      entry: integration
+    returns:
+    - working
+sections:
+- id: s33
+  title: Setup
+  intro: Copy ClosestVendor/ into the AddOns folder and log in. The reviewer reads ClosestVendorCharDB (character) and ClosestVendorDB (account) in the SavedVariables folder.
+  steps:
+  - id: cv.s33.1
+    title: Check the ClosestVendor version
+    auto: true
+    action:
+      kind: manual
+      text: "Check the installed Closest Vendor version."
+    expect: The ClosestVendor version is 1.17.4 or newer.
+    verify:
+    - assertions
+    call:
+      addon: ClosestVendor
+      entry: version
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: ClosestVendor
+      key: entry.version
+      op: ge
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+  - id: cv.s33.2
+    title: Turn on Lua errors and debug logging
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to enable logging and reload.
+      commands:
+      - "/console scriptErrors 1"
+      - "/cvn debug on"
+      - "/reload"
+    expect: Your interface reloads with test settings on.
+    verify: [assertions]
+    reload: after_action
+    timeout: 120
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: debug log turned on
+      - contains: "---- login ----"
+      - contains: "test settings: on at login"
+      - contains: "test settings: run already seen"
+      - contains: "checkthat: run hook registered"
+      scope: attempt
+      label: Debug logging and test settings survived the reload
+- id: s34
+  title: Shared controls
+  steps:
+  - id: cv.s34.1
+    title: Inspect the sound controls
+    setup: Look for Notifications, Status window and Sound tabs inside Appearance.
+    action:
+      kind: manual
+      text: Press Run to open Sound.
+      commands:
+      - "/cvn settings sound"
+    expect: Sound opens silently with its tab underlined, both selectors and Play visible. Press Pass.
+    verify: [player]
+    notes: Only the player sees the layout and hears the game.
+  - id: cv.s34.2
+    title: Change the volume channel
+    action:
+      kind: manual
+      text: Choose Master under Sound channel.
+    expect: Master is selected without playing a sound. Press Pass.
+    verify: [player, assertions]
+    assertions:
+    - kind: log
+      source: debug
+      contains: "setting changed: soundChannel none -> Master"
+      scope: attempt
+      label: The channel changed to Master
+    notes: The player checks silence.
+  - id: cv.s34.3
+    title: Listen to the cue
+    action:
+      kind: manual
+      text: Press Play once.
+    expect: You hear one whisper ping. Press Pass.
+    verify: [player, assertions]
+    assertions:
+    - kind: log
+      diagnostic: true
+      source: debug
+      contains: "sound preview: channel=Master accepted=true"
+      scope: attempt
+      label: The client accepted the cue on Master
+    notes: Only the player hears the cue.
+  - id: cv.s34.4
+    title: Compare nearby vendors
+    setup: Stand in a capital with several vendors nearby.
+    action:
+      kind: manual
+      text: Press Run to show the Bag space row.
+      commands:
+      - "/cvn hud row bags always"
+    expect: Rows sit below Closest Vendor and its plain cog with a small gap, borderless chevrons and no scrollbar. Press Pass.
+    verify: [player]
+    notes: Only the player sees the arrow.
+  - id: cv.s34.5
+    title: Inspect the vendor list
+    setup: Skip if no arrow is visible. Look for a short list with distances, known NPC titles and no search box.
+    action:
+      kind: manual
+      text: Click the arrow beside Bag space and select another vendor.
+    expect: The highlight moves while Recommended and your waypoint stay put. Press Pass.
+    verify: [player, assertions]
+    assertions:
+    - kind: log
+      diagnostic: true
+      source: debug
+      contains: "vendor roles: "
+      scope: attempt
+      label: The menu checked the available vendor titles
+    notes: Only the player sees the actual names and clipping.
+  - id: cv.s34.6
+    title: Check chat typing
+    setup: Close Other vendors and leave the status window visible.
+    action:
+      kind: manual
+      text: Type test in chat without sending it.
+    expect: The chat box shows all four characters. Press Pass.
+    verify: [player]
+    notes: Press Escape to discard the text. Do not record chat contents.
+  - id: cv.s34.7
+    title: Inspect Restock
+    setup: Press Escape to discard any unsent chat text.
+    action:
+      kind: manual
+      text: Press Run to open Restock.
+      commands:
+      - "/cvn settings restock"
+    expect: Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible. Press Pass.
+    verify: [player]
+    notes: Check the native layout only. Offline tests cover each tab and its destination.
+- id: s35
+  title: Finish
+  steps:
+  - id: cv.s35.1
+    title: Turn test settings off, then check for Lua errors
+    action:
+      kind: manual
+      text: "Press Run to restore your settings and check for Lua errors."
+      commands:
+      - "/cvn testsettings off"
+    expect: Chat says your own settings are back, and ClosestVendor raised no Lua error during this plan.
+    verify:
+    - assertions
+    auto: true
+    timeout: 120
+    assertions:
+    - kind: log
+      source: debug
+      contains: 'test settings: off (own settings restored)'
+      scope: attempt
+      label: Test settings are off and your own settings are back
+    - kind: log
+      source: errors
+      contains: "[ClosestVendor]"
+      absent: true
+      scope: run
+      label: ClosestVendor raised no Lua error in this run
+    notes: 'The 120 seconds allow time to press Run. CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'

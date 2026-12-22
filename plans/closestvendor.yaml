@@ -1,17 +1,22 @@
 ct: 1
 kind: plan
+purpose: foundation
 addon: ClosestVendor
 title: 'ClosestVendor in-game test plan: core'
 preamble: |-
   This is the release check: the few things that make ClosestVendor work in the real game. One ordinary character runs it, once on WoW Forever and once on Classic Era. Any class and any level works, and you need no profession.
   Stand in a capital city, such as Stormwind or Orgrimmar, where a vendor and a profession trainer are both within about 30 yards. Have at least 3 free bag slots, and play with no addon except ClosestVendor and CheckThat.
   Setup turns off ammo buying and warnings unrelated to bag space for this run. Starting the run turns on test settings, so the plan runs on the default settings whatever yours are. The last step turns them off and your own settings come back. If you turned test settings on yourself, type |cff99ccff/cvn testsettings off|r before you start.
-  Use Run when shown. Only visual checks need Pass or Fail.
+  Use Run when shown. CheckThat advances automatically except when you check the Low label and, on Forever, the map waypoint.
   This plan is the release gate. A feature that needs deeper checks gets its own feature plan when it is built or changed.
   Import the plan, finish it and export it (|cff99ccff/ct export|r, optionally |cff99ccff/cvn debug off|r, then |cff99ccff/reload|r).
 commands:
 - /cvn
 logs:
+  # ClosestVendorDB.settingsProfiles and profile scope are diagnostic only. No plan step.
+  # Shared logger retains numeric t. Match the payload after [Core].
+  # soundChannel and sound preview are verified in the presentation plan.
+  # vendor roles and FAILED: shared menu are diagnostic only.
   debug:
     global: ClosestVendorCharDB
     path: log.entries
@@ -35,6 +40,9 @@ requirements:
     name: ClosestVendor
 offline:
   level: 9
+  savedVariables:
+    ClosestVendorDB: {}
+    ClosestVendorCharDB: {}
   toc: ClosestVendor/ClosestVendor_Vanilla.toc
   tocs:
     era: ClosestVendor/ClosestVendor_Vanilla.toc
@@ -82,7 +90,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.14.3 or newer.
+    expect: The ClosestVendor version is 1.17.4 or newer.
     verify:
     - assertions
     call:
@@ -95,9 +103,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11403
-      label: ClosestVendor is 1.14.3 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.14.3 is 11403. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s0.2
     title: Turn on Lua errors and debug logging
     auto: true
@@ -172,18 +180,18 @@ sections:
   intro: One real sell warning, from the bag threshold to the question, the waypoint, the vendor and the status window.
   steps:
   - id: cv.s1.1
-    title: "WoW Forever: make bag space low and click Yes"
+    title: "WoW Forever: make bag space low and click Navigate"
     clients:
     - forever-camelot
     setup: "Needs: at least 3 free bag slots, so the default bag threshold 2 leaves the sell warning off before the step. No question is open."
     action:
       kind: manual
-      text: "Press Run and accept the sell route with Yes or This map."
+      text: "Press Run and accept the sell route with Navigate or This map."
       commands:
       - "/cvn nav native"
       - "/cvn bags 2"
       - "/cvn bags 200"
-    expect: "A waypoint to the vendor shows on your map. Press Pass."
+    expect: "Bag space shows Low with an exclamation mark and your map shows a vendor waypoint. Press Pass."
     verify:
     - player
     - assertions
@@ -195,23 +203,28 @@ sections:
       - pattern: "question shown: sell, .+ %(npc %d+%), %a+, %d+ yd"
       - pattern: "accepted: .+ via native"
       scope: attempt
-      label: "The real bag count crossed the threshold, the question named a vendor, and Yes set the game waypoint"
-    notes: "Player step. Drawing: the map waypoint. A real warning, not a test command: the trigger line carries the real bag and durability reads. Run also picks the game waypoint, even with TomTom or WaypointUI installed. Check 1.5 puts the bag threshold back, and the last step turns test settings off."
+      label: "The real bag count crossed the threshold, the question named a vendor, and Navigate set the game waypoint"
+    - kind: log
+      source: debug
+      pattern: "status window: shown, rows: .*bags low"
+      scope: attempt
+      label: The status window drew the low Bag space row
+    notes: Check the symbol and label even if you cannot distinguish the red text. Only the player can confirm the route.
   - id: cv.s1.2
-    title: "Classic Era: make bag space low and click Yes"
+    title: "Classic Era: make bag space low and click Navigate"
     clients:
     - classic-era
     setup: "Use only Closest Vendor and CheckThat with at least 3 free bag slots and no open question."
-    auto: true
     action:
       kind: manual
-      text: "Press Run and accept the sell route with Yes or This map."
+      text: "Press Run and accept the sell route with Navigate or This map."
       commands:
       - "/cvn nav auto"
       - "/cvn bags 2"
       - "/cvn bags 200"
-    expect: "A chat line names the vendor, its zone and its coordinates."
+    expect: "Bag space shows Low with an exclamation mark and chat shows the vendor location. Press Pass."
     verify:
+    - player
     - assertions
     assertions:
     - kind: log-sequence
@@ -221,11 +234,16 @@ sections:
       - pattern: "question shown: sell, .+ %(npc %d+%), %a+, %d+ yd"
       - pattern: "accepted: .+ via chat"
       scope: attempt
-      label: "The real bag count crossed the threshold, the question named a vendor, and Yes gave the chat line"
-    notes: "Classic Era has no game waypoint, so the chat line is the waypoint. Automatic navigation uses chat when only Closest Vendor and CheckThat are running. An external route cannot verify chat coordinates. Check 1.5 puts the bag threshold back."
+      label: "The real bag count crossed the threshold, the question named a vendor, and Navigate gave the chat line"
+    - kind: log
+      source: debug
+      pattern: "status window: shown, rows: .*bags low"
+      scope: attempt
+      label: The status window drew the low Bag space row
+    notes: Check the symbol and label even if you cannot distinguish the red text. Only the player can confirm the route.
   - id: cv.s1.3
     title: "Open that vendor: the waypoint goes away and the vendor is learned"
-    setup: "Needs: the sell question you answered with Yes."
+    setup: "Needs: the sell question you accepted."
     auto: true
     action:
       kind: manual
@@ -253,95 +271,38 @@ sections:
       scope: attempt
       label: "The vendor was new to the search (not shipped, not from NorgannonDB, not learned before)"
     notes: "Any vendor works: the learned line ends with new, updated or unchanged, and the plan accepts all three. A new vendor is unit tested. Bag space stays low until check 1.5. Check 6.2 opens this vendor again after a reload."
-  - id: cv.s1.4
-    title: "Look at the status window"
-    action:
-      kind: manual
-      text: "Look at the Bag space row in the status window."
-    expect: "The status window shows the Bag space row in red with a Low label. Press Pass."
-    verify:
-    - player
-    - assertions
-    assertions:
-    - kind: log
-      source: debug
-      pattern: "status window: shown, rows: .*bags low"
-      scope: session
-      label: "The status window holds the Bag space row, and it is low"
-    notes: "Player step. Drawing: the red row and the Low label. The window line is written when the row appears, in check 1.1 or 1.2, so the check reads the whole session. The window shows by default under test settings."
   - id: cv.s1.5
-    title: "Put bag space back to normal: the Bag space row goes away"
+    title: Clear the warning and reload
     auto: true
-    timeout: 10
+    timeout: 30
+    reload: after_action
     action:
       kind: manual
-      text: "Press Run to clear the low bag space warning."
+      text: "Press Run to clear the warning and reload."
       commands:
       - "/cvn bags 2"
-    expect: "The Bag space row leaves the status window."
-    verify:
-    - assertions
+      - "/reload"
+    expect: The Low label for Bag space is gone after reload.
+    verify: [assertions]
     assertions:
     - kind: log-sequence
       source: debug
       sequence:
       - contains: "setting changed: bagThreshold 200 -> 2"
+      - contains: "---- login ----"
       - pattern: "status window: [hs]%a+"
       scope: attempt
-      label: "The bag threshold went back to 2, and the status window redrew"
+      label: The threshold returned to normal and the status window redrew after reload
     - kind: log
       source: debug
       pattern: "status window: shown, rows: .*bags low"
       absent: true
       scope: attempt
-      label: "The status window did not show the low Bag space row again"
-    notes: "The window line is written only when its text changes, so a line after the threshold change proves the low row left. No trigger clear line is written here: opening the vendor in check 1.3 already ended the sell warning, and a clear is logged only for a warning that is still open. The window may close when the last row clears."
+      label: The low Bag space row did not return
 - id: s2
-  title: Questions from real vendor and trainer data
-  intro: Each question comes from the real vendor and trainer data around you. Any class can ask for each one.
+  title: Learn and find a profession trainer
+  intro: Visit a profession trainer, then check that Closest Vendor can find the trainer you learned.
   steps:
-  - id: cv.s2.1
-    title: "Ask for a repair vendor and click No"
-    auto: true
-    action:
-      kind: manual
-      text: "Press Run and decline the repair route."
-      commands:
-      - "/cvn test repair"
-    expect: "A question names a repair vendor."
-    verify:
-    - assertions
-    assertions:
-    - kind: log-sequence
-      source: debug
-      sequence:
-      - contains: "test command: repair"
-      - pattern: "question shown: repair, .+ %(npc %d+%), %a+, %d+ yd"
-      - contains: "question declined: repair"
-      scope: attempt
-      label: "The repair question named a repair vendor with its source and distance, and No was answered"
-    notes: "A test command asks the same question as a real warning, whatever the gear. The real durability read is on the trigger line of check 1.1 or 1.2."
-  - id: cv.s2.4
-    title: "Ask for a food vendor and click No"
-    auto: true
-    action:
-      kind: manual
-      text: "Press Run and decline the food route."
-      commands:
-      - "/cvn test food"
-    expect: "A question names a vendor that sells food."
-    verify:
-    - assertions
-    assertions:
-    - kind: log-sequence
-      source: debug
-      sequence:
-      - contains: "test command: food"
-      - pattern: "question shown: supply food, .+ %(npc %d+%), %a+, %d+ yd, %d+ left"
-      - contains: "question declined: supply"
-      scope: attempt
-      label: "The food question named a food vendor with the food count read from the bags, and No was answered"
-    notes: "The count comes from the real bag contents, with the food items the addon knows. A character with no food shows 0 left."
   - id: cv.s2.5
     title: "Open a profession trainer"
     setup: "Find a trainer who teaches a trade such as Herbalism or Mining. You need no training or skill points."
@@ -373,7 +334,7 @@ sections:
       label: "The trainer was new to this account"
     notes: "Any profession trainer works, and the character needs no profession. The addon learns the trainer once the window lists its services (often at TRAINER_UPDATE, after a first nothing-learned line), and only then writes trainer window opened. The line names the trainer, its npc id, new, updated or unchanged, and what it teaches. The services line is the trainer probe (spec diagnostics); it is written once per window with the debug log on."
   - id: cv.s2.7
-    title: "Ask for a trainer and click No"
+    title: "Ask for a trainer and click Cancel"
     auto: true
     action:
       kind: manual
@@ -391,30 +352,11 @@ sections:
       - pattern: "question shown: trainer for .+ %(npc %d+%), learned, %d+ yd"
       - contains: "question declined: trainer"
       scope: attempt
-      label: "The trainer question named a trainer this account learned, with its distance, and No was answered"
+      label: "The trainer question named a trainer this account learned, with its distance, and the player cancelled"
     notes: "Stay on the same continent as the trainer from check 2.5. A known profession can take precedence. The question is a test question: no skill threshold or profession is needed."
 - id: s6
   title: Finish
   steps:
-  - id: cv.s6.1
-    title: "Reload the game"
-    auto: true
-    action:
-      kind: manual
-      text: "Press Run to reload the game."
-      commands:
-      - "/reload"
-    expect: "The game reloads."
-    verify:
-    - assertions
-    reload: after_action
-    assertions:
-    - kind: log
-      source: debug
-      contains: "---- login ----"
-      scope: attempt
-      label: "The game reloaded"
-    notes: "Check 6.2 needs a reload between learning the vendor and asking for it."
   - id: cv.s6.2
     title: "After the reload, open the same vendor again"
     setup: "Needs: the vendor you opened after the sell question."

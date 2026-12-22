@@ -6,7 +6,7 @@
 
 ---
 
-Every Closest Vendor setting can be changed from the in-game settings window (`/cvn`) or with slash commands (`/cvn` or `/closestvendor`). Both edit the same per-character saved settings immediately.
+Every Closest Vendor setting can be changed from the in-game settings window (`/cvn`) or with slash commands (`/cvn` or `/closestvendor`). Both edit the active profile immediately. Manage profiles in Settings.
 
 ## Everyday commands
 
@@ -114,7 +114,7 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 ### General & search
 
 - `/cvn` or `/cvn config` opens the settings window on Home. `/closestvendor` works identically to `/cvn`.
-- `/cvn settings [page]` opens a specific settings page (`home`, `restock`, `ammo`, `reagents`, `supplies`, `navigation`, `appearance`, `sound`, `advanced`, `about`, `notifications`, or `status-window`). Page names are case-insensitive.
+- `/cvn settings [page]` opens a specific settings page (`home`, `restock`, `ammo`, `reagents`, `supplies`, `navigation`, `appearance`, `sound`, `advanced`, `profiles`, `about`, `notifications`, or `status-window`). Page names are case-insensitive.
 - `/cvn status` prints your current effective settings and which status-window row groups you customized.
 - `/cvn help [topic]` lists commands. Topics include `appearance`, `diagnostics`, `bags`, `ammo`, `reagents`, `supplies`, `navigation`, and `hud`.
 - `/cvn find <item link or name>` shows the nearest known sellers of a food, drink, pet food, or class reagent item. Pick one to set a waypoint.
@@ -201,15 +201,24 @@ Example:
 
 ## Settings window
 
-Type `/cvn`, click the cog button on the status window, or open **Options > AddOns > Closest Vendor**. Settings are saved **per character**, while learned vendors, trainers, and auctioneers are shared **across your account**.
+Type `/cvn`, click the cog beside **Closest Vendor** on the status window, or open **Options > AddOns > Closest Vendor**. Settings and window positions follow the **active profile**, while learned vendors, trainers, and auctioneers are shared **across your account**.
 
-- **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box.
-- **Restock:** Subpages for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
+- **Home:** Main switches and thresholds for Bags, Durability, Professions, Ammo, Reagents, and Supplies; cross-map behavior (**Ask which one** / **Navigate without asking**) and **Preferred target**; **On-screen notice**; and the **Find supplies** search box. Press **Enter** or **Find** to search once.
+- **Restock** has tabs for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
 - **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
-- **Appearance:** Three tabs:
-  - **Notifications:** **Toast** (default, with opacity, scale, Move, and Reset position) or **Warning** (large centered game text), plus **Preview**.
-  - **Status window:** **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, **Reset position**, and per-group visibility dropdowns (`Only when low`, `Always`, `Never`).
-  - **Sound:** Choose Whisper ping (default), Minimap ping, Group invite, Ready check, None, or any sound shared via LibSharedMedia (SharedMedia packs, DBM, BigWigs, WeakAuras).
-- **Advanced & About:** Explains character vs account storage, debug recording toggle, **Show debug report**, confirmed log clearing, and installed version info.
+- **Appearance** has three tabs.
+  - **Notifications** · Choose **Toast** for a movable notice with a live preview, or **Warning** for centered game text.
+  - **Status window:** **Size and position** groups **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, and **Reset position**. **Row visibility** has per-group dropdowns (`Only when low`, `Always`, `Never`).
+  - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, Silent or a LibSharedMedia sound. Press **Play** to hear it. **Silent** corresponds to `/cvn sound none`. **Notifications → Show sample** demonstrates the selected style without sound.
+  - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This profile setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.
+  - **Other vendors** · Click a row to route directly. Only the borderless chevron on the right opens the comparison list. The recommended vendor starts selected. NorgannonDB supplies optional titles. Press **Set waypoint** to confirm or **Cancel** to leave your route unchanged.
+- **Profiles** · Open `/cvn settings profiles`. The header names the active profile. If Profiles cannot load, the page explains why and hides editing controls. **Switch profile** moves between your character and shared Default. From a named profile it returns to your character.
+  - **New** · Enter a unique name of 1–50 characters and press **Okay** or Enter. The new profile starts with addon defaults. Avoid vertical bars, control characters, reserved names and the character separator (a hyphen surrounded by spaces).
+  - **Existing Profiles** · Use another saved profile without copying it. Characters using that profile share future edits.
+  - **Copy From** · Replace the active settings with a separate copy. The source stays unchanged.
+  - **Reset Profile** · Restore the active profile to addon defaults for every character using it.
+  - **Delete a Profile** · Remove an unused named profile. Default, personal profiles and assigned profiles are protected.
+  - Switching, resetting, copying and deleting each ask once. Test settings lock these actions and profile creation.
+- **Advanced & About.** Open `/cvn settings about` to compare embedded and active library versions. The **CLI** tab lists chat commands. Under **Advanced**, use **Recording** to capture a problem, **Debug report** to copy a summary and **Clear** to discard recorded events after confirmation.
 
-**Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag anywhere on it.
+**Moving windows:** Clicking **Move** shows a placeholder with **Done** (saves) and **Cancel** / Escape (restores the original spot). You can also drag an unlocked status window directly by its title bar or Shift-drag a row. Moving a row keeps the current waypoint.

@@ -6,7 +6,7 @@ local function bags() return ClosestVendorCharDB.cfg.bagThreshold end
 local function logged(text)
     local n = 0
     for _, e in ipairs(ClosestVendorCharDB.log.entries) do
-        if e.msg == text then n = n + 1 end
+        if e.msg == text or e.msg:sub(-#text-7) == "[Core] " .. text or e.msg:sub(-#text-6) == "[Log] " .. text then n = n + 1 end
     end
     return n
 end

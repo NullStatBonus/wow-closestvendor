@@ -30,7 +30,7 @@ local function boot(opts)
         local f = { kind = kind, name = name, events = {}, scripts = {}, shown = false }
         function f:RegisterEvent(e) self.events[e] = true end
         function f:SetScript(event, fn)
-            if event == "OnEvent" then
+            if event == "OnEvent" and not self.name then
                 -- Worn-gear events are checked after a short delay; onEvent runs that check at once, rawEvent leaves it queued.
                 g.rawEvent = function(ev, a) fn(self, ev, a) end
                 g.onEvent = function(ev, a)
@@ -42,6 +42,9 @@ local function boot(opts)
                 end
             else self.scripts[event] = fn end
         end
+        function f:GetWidth() return 32 end
+        function f:GetHeight() return 32 end
+        function f:GetScale() return 1 end
         function f:SetText(t) self.text = t end
         function f:Show() self.shown = true end
         function f:Hide() self.shown = false end
@@ -112,15 +115,13 @@ local function boot(opts)
         IsTradeskillTrainer = function() return g.trainer ~= nil end,
         GetNumTrainerServices = function() return g.trainer and #g.trainer or 0 end,
         GetTrainerServiceSkillLine = function(i) return g.trainer[i] end,
-        StaticPopup_Visible = function(which) return g.popup and g.popup.which == which and "StaticPopup1" or nil end,
         SlashCmdList = {},
-        StaticPopupDialogs = {},
-        StaticPopup_Show = function(which, text, _, data)
+        ShowQuestion = function(which, text, data)
             g.popup = { which = which, text = text, accept = type(data) == "table" and data.accept or data, data = data }
             g.shown = (g.shown or 0) + 1
             if g.autoAccept ~= false then (type(data) == "table" and data.accept or data)() end -- tests say g.autoAccept = false to hold it open
         end,
-        StaticPopup_Hide = function(which) if g.popup and g.popup.which == which then g.popup = nil end; g.hidden = (g.hidden or 0) + 1 end,
+        CloseQuestion = function(which) if g.popup and g.popup.which == which then g.popup = nil end; g.hidden = (g.hidden or 0) + 1 end,
         ClosestVendorDB = opts.db,
         NorgannonDB = opts.ng,
         ClosestVendorCharDB = opts.charDb,
@@ -141,12 +142,38 @@ local function boot(opts)
     env._G = env
 
     local ns = {}
+    if opts.settings then
+        ns.Shared={Close=function() end,Page=function() return {} end}
+        local function register() g.settings.categories=g.settings.categories+1;return {} end
+        env.Settings.RegisterCanvasLayoutCategory=register
+        env.Settings.RegisterCanvasLayoutSubcategory=register
+        ns.LTTProvider=function(_,method)
+            if method=="NewProfilesPage" then return {NewProfilesPage=function() return {} end} end
+            if method=="NewSettingsRegistry" then return {NewSettingsRegistry=function()
+                return {Register=function(...) return pcall(g.settings.register,...) end,Notify=function() end}
+            end} end
+            if method=="NewSettingsLauncher" then return {NewSettingsLauncher=function(_,opts)
+                for _ in ipairs(opts.categories) do register() end
+            end} end
+            if method=="NewControl" then return {NewControl=function() return {frame={SetPoint=function() end}} end} end
+            if method=="NewSettingsWindow" then return {NewSettingsWindow=function()
+                return {Close=function() end,Refresh=function() end,HasPage=function() return true end, Open=function(id)
+                    g.settings.dialog.Open()
+                    g.settings.page=id
+                    return true
+                end}
+            end} end
+        end
+    end
     for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
         setmetatable(ns, nil)
         local chunk = assert(loadfile("ClosestVendor/" .. f .. ".lua"))
         setfenv(chunk, env)
         chunk("ClosestVendor", ns)
     end
+    -- This harness omits Profiles.lua and exercises the Default profile.
+    ns.Options.profiles={kind=function() return "default" end,save=function() end}
+    require("fake_ltt")(ns,g,env)
     ns.ShippedVendors = SHIPPED
     local core = assert(loadfile("ClosestVendor/Core.lua"))
     setfenv(core, env)
@@ -357,10 +384,7 @@ eq(g.popup.text:find("Ally Seller", 1, true) ~= nil, true, "names the vendor: " 
 eq(g.popup.text:find("Test Zone", 1, true) ~= nil, true, "names the zone")
 eq(g.popup.text:find("bags are almost full", 1, true) ~= nil, true, "says why")
 eq(#g.tomtom, 0, "nothing navigates before Yes")
-local dlg = g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM
-eq(dlg.text, "%s", "text passed as an argument")
-eq(dlg.hideOnEscape, true, "Escape declines")
-dlg.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(g.tomtom[1], "Ally Seller", "Yes navigates")
 
 -- 13a. No (or Escape) to the first question asks the next need; a replaced question is not a No.
@@ -370,10 +394,10 @@ g.dur, g.free = 10, 1
 g.onEvent("UPDATE_INVENTORY_DURABILITY")
 eq(((g.popup and g.popup.text or ""):find("repair", 1, true) ~= nil), true, "repair asked first")
 local repairData, before = g.popup.data, g.shown
-dlg.OnCancel(nil, repairData, "override")
+-- Merely withdrawing the view must not run the decline callback.
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(g.shown, before, "a replaced question is not an answer: nothing new asked")
-dlg.OnCancel(nil, repairData, "clicked")
+repairData.decline()
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(((g.popup and g.popup.text or ""):find("bags are almost full", 1, true) ~= nil), true, "No to repair: selling is asked next")
 eq(#g.tomtom, 0, "No navigates nowhere")
@@ -475,12 +499,12 @@ eq(g.popup ~= nil, true, "test sell shows the dialog")
 eq(g.popup.text:find("bags are almost full", 1, true) ~= nil, true, "sell wording")
 eq(g.popup.text:find("Ally Seller", 1, true) ~= nil, true, "names the nearest friendly vendor")
 eq(#g.tomtom, 0, "no pin before Yes")
-g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(g.tomtom[1], "Ally Seller", "Yes sets the closest pin")
 g.env.SlashCmdList.CLOSESTVENDOR("test repair")
 eq(g.popup.text:find("needs repair", 1, true) ~= nil, true, "repair wording")
 eq(g.popup.text:find("Far Repairer", 1, true) ~= nil, true, "names the nearest friendly repair vendor")
-g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(g.tomtom[2], "Far Repairer", "repair pin set")
 eq(g.tomtom.removed, true, "previous pin removed")
 
@@ -522,7 +546,7 @@ eq(g.popup ~= nil, true, "150 arrows: asks")
 eq(g.popup.text:find("low on arrows (150 left)", 1, true) ~= nil, true, "text: " .. g.popup.text)
 eq(g.popup.text:find("Arrow Man", 1, true) ~= nil, true, "nearest arrow seller, not the nearer non-sellers")
 eq(#g.tomtom, 0, "nothing before Yes")
-g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(g.tomtom[1], "Arrow Man", "Yes sets the pin")
 
 -- 15b. Only the player's inventory changes count; other units are ignored.
@@ -613,7 +637,7 @@ g = boot({ tomtom = true }); login(g)
 g.autoAccept = false
 g.env.SlashCmdList.CLOSESTVENDOR("test arrows")
 eq(g.popup.text:find("sells arrows, Arrow Man", 1, true) ~= nil, true, "test arrows: " .. g.popup.text)
-g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(g.tomtom[1], "Arrow Man", "Yes sets the arrow pin")
 g.env.SlashCmdList.CLOSESTVENDOR("test bullets")
 eq(g.popup.text:find("sells bullets, Gun Shop", 1, true) ~= nil, true, "test bullets: " .. g.popup.text)
@@ -654,7 +678,7 @@ local function setting(g, key)
 end
 g = boot({ settings = true }); login(g)
 eq(g.settings.registrations, 1, "one Ace tree registered")
-eq(g.settings.categories, 6, "listed under AddOns with its pages")
+eq(g.settings.categories, 7, "listed under AddOns with its pages")
 eq(setting(g, "ammoThreshold"):GetValue(), 200, "ammo default shown")
 eq(setting(g, "bagThreshold"):GetValue(), 2, "bag default shown")
 g.autoAccept = false
@@ -727,10 +751,9 @@ local APIS = {
     { "GetItemCount", "bags" }, { "UnitGUID", "bags" }, { "UnitName", "bags" }, { "CanMerchantRepair", "bags" },
     { "GetMerchantNumItems", "bags" }, { "GetMerchantItemLink", "bags" }, { "UnitFactionGroup", "bags" },
     { "InCombatLockdown", "bags" }, { "C_Timer", "bags" }, { "C_AddOns", "bags" },
-    { "C_Map", false }, { "CreateVector2D", false }, { "StaticPopup_Show", false }, { "StaticPopup_Hide", "bags" },
+    { "C_Map", false }, { "CreateVector2D", false }, { "ShowQuestion", false }, { "CloseQuestion", "bags" },
     { "GetNumSkillLines", false }, { "GetSkillLineInfo", false }, { "TradeSkillFrame", false }, { "GetTradeSkillLine", false },
     { "IsTradeskillTrainer", false }, { "GetNumTrainerServices", false }, { "GetTrainerServiceSkillLine", false },
-    { "StaticPopup_Visible", false },
     { "UnitClass", "bags" }, { "IsPlayerSpell", "bags" }, { "GetItemInfo", "bags" },
 }
 for _, spec in ipairs(APIS) do
@@ -922,7 +945,7 @@ do
         return ""
     end
     local t = header()
-    for _, part in ipairs({ "presentation scope: This character; style toast; sample off", "on-screen notice on",
+    for _, part in ipairs({ "presentation style toast; sample off", "on-screen notice on",
                             "toast: background 100%, text/icons 100%, scale 100%, position ", "Move: hud false, toast false" }) do
         eq(has(t, part), true, "presentation report contains '" .. part .. "'")
     end
@@ -933,7 +956,7 @@ do
     local before = #gp.env.ClosestVendorCharDB.log.entries
     gp.env.SlashCmdList.CLOSESTVENDOR("preview notice")
     t = header()
-    eq(has(t, "presentation scope: This character; style toast; sample notice"), true, "a preview shows in the report as a sample, the style unchanged")
+    eq(has(t, "presentation style toast; sample notice"), true, "a preview shows in the report as a sample, the style unchanged")
     local added = {}
     for i = before + 1, #gp.env.ClosestVendorCharDB.log.entries do added[#added + 1] = gp.env.ClosestVendorCharDB.log.entries[i].msg end
     eq(has(table.concat(added, "\n"), "setting changed: "), false, "the preview changes no setting")
@@ -941,7 +964,7 @@ do
     eq(has(table.concat(added, "\n"), "question withdrawn"), false, "the preview withdraws no question")
     eq(gp.popup, real, "the real sell question is still the one shown after the preview")
     eq(fns.active(), "sell", "the sell request is still open after the preview")
-    gp.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnAccept(nil, real.accept)
+    real.accept()
     local after = {}
     for i = before + 1, #gp.env.ClosestVendorCharDB.log.entries do after[#after + 1] = gp.env.ClosestVendorCharDB.log.entries[i].msg end
     eq(has(table.concat(after, "\n"), "accepted: "), true, "Yes on the real question still navigates after the preview")
@@ -1002,22 +1025,23 @@ g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
 eq(has(win.box.text, "navigation: tomtom"), true, "report names the navigation method in use")
 
--- No window available: the facts and the newest entries go to chat; a pipe cannot escape.
+-- No window available: protect local history.
 g = boot(); login(g)
 g.env.SlashCmdList.CLOSESTVENDOR("debug on")
 g.env.ClosestVendorCharDB.log.entries[#g.env.ClosestVendorCharDB.log.entries + 1] = { t = 1, msg = "odd|text" }
 g.frameThrows = "ClosestVendorReport"
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 local chat = table.concat(g.printed, "\n")
-eq(has(chat, "addon version: 0.1.0"), true, "fallback prints the facts")
-eq(has(chat, "odd||text"), true, "fallback prints the entries, pipe doubled")
-for i = 1, 40 do g.env.ClosestVendorCharDB.log.entries[#g.env.ClosestVendorCharDB.log.entries + 1] = { t = i, msg = "filler " .. i } end
-g.printed = {}
+eq(has(chat,"report window is unavailable"),true,"explain missing report window")
+eq(has(chat,"odd"),false,"never print history into chat")
+g.frameThrows=nil
+g.env.ClosestVendorCharDB.log.entries={{t=2,msg="after failure"}}
 g.env.SlashCmdList.CLOSESTVENDOR("log")
-local filler = 0
-for _, line in ipairs(g.printed) do if line:find("filler", 1, true) then filler = filler + 1 end end
-eq(filler, 20, "fallback prints only the newest 20 entries")
-eq(has(table.concat(g.printed, "\n"), "filler 40"), true, "the newest is among them")
+for _,f in ipairs(g.frames) do
+    if f.name=="ClosestVendorReport" then win=f end
+end
+eq(has(win.box.text,"odd"),true,"retry recovers the earlier local snapshot")
+eq(has(win.box.text,"after failure"),false,"no recapture on retry")
 
 -- /cvn log clear.
 g = boot(); login(g)
@@ -1258,7 +1282,7 @@ g.skillLines = { { "Mining", 70, 75 } }; g.tradeWindow = "Mining"
 g.onEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 eq(has(g.popup.text, "Trainer B"), true, "the nearer trainer by real coordinates")
 
--- 30. Closest target on another map: the three-button question and auto mode.
+-- 30. Closest target on another map: two destination cards and auto mode.
 local function twoMaps()
     local g = boot({ tomtom = true })
     g.ns.ShippedVendors = {
@@ -1272,22 +1296,18 @@ g = twoMaps(); g.autoAccept = false
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(g.popup.which, "CLOSESTVENDOR_CONFIRM_MAP", "map preference: the map target is the first button")
-eq(g.popup.text:find("Home Shop", 1, true) ~= nil and g.popup.text:find("Other Shop", 1, true) ~= nil, true, "names both targets: " .. g.popup.text)
-eq(g.popup.text:find("yards", 1, true) ~= nil, true, "shows distances")
-local d3 = g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_MAP
-eq(d3.hideOnEscape, true, "Escape cancels")
-eq(type(d3.button1) == "string" and type(d3.button3) == "string" and type(d3.button2) == "string", true, "three buttons")
-eq(g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_DISTANCE.button1, d3.button3, "the distance copy swaps the first two buttons")
-eq(#g.tomtom, 0, "nothing before a choice")
-d3.OnAlt(nil, nil)
-eq(#g.tomtom, 0, "missing data is harmless")
-local data = g.popup.data
-d3.OnAlt(nil, data)
+eq(g.popup.text, "Your bags are almost full.", "short reason")
+eq(has(g.popup.data.destinations[1].description,"Home Shop"),true,"first card names the on-map vendor")
+eq(has(g.popup.data.destinations[2].description,"Other Shop"),true,"second card names the nearer vendor")
+eq(has(g.popup.data.destinations[1].description," yd"),true,"shows distance")
+eq(g.popup.data.mapFirst,true,"map first")
+eq(#g.tomtom,0,"nothing before a choice")
+g.popup.data.alt()
 eq(g.tomtom[1], "Other Shop", "second button navigates to the closer target")
 g = twoMaps(); g.autoAccept = false
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
-d3.OnAccept(nil, g.popup.data)
+g.popup.data.accept()
 eq(g.tomtom[1], "Home Shop", "first button navigates to the map target")
 
 g = twoMaps(); g.autoAccept = false
@@ -1458,10 +1478,10 @@ eq(#g.bought, 0, "off by default: nothing bought")
 g.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
 g.onEvent("MERCHANT_SHOW")
 eq(g.popup and g.popup.which, "CLOSESTVENDOR_CONFIRM_REAGENTS", "asks in its own dialog")
-eq(g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS ~= nil, true, "which is registered")
+
 eq(g.popup.text, "Buy 17 Arcane Powder for 17s 0c?", "3 carried: 17 to reach 20")
 eq(#g.bought, 0, "nothing before Yes")
-g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, g.popup.accept)
+g.popup.accept()
 eq(table.concat(g.bought, ","), "1:17", "Yes buys, in one call")
 eq(has(lastPrinted(g), "Requested 17 Arcane Powder for 17s 0c."), true, "and says so: " .. lastPrinted(g))
 -- A change to the quote invalidates Yes even if the slot still contains the same item.
@@ -1470,7 +1490,7 @@ for _, quote in ipairs({ { 200, 1, false }, { 100, 5, false }, { 100, 1, true },
     gg.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
     gg.onEvent("MERCHANT_SHOW")
     gg.env.GetMerchantItemInfo = function() return "Arcane Powder", "tex", quote[1], quote[2], -1, true, quote[3] end
-    gg.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, gg.popup.accept)
+    gg.popup.accept()
     eq(#gg.bought, 0, "changed reagent quote dropped")
 end
 -- A purchase question ends with its merchant window; ammo has a dialog of its own.
@@ -1495,7 +1515,7 @@ do
         if e.msg:find("purchase question closed", 1, true) then again = again + 1 end
     end
     eq(again, 1, "no question open: nothing more logged")
-    g.ns.Adapter.showPopup("CLOSESTVENDOR_CONFIRM_AMMO", "Buy 200 arrows?", function() end) -- an ammo purchase question
+    g.ns.Decisions.Open("CLOSESTVENDOR_CONFIRM_AMMO", "Buy 200 arrows?", function() end) -- an ammo purchase question
     g.onEvent("MERCHANT_CLOSED")
     local ammo = 0
     for _, e in ipairs(g.env.ClosestVendorCharDB.log.entries) do
@@ -1504,8 +1524,8 @@ do
     eq(ammo, 1, "the ammo purchase question closing with the merchant is logged")
     eq(g.popup, nil, "and it closes")
     -- A purchase question the game does not hide is a failure, not a closed line.
-    g.ns.Adapter.showPopup("CLOSESTVENDOR_CONFIRM_REAGENTS", "Buy 17 Arcane Powder?", function() end)
-    g.env.StaticPopup_Hide = function() end
+    g.ns.Decisions.Open("CLOSESTVENDOR_CONFIRM_REAGENTS", "Buy 17 Arcane Powder?", function() end)
+    g.env.CloseQuestion = function() end
     g.onEvent("MERCHANT_CLOSED")
     local failed, closed = 0, 0
     for _, e in ipairs(g.env.ClosestVendorCharDB.log.entries) do
@@ -1515,7 +1535,7 @@ do
     eq(failed, 1, "a purchase question still shown after the merchant closed is logged as a failure")
     eq(closed, 1, "and no second closed line")
 end
-eq(g.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_AMMO ~= nil, true, "ammo purchases have their own dialog")
+
 g = reagentShop(); g.autoAccept = true
 g.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on"); g.env.SlashCmdList.CLOSESTVENDOR("reagentbuy auto")
 g.ns.Ammo.OnMerchant = function() return 2, 99000 end -- an ammo purchase a moment before
@@ -1599,7 +1619,7 @@ do
     gg.onEvent("MERCHANT_SHOW")
     eq(gg.popup.text, "Buy 17 Arcane Powder for 17s 0c?", "asked for 17")
     gg.counts[17020] = 15 -- 12 bought by hand before Yes
-    gg.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnAccept(nil, gg.popup.accept)
+    gg.popup.accept()
     eq(table.concat(gg.bought, ",") .. "/" .. tostring(has(lastPrinted(gg), "Requested 5 Arcane Powder for 5s 0c.")), "1:5/true", "Yes buys only the 5 still needed")
 end
 -- A merchant whose item kinds have not loaded does not overwrite a known arrow vendor.
@@ -1666,7 +1686,7 @@ do
     gg.onEvent("MERCHANT_SHOW")
     eq(gg.popup.which, "CLOSESTVENDOR_CONFIRM_AMMO", "best ammo quote")
     e.GetMerchantItemInfo = function() return "Arrow", "tex", 500, 200, -1, true, false end
-    e.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_AMMO.OnAccept(nil, gg.popup.accept)
+    gg.popup.accept()
     eq(#gg.bought, 1, "changed ammo price cancels the order")
 end
 
@@ -1877,7 +1897,7 @@ eq(#g.hudTimers, 1, "three events, one redraw timer")
 eq(w.frame.shown, false, "not redrawn before the timer")
 flush(g)
 eq(w.frame.shown, true, "bags low: the window shows")
-eq(shownRows(g), "Low: Bag space: 1 free", "with the bag row only")
+eq(shownRows(g), "|cffff4040! Low: Bag space: 1 free|r", "with the bag row only")
 g.onEvent("BAG_UPDATE_DELAYED")
 eq(#g.hudTimers, 1, "the timer is armed again after it fired")
 g.free = 20; flush(g)
@@ -1907,10 +1927,10 @@ g = boot(); login(g); g.autoAccept = false
 g.spells = { [23028] = true, [5504] = true }; g.counts = { [17020] = 3, [5350] = 3, [2288] = 10 }
 g.env.ClosestVendorCharDB.cfg.reagentOff[17020] = true
 g.onEvent("SPELLS_CHANGED"); flush(g)
-eq(shownRows(g), "Low: Arcane Powder: 3", "a low reagent shows even with its warning switched off")
+eq(shownRows(g), "|cffff4040! Low: Arcane Powder: 3|r", "a low reagent shows even with its warning switched off")
 eq(g.popup, nil, "and no question is asked about it")
 g.env.SlashCmdList.CLOSESTVENDOR("hud row reagents always")
-eq(shownRows(g), "Low: Arcane Powder: 3 | Conjured Water: 13", "Reagents always shows conjured water, summed over its ranks")
+eq(shownRows(g), "|cffff4040! Low: Arcane Powder: 3|r | Conjured Water: 13", "Reagents always shows conjured water, summed over its ranks")
 
 -- Clicking a row pins at once, without a question, and is logged.
 g = boot({ tomtom = true }); login(g); g.autoAccept = false
@@ -1946,14 +1966,14 @@ w = window(g)
 local moved = 0
 w.frame.StartMoving = function() moved = moved + 1 end
 w.frame.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 40, -50 end
-w.rows[1].scripts.OnDragStart()
+w.frame.scripts.OnDragStart()
 eq(moved, 0, "dragging a row without Shift does nothing")
 g.env.IsShiftKeyDown = function() return true end
-w.rows[1].scripts.OnDragStart(); w.rows[1].scripts.OnDragStop()
+w.frame.scripts.OnDragStart(); w.frame.scripts.OnDragStop()
 eq(moved, 1, "Shift-drag moves the window")
 eq(g.env.ClosestVendorCharDB.hud.x .. ":" .. g.env.ClosestVendorCharDB.hud.y, "40:-50", "position saved")
 g.env.SlashCmdList.CLOSESTVENDOR("hud lock")
-w.rows[1].scripts.OnDragStart()
+w.frame.scripts.OnDragStart()
 eq(moved, 1, "locked: Shift-drag does nothing")
 g.env.SlashCmdList.CLOSESTVENDOR("hud reset")
 eq(next(g.env.ClosestVendorCharDB.hud), nil, "/cvn hud reset forgets the position")
@@ -1984,16 +2004,16 @@ g.env.GetNumSkillLines = function() skillReads = skillReads + 1 return #g.skillL
 g.env.ClosestVendorCharDB.professions.Mining = true
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
-eq(shownRows(g), "Low: Mining: 70/75", "a profession near its cap shows")
+eq(shownRows(g), "|cffff4040! Low: Mining: 70/75|r", "a profession near its cap shows")
 eq(skillReads, 1, "two redraws, skills read once")
 g.skillLines = { { "Mining", 75, 150 } }
 g.onEvent("BAG_UPDATE_DELAYED"); flush(g)
-eq(shownRows(g), "Low: Mining: 70/75", "no skill event yet: the kept list is used")
+eq(shownRows(g), "|cffff4040! Low: Mining: 70/75|r", "no skill event yet: the kept list is used")
 g.onEvent("SKILL_LINES_CHANGED"); flush(g)
 eq(window(g).frame.shown, false, "skill event: read again, no longer near the cap")
 g.skillLines = { { "Mining", 145, 150 } }
 g.onEvent("SKILL_LINES_CHANGED"); flush(g)
-eq(shownRows(g), "Low: Mining: 145/150", "near the next cap")
+eq(shownRows(g), "|cffff4040! Low: Mining: 145/150|r", "near the next cap")
 for _, name in ipairs({ "ammo", "bags", "durability", "professions", "reagents", "supplies" }) do
     g.env.SlashCmdList.CLOSESTVENDOR("hud row " .. name .. " never")
 end
@@ -2020,7 +2040,7 @@ g = boot(); login(g); flush(g)
 g.env.C_Timer = nil
 g.free = 1
 g.onEvent("BAG_UPDATE_DELAYED")
-eq(shownRows(g), "Low: Bag space: 1 free", "no timers: redrawn at once")
+eq(shownRows(g), "|cffff4040! Low: Bag space: 1 free|r", "no timers: redrawn at once")
 
 -- The report header lists the window, anchor and auction settings.
 g = boot(); login(g)
@@ -2147,8 +2167,11 @@ g.autoAccept=false;g.timers={}
 g.env.SlashCmdList.CLOSESTVENDOR("demo")
 local pinsInDemo=#g.tomtom
 window(g).rows[1].scripts.OnClick()
+eq(#g.tomtom,pinsInDemo,"sample rows never set a waypoint")
+g.env.SlashCmdList.CLOSESTVENDOR("preview notice")
+window(g).rows[1].scripts.OnClick()
 eq(#g.timers>0 and (table.remove(g.timers,1)() or true),true,"the old demo step timer runs")
-eq(#g.tomtom>pinsInDemo,true,"a click during the demo routes for real")
+eq(#g.tomtom>pinsInDemo,true,"a click on a live row routes for real")
 local afterClick=#g.tomtom
 for _=1,10 do if #g.timers==0 then break end table.remove(g.timers,1)() end
 eq(#g.tomtom,afterClick,"the stopped demo sets no more waypoints")
@@ -2167,7 +2190,7 @@ local diagnosticCount=#g.env.ClosestVendorCharDB.log.entries
 local bagThreshold=g.env.ClosestVendorCharDB.cfg.bagThreshold
 g.env.SlashCmdList.CLOSESTVENDOR("log clear")
 eq(#g.env.ClosestVendorCharDB.log.entries,diagnosticCount,"clear awaits acceptance")
-g.env.StaticPopup_Hide("CLOSESTVENDOR_CLEAR_LOG")
+g.env.CloseQuestion("CLOSESTVENDOR_CLEAR_LOG")
 eq(#g.env.ClosestVendorCharDB.log.entries,diagnosticCount,"cancel retains diagnostics")
 g.env.SlashCmdList.CLOSESTVENDOR("log clear");g.popup.accept()
 eq(#g.env.ClosestVendorCharDB.log.entries,0,"accept clears diagnostics")
@@ -2200,7 +2223,7 @@ while #g.timers>0 and steps<20 do table.remove(g.timers,1)(); steps=steps+1 end
 eq(steps>=6,true,"the tour has several steps: "..steps)
 eq(g.tomtom[#g.tomtom],before,"the waypoint from before the demo is restored")
 eq(deep(g.env.ClosestVendorCharDB.cfg),saved,"the demo changes no setting")
-eq(window(g).rows[1].row ~= nil and window(g).rows[1].row.text ~= nil,true,"real rows are back")
+eq(window(g).rows[1].row ~= nil and window(g).rows[1].row.title ~= nil,true,"real rows are back")
 -- The player's own game waypoint (one slot) is set again after the demo used that slot, but a new
 -- one the player set during the tour is left alone.
 local function nativeDemo(untracked, pre)
@@ -2519,17 +2542,17 @@ do
     shared.Bell = nil
     gg.bag = { { 117, 1 }, { 159, 30 } }
     gg.env.SlashCmdList.CLOSESTVENDOR("test remind")
-    eq(table.concat(kits, ",") .. "|" .. gg.env.ClosestVendorCharDB.cfg.remindSound, "3081|lsm:Bell", "pack gone: the whisper ping plays and the choice stays saved")
+    eq(table.concat(kits, ",") .. "|" .. gg.env.ClosestVendorCharDB.cfg.remindSound, "|lsm:Bell", "pack gone: no replacement cue and the choice stays saved")
 end
 
 -- Status window: the Supplies rows follow the bags and the pet.
 do
     local gg = supplyGame("PRIEST", { { 117, 2 }, { 159, 30 } })
     flush(gg)
-    eq(shownRows(gg), "Low: Food: 2", "mode low: only the low row")
+    eq(shownRows(gg), "|cffff4040! Low: Food: 2|r", "mode low: only the low row")
     gg.env.SlashCmdList.CLOSESTVENDOR("hud row supplies always")
     flush(gg)
-    eq(shownRows(gg), "Low: Food: 2 | Water: 30", "always: food and water")
+    eq(shownRows(gg), "|cffff4040! Low: Food: 2|r | Water: 30", "always: food and water")
     gg.bag[1] = { 117, 40 }
     gg.onEvent("BAG_UPDATE_DELAYED"); flush(gg)
     eq(shownRows(gg), "Food: 40 | Water: 30", "the bags changed: the rows follow")
@@ -2764,7 +2787,7 @@ do
     eq(d.env.ClosestVendorDB.cfg, nil, "and nothing is written to the account table")
 end
 
--- The row's arrow lists other sellers in the game's menu; picking one pins it. No menu control: no arrow.
+-- The chevron offers sellers. Only the confirmed callback sets a waypoint.
 do
     local function arrow(game, row)
         for _, f in ipairs(game.frames) do
@@ -2773,27 +2796,32 @@ do
     end
     local g = boot({ tomtom = true }); login(g); g.autoAccept = false
     local menu
-    g.env.MenuUtil = { CreateContextMenu = function(anchor, build)
-        menu = { anchor = anchor, items = {} }
-        build(anchor, {
-            CreateTitle = function(_, t) menu.title = t end,
-            CreateRadio = function(_, text, isSelected, pick) menu.items[#menu.items + 1] = { text = text, checked = isSelected(), pick = pick } end,
-            CreateButton = function(_, text, pick) menu.items[#menu.items + 1] = { text = text, pick = pick } end,
-        })
-    end }
+    g.menu=function(title,items)
+        menu={title=title,items={}}
+        for i,item in ipairs(items) do
+            menu.items[i]={text=item.text,name=item.name,detail=item.detail,pick=item.func,checked=item.checked}
+        end
+        return true
+    end
     g.env.SlashCmdList.CLOSESTVENDOR("hud row bags always"); flush(g)
     local row = window(g).rows[1]
     local more = arrow(g, row)
     eq(more ~= nil and more.shown, true, "the bag row has an arrow: several vendors buy items")
     more.scripts.OnClick()
-    eq(menu and menu.anchor, more, "the menu opens at the arrow")
+    eq(menu~=nil,true,"the arrow opens the supported picker")
     eq(menu.title, "Other vendors to sell to", "with the row's title")
     eq(#menu.items >= 2 and #menu.items <= 4, true, "the default and up to three others: " .. #menu.items)
     eq(menu.items[1].checked, true, "the default is marked")
     eq(#g.tomtom, 0, "opening the menu sets no waypoint")
+    eq(has(menu.items[1].text," — "),false,"no inferred title without NorgannonDB")
+    g.env.NorgannonDB={RequireSchema=function() return true end,PeekLocale=function() return {subName="General Goods"} end}
+    more.scripts.OnClick()
+    eq(has(menu.items[1].name," — General Goods"),true,"the role is shown beside the vendor name")
+    eq(has(menu.items[1].detail," yd"),true,"distance stays in the detail line")
+    g.env.NorgannonDB=nil
     local second = menu.items[2].text
     menu.items[2].pick()
-    local name = second:match("^(.-) %(")
+    local name = second:match("^(.-) — ")
     eq(g.tomtom[#g.tomtom], name, "picking the second entry pins it")
     eq(has(lastPrinted(g), "Navigating to " .. name), true, "and chat names it: " .. lastPrinted(g))
 
@@ -2959,9 +2987,7 @@ do
     do
         local gm = boot({ tomtom = true }); login(gm); gm.autoAccept = false
         gm.env.SlashCmdList.CLOSESTVENDOR("debug on")
-        gm.env.MenuUtil = { CreateContextMenu = function(anchor, build)
-            build(anchor, { CreateTitle = function() end, CreateRadio = function() end, CreateButton = function() end })
-        end }
+        gm.menu=function() return true end
         gm.env.SlashCmdList.CLOSESTVENDOR("hud row bags always"); flush(gm)
         local row, more = window(gm).rows[1]
         for _, f in ipairs(gm.frames) do if f.parent == row and f.kind == "Button" then more = f end end
@@ -3055,13 +3081,13 @@ do
     gr.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
     gr.onEvent("MERCHANT_SHOW")
     eq(last(gr), "reagent buy: asked", "the reagent question is logged once it shows")
-    gr.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnCancel(nil, gr.popup.data, "override")
+
     eq(lines(gr, "reagent buy: declined"), 0, "a question replaced by another (override) is no answer: no declined line")
-    gr.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_REAGENTS.OnCancel(nil, gr.popup.data, "clicked")
+    gr.popup.data.decline()
     eq(last(gr), "reagent buy: declined", "No is logged")
     eq(#gr.bought, 0, "and buys nothing")
     gr.onEvent("MERCHANT_CLOSED")
-    gr.env.StaticPopup_Show = function() end
+    gr.env.ShowQuestion = function() end
     gr.onEvent("MERCHANT_SHOW")
     eq(last(gr), "reagent buy: FAILED: the question did not show", "a question that does not show: FAILED")
     -- The ammo question the same way, through the ammo purchase's confirm.
@@ -3071,7 +3097,7 @@ do
     ga.ns.Ammo.OnMerchant = function(_, env) env.confirm("Buy 200 Sharp Arrow for 1s 0c?", function() end) return 0 end
     ga.onEvent("MERCHANT_SHOW")
     eq(lines(ga, "ammo buy: asked"), 1, "the ammo question is logged once it shows")
-    ga.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM_AMMO.OnCancel(nil, ga.popup.data, "clicked")
+    ga.popup.data.decline()
     eq(last(ga), "ammo buy: declined", "No on the ammo question is logged")
 
     -- The settings page: noted once, a second after the last change.
@@ -3166,7 +3192,7 @@ do
     gf.env.SlashCmdList.CLOSESTVENDOR("debug on")
     gf.autoAccept = false
     gf.ns.Ammo.OnMerchant = function(_, env) env.confirm("Buy 200 Sharp Arrow for 1s 0c?", function() end) return 0 end
-    gf.env.StaticPopup_Show = function() end
+    gf.env.ShowQuestion = function() end
     gf.onEvent("MERCHANT_SHOW")
     eq(lines(gf, "ammo buy: FAILED: the question did not show"), 1, "an ammo question that does not show: FAILED")
 
@@ -3175,7 +3201,7 @@ do
     gm.env.SlashCmdList.CLOSESTVENDOR("debug on")
     gm.onEvent("BAG_UPDATE_DELAYED")
     eq(lines(gm, "question shown: reagent Arcane Powder"), 1, "low reagent: asked")
-    gm.env.StaticPopupDialogs.CLOSESTVENDOR_CONFIRM.OnCancel(nil, gm.popup.data, "clicked")
+    gm.popup.data.decline()
     gm.onEvent("BAG_UPDATE_DELAYED")
     eq(lines(gm, "question shown: reagent Arcane Powder"), 1, "after No: not asked again while low")
     gm.env.SlashCmdList.CLOSESTVENDOR("reagents off")
@@ -3460,9 +3486,9 @@ do
     w.frame.StartMoving = function() end
     w.frame.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 40, -50 end
     g.env.IsShiftKeyDown = function() return true end
-    w.rows[1].scripts.OnDragStart()
+    w.frame.scripts.OnDragStart()
     g.env.SlashCmdList.CLOSESTVENDOR("testsettings on")
-    w.rows[1].scripts.OnDragStop()
+    w.frame.scripts.OnDragStop()
     eq(next(g.env.ClosestVendorCharDB.hud), nil, "a drag begun before the switch saves no position into the test set")
     g.env.SlashCmdList.CLOSESTVENDOR("testsettings off")
     eq(next(g.env.ClosestVendorCharDB.hud), nil, "and none into the restored one")

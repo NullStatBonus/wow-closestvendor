@@ -21,8 +21,10 @@ end
 -- built or changed, joins this list with its own section range from s30 on: s10 to s29 belonged to the removed
 -- ui and addons plans, and their ids stay retired.
 local PLANS = {
-    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11403 },
-    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11403 },
+    { path = "plans/closestvendor.profiles.yaml", first = 36, last = 38, version = 11704 },
+    { path = "plans/closestvendor.presentation.yaml", first = 33, last = 35, version = 11704 },
+    { path = "plans/closestvendor.yaml", first = 0, last = 9, core = true, version = 11704 },
+    { path = "plans/closestvendor.merchant.yaml", first = 30, last = 32, version = 11704 },
 }
 local MAX_STEPS = 24
 
@@ -146,6 +148,13 @@ for _, plan in ipairs(PLANS) do
         actionText = actionText:gsub('^"', ""):gsub("^'", "")
         eq(actionText ~= "" and not actionText:find("[.!?] "), true, st.id .. ": one action sentence")
         if plan.core then
+            local visual = st.id == "cv.s1.1" or st.id == "cv.s1.2"
+            eq(st.body:find("\n    auto: true\n", 1, true) ~= nil, not visual, st.id .. ": auto-advance unless drawing needs a player")
+            eq(st.body:find("\n    - player\n", 1, true) ~= nil, visual, st.id .. ": only the waypoint and Low label need confirmation")
+            if visual then
+                local expect = st.body:match("expect: ([^\n]+)")
+                eq(expect:find("Low", 1, true) ~= nil and not expect:find("red", 1, true), true, "check the Low label independently of color")
+            end
             -- The core plan reads like player steps: the commands sit behind Run, never in the sentence.
             eq(actionText:find("/cvn", 1, true) == nil and actionText:find("|cff", 1, true) == nil, true, st.id .. ": the action text has no slash command or color code: " .. actionText:sub(1, 80))
             -- One ordinary character runs it: no step needs a class, a profession, a dungeon, a fight or another addon.
@@ -168,17 +177,17 @@ for _, plan in ipairs(PLANS) do
 end
 
 -- Ids of steps that were merged into another or removed stay retired: no plan has them again.
-local RETIRED = { "cv.s3.2", "cv.s3.4", "cv.s4.3", "cv.s4.4", "cv.s21.2", "cv.s21.6", "cv.s21.9",
+local RETIRED = { "cv.s1.4", "cv.s6.1", "cv.s3.2", "cv.s3.4", "cv.s4.3", "cv.s4.4", "cv.s21.2", "cv.s21.6", "cv.s21.9",
                   -- The core plan became the one-character release gate; these steps moved to unit tests, the
                   -- offline block or a feature plan (openspec change core-release-plan).
-                  "cv.s2.2", "cv.s2.3", "cv.s2.6", "cv.s3.1", "cv.s3.3", "cv.s4.1", "cv.s4.2", "cv.s5.1", "cv.s5.2" }
+                  "cv.s2.1", "cv.s2.2", "cv.s2.3", "cv.s2.4", "cv.s2.6", "cv.s3.1", "cv.s3.3", "cv.s4.1", "cv.s4.2", "cv.s5.1", "cv.s5.2" }
 for _, id in ipairs(RETIRED) do
     eq(steps[id], nil, "a retired step id is not used again: " .. id)
 end
 -- The core plan is exactly the foundation steps: each system that makes the addon work, in the real game.
 do
-    local want = { "cv.s0.1", "cv.s0.2", "cv.s0.3", "cv.s0.4", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.4", "cv.s1.5", "cv.s2.1", "cv.s2.4", "cv.s2.5", "cv.s2.7",
-                   "cv.s6.1", "cv.s6.2", "cv.s6.3" }
+    local want = { "cv.s0.1", "cv.s0.2", "cv.s0.3", "cv.s0.4", "cv.s1.1", "cv.s1.2", "cv.s1.3", "cv.s1.5", "cv.s2.5", "cv.s2.7",
+                   "cv.s6.2", "cv.s6.3" }
     local have = {}
     for id in read("plans/closestvendor.yaml"):gmatch("\n  %- id: (cv%.s%d+%.%d+)") do have[#have + 1] = id end
     eq(table.concat(have, " "), table.concat(want, " "), "the core plan holds the foundation steps, in order")
@@ -211,7 +220,7 @@ end
 local seen = refs("see test-plan section 20; test plan check 2.1, 2.3 and 2.4; test plan §7")
 eq(table.concat(seen, " "), "20 2.1 2.3 2.4 7", "the scan reads every citation form")
 eq((resolves("99.1")), false, "a missing step does not resolve")
-eq((resolves("2.1")), true, "a step of the core plan resolves")
+eq((resolves("2.5")), true, "a step of the core plan resolves")
 eq((resolves("11.3")), false, "a step of a removed plan does not resolve")
 
 for _, path in ipairs(files) do

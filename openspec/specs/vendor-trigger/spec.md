@@ -139,7 +139,7 @@ The addon SHALL clear a vendor waypoint when a merchant window opens at a vendor
 - **THEN** the trainer waypoint stays
 
 ### Requirement: Settings panel
-The addon SHALL expose Home, Restock (Ammo, Reagents, Supplies), Navigation, Appearance (Notifications, Status window, Sound), Advanced and About using AceConfig/AceConfigDialog and AceGUI, following settings-interaction. Changes SHALL use the same saved values, limits and immediate refresh as slash commands. Game-options entries SHALL use AceConfigDialog registration where supported; without native Settings the standalone Ace dialog and slash commands SHALL continue working.
+The addon SHALL expose Home, Restock (Ammo, Reagents, Supplies), Navigation, Appearance (Notifications, Status window, Sound), Advanced, Profiles and About through one LTT settings window. Slash and category paths SHALL share validation, saved values and refresh.
 
 #### Scenario: Change a threshold in the panel
 - **WHEN** the player moves the bag slider to 4
@@ -209,7 +209,7 @@ The addon SHALL provide `/cvn test sell`, `/cvn test repair`, `/cvn test arrows`
 - **THEN** the real triggers still ask when their own conditions are met
 
 ### Requirement: Configurable thresholds
-The addon SHALL persist a bag-slot threshold, a durability-percent threshold, an ammo-count threshold and a profession-points threshold per character, settable via slash command, and SHALL allow disabling each trigger independently.
+The addon SHALL persist a bag-slot threshold, a durability-percent threshold, an ammo-count threshold and a profession-points threshold in the active profile, settable via slash command, and SHALL allow disabling each trigger independently.
 
 #### Scenario: Custom bag threshold
 - **WHEN** the user sets the bag threshold to 5

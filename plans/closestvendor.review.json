@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "cards": {
+    "cv.s0.1": {
+      "place": "here",
+      "scenario": "core",
+      "check": "version",
+      "action": false
+    },
+    "cv.s0.2": {
+      "place": "here",
+      "scenario": "core",
+      "check": "buying off",
+      "after": [
+        "cv.s0.1"
+      ]
+    },
+    "cv.s0.3": {
+      "place": "here",
+      "scenario": "core",
+      "check": "isolated",
+      "after": [
+        "cv.s0.2"
+      ]
+    },
+    "cv.s0.4": {
+      "place": "here",
+      "scenario": "core",
+      "check": "test settings persisted",
+      "after": [
+        "cv.s0.3"
+      ]
+    },
+    "cv.s1.1": {
+      "place": "here",
+      "scenario": "core",
+      "check": "route accepted",
+      "after": [
+        "cv.s0.4"
+      ],
+      "live": "Bag space shows Low and your map shows a vendor waypoint."
+    },
+    "cv.s1.2": {
+      "place": "here",
+      "scenario": "core",
+      "check": "route accepted",
+      "after": [
+        "cv.s0.4"
+      ],
+      "live": "Bag space shows Low and chat shows the vendor location."
+    },
+    "cv.s1.3": {
+      "place": "vendor",
+      "scenario": "core",
+      "check": "merchant learned",
+      "window": "merchant"
+    },
+    "cv.s1.5": {
+      "reason": "The setup reload precedes discovery. Reload again after learning the merchant to check persistence.",
+      "place": "here",
+      "scenario": "core",
+      "check": "threshold restored",
+      "after": [
+        "cv.s1.3"
+      ]
+    },
+    "cv.s2.5": {
+      "place": "trainer",
+      "scenario": "core",
+      "check": "trainer learned",
+      "after": [
+        "cv.s1.5"
+      ],
+      "window": "trainer"
+    },
+    "cv.s2.7": {
+      "place": "here",
+      "scenario": "core",
+      "check": "trainer declined",
+      "after": [
+        "cv.s2.5"
+      ]
+    },
+    "cv.s6.2": {
+      "place": "vendor",
+      "scenario": "core",
+      "check": "merchant recognized",
+      "after": [
+        "cv.s2.7",
+        "cv.s1.3"
+      ],
+      "window": "merchant",
+      "reason": "Reopen the learned vendor after reload to prove persistence."
+    },
+    "cv.s6.3": {
+      "place": "here",
+      "scenario": "core",
+      "check": "settings restored",
+      "after": [
+        "cv.s6.2"
+      ]
+    }
+  }
+}

@@ -69,41 +69,25 @@ A routable row with at least one alternative SHALL show a chevron at its right e
 - **THEN** the chevron is drawn at 40 percent too
 
 ### Requirement: Chevron click opens the list
-Clicking the chevron SHALL open the list in the game's menu, anchored to the chevron. It SHALL NOT also route the row, open settings or start a drag. While the window is being moved, or when Shift is held on an unlocked window, the chevron SHALL do nothing.
+Only the right-aligned chevron SHALL open the list of alternatives. Clicking the row SHALL route directly. Drag and movement mode SHALL suppress activation.
 
-#### Scenario: Click opens the menu
-- **WHEN** the player clicks a row's chevron
-- **THEN** the menu opens at the chevron and no waypoint changes
-
-#### Scenario: Rest of the row unchanged
-- **WHEN** the player clicks the row outside the chevron
-- **THEN** the row routes to its default target as before
-
-#### Scenario: Move mode
-- **WHEN** the window is in its move mode
-- **THEN** clicking the chevron opens nothing
+#### Scenario: Chevron click opens the list
+- **WHEN** the player opens the chevron
+- **THEN** the current destination stays in place
 
 ### Requirement: Picking an entry
-Choosing an entry SHALL pin that target as a row click pins its default: set the waypoint, print the notice in chat, show the notification, and treat the row's warning as handled. Closing the menu with Escape or a click elsewhere SHALL change nothing.
+The shared picker SHALL wait for Set waypoint and recheck eligibility before routing. Cancel SHALL leave navigation unchanged.
 
-#### Scenario: Pick an alternative
-- **WHEN** the player chooses the second vendor in the list
-- **THEN** the waypoint is set to that vendor and the chat notice names it
-
-#### Scenario: Pick the auctioneer
-- **WHEN** the player chooses the auctioneer entry
-- **THEN** the notice says to buy at the auction house
-
-#### Scenario: Dismiss
-- **WHEN** the player presses Escape with the menu open
-- **THEN** the menu closes and the current waypoint stays
+#### Scenario: Picking an entry
+- **WHEN** the player confirms a selected seller
+- **THEN** the addon routes to that seller and reports the result
 
 ### Requirement: Menu control
-The list SHALL use the game's own menu control: the newer context menu where the client has it, otherwise the classic drop-down menu. When neither is available the chevron SHALL not be shown and row clicks SHALL keep working.
+The seller list SHALL use a searchable shared tracker with fixed actions. Opening a new list SHALL reset search and selection. A failed list SHALL leave the waypoint unchanged and explain how to retry.
 
-#### Scenario: No menu control
-- **WHEN** the client has no menu control the addon can use
-- **THEN** no chevron is shown and the row click still routes
+#### Scenario: Menu control
+- **WHEN** the player filters out a selected vendor
+- **THEN** the confirmation action becomes disabled
 
 ### Requirement: Picked seller still fits
 When the player picks a vendor or trainer entry, the addon SHALL check that it still fits the row: the vendor sells what the row needs now, or the trainer teaches the row's profession. If it does not fit, or the row no longer applies (no ranged weapon, pet or near-cap profession), the addon SHALL pin nothing, leave the waypoint and warning as they are, and say in chat to open the list again.
@@ -119,3 +103,10 @@ When the player picks a vendor or trainer entry, the addon SHALL check that it s
 #### Scenario: Seller still fits
 - **WHEN** the player picks a vendor that sells what the row needs
 - **THEN** it is pinned as before
+
+### Requirement: Optional seller roles
+Closest Vendor SHALL look up NPC roles only through optional NorgannonDB when displaying vendors.
+
+#### Scenario: Optional seller roles on a supported client
+- **WHEN** the player opens the relevant control
+- **THEN** the label includes a known localized or base role and leaves unavailable roles absent.

@@ -183,7 +183,7 @@ The addon SHALL offer a direct pin for a chosen condition and item that finds th
 - **THEN** every vendor pin is cleared, as before
 
 ### Requirement: Waypoint method choice
-The addon SHALL let the player choose the waypoint method: automatic (the default), TomTom, WaypointUI or the game's own waypoint, with `/cvn nav [name]` and a setting on the main settings page. A chosen method SHALL be tried first. When it is not available or does not set a waypoint, the addon SHALL use the usual order (TomTom, WaypointUI, game waypoint, chat). The choice SHALL be saved per character and shown by `/cvn` and in the debug report.
+The addon SHALL let the player choose the waypoint method: automatic (the default), TomTom, WaypointUI or the game's own waypoint, with `/cvn nav [name]` and a setting on the main settings page. A chosen method SHALL be tried first. When it is not available or does not set a waypoint, the addon SHALL use the usual order (TomTom, WaypointUI, game waypoint, chat). The choice SHALL be saved in the active profile and shown by `/cvn` and in the debug report.
 
 #### Scenario: Game waypoint with TomTom installed
 - **WHEN** the player chooses the game waypoint and TomTom is also loaded

@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "cards": {
+    "cv.s33.1": {
+      "place": "here",
+      "action": false,
+      "scenario": "presentation",
+      "check": "version"
+    },
+    "cv.s33.2": {
+      "place": "here",
+      "after": [
+        "cv.s33.1"
+      ],
+      "scenario": "presentation",
+      "check": "restored after reload"
+    },
+    "cv.s34.1": {
+      "place": "here",
+      "after": [
+        "cv.s33.2"
+      ],
+      "live": "Sound opens silently with its tab underlined, both selectors and Play visible.",
+      "window": "sound",
+      "scenario": "presentation",
+      "check": "sound opens"
+    },
+    "cv.s34.2": {
+      "place": "here",
+      "after": [
+        "cv.s34.1"
+      ],
+      "live": "Master is selected without playing a sound.",
+      "window": "sound",
+      "scenario": "presentation",
+      "check": "channel saved"
+    },
+    "cv.s34.3": {
+      "place": "here",
+      "after": [
+        "cv.s34.2"
+      ],
+      "live": "You hear one whisper ping.",
+      "window": "sound"
+    },
+    "cv.s34.4": {
+      "place": "here",
+      "after": [
+        "cv.s34.3"
+      ],
+      "live": "Rows sit below Closest Vendor and its plain cog with a small gap, borderless chevrons and no scrollbar.",
+      "window": "tracker",
+      "check": "bag row",
+      "scenario": "presentation"
+    },
+    "cv.s34.5": {
+      "place": "here",
+      "after": [
+        "cv.s34.4"
+      ],
+      "live": "The highlight moves while Recommended and your waypoint stay put.",
+      "window": "tracker"
+    },
+    "cv.s34.6": {
+      "place": "here",
+      "after": ["cv.s34.5"],
+      "live": "The chat box shows all four characters.",
+      "window": "tracker"
+    },
+    "cv.s34.7": {
+      "place": "here",
+      "after": ["cv.s34.6"],
+      "live": "Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible.",
+      "scenario": "presentation",
+      "check": "restock opens"
+    },
+    "cv.s35.1": {
+      "place": "here",
+      "after": [
+        "cv.s34.7"
+      ],
+      "scenario": "presentation",
+      "check": "settings restored"
+    }
+  }
+}

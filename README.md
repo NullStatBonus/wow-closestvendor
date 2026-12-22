@@ -10,7 +10,7 @@
 
 For routes, it asks first, asks once ("No means no"), stays quiet in combat and dungeons, and skips hostile or opposite-faction NPCs automatically.
 
-Ammo refills are automatic by default. Use `/cvn buy ask` for confirmation. Chat shows the quantity requested and quoted price. Check your bags for delivery. The addon skips incomplete offers and waits for matching ammo grades to load in `best` mode.
+Ammo refills are automatic by default. Use `/cvn buy ask` to review the merchant, quantity and cost before you click **Buy**. Chat shows the quantity requested and quoted price. Check your bags for delivery. The addon skips incomplete offers and waits for matching ammo grades to load in `best` mode.
 
 The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alone if it cannot verify ownership during cleanup.
 
@@ -18,7 +18,7 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 1. Install **Closest Vendor** from CurseForge or Wago with your addon manager.
 2. Type `/cvn demo` in chat for a safe, interactive tour of prompts, notifications, and routes (your previous waypoint is restored when it finishes).
-3. Type `/cvn` to open settings, or `/cvn find Moonberry Juice` to locate a supply before you run low.
+3. Type `/cvn` to open settings and choose **Restock** for Ammo, Reagents and Supplies, or `/cvn find Moonberry Juice` to locate a supply before you run low.
 
 <details>
 <summary>Manual installation</summary>
@@ -44,7 +44,9 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 
 ## What it watches
 
-Every threshold is customizable per character in `/cvn` or via [slash commands](docs/commands.md):
+**Profiles** · Open `/cvn settings profiles` to share settings and window positions. The header names your active profile. Existing characters keep their own settings. New characters use **Default**. Switch profiles to change which settings you use, or copy a profile to start with the same values.
+
+Change thresholds for the active profile in `/cvn` or via [slash commands](docs/commands.md):
 
 - **Durability** (default **20%**) — routes to the closest repair vendor (also covers selling).
 - **Bags** (default **2**) — routes to the closest vendor you can sell to when free slots run low.
@@ -60,9 +62,9 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](docs/images/ui-showcase.jpg)
 
-- **At-a-glance HUD:** Only appears when something qualifies, highlights low items in red with a **Low** label, and supports one-click routing (even in combat).
-- **Other sellers (`>` arrow):** Click a row's arrow to pick from up to three alternative nearby vendors (or the closest auctioneer if enabled).
-- **Clean notifications & sounds:** Compact **Toast** (default) or **Warning** text with your choice of sound, including any LibSharedMedia sound pack (SharedMedia, DBM, BigWigs, WeakAuras).
+- **Status window** · Click the cog next to **Closest Vendor** to open settings. A red **! Low** label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
+- **Other vendors** · The recommended vendor starts selected. Compare up to four destinations and press **Set waypoint** to confirm. With NorgannonDB, known NPC titles appear beside names.
+- **Notifications** · Under **Appearance**, use the **Notifications** tab to preview a Toast or Warning. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup
