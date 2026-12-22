@@ -1,0 +1,135 @@
+{
+  "era": {
+    "profiles": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "profiles locked",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing",
+        "C_SuperTrack": "client routing",
+        "UiMapPoint": "client routing"
+      }
+    },
+    "presentation": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "sound opens",
+        "channel saved",
+        "play available",
+        "bag row",
+        "restock opens",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing",
+        "C_SuperTrack": "client routing",
+        "UiMapPoint": "client routing"
+      }
+    },
+    "core": {
+      "checks": [
+        "base data",
+        "client routing",
+        "sell request",
+        "version",
+        "buying off",
+        "isolated",
+        "test settings persisted",
+        "route accepted",
+        "merchant learned",
+        "low bag row",
+        "threshold restored",
+        "trainer learned",
+        "no player skills required",
+        "trainer declined",
+        "merchant persisted",
+        "merchant recognized",
+        "settings restored",
+        "repair target",
+        "repair declined",
+        "food target",
+        "food declined"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing",
+        "C_SuperTrack": "client routing",
+        "UiMapPoint": "client routing",
+        "C_SkillInfo": "no player skills required"
+      }
+    }
+  },
+  "forever": {
+    "profiles": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "profiles locked",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing"
+      }
+    },
+    "presentation": {
+      "checks": [
+        "base data",
+        "client routing",
+        "version",
+        "restored after reload",
+        "sound opens",
+        "channel saved",
+        "play available",
+        "bag row",
+        "restock opens",
+        "settings restored"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing"
+      }
+    },
+    "core": {
+      "checks": [
+        "base data",
+        "client routing",
+        "sell request",
+        "version",
+        "buying off",
+        "isolated",
+        "test settings persisted",
+        "route accepted",
+        "merchant learned",
+        "low bag row",
+        "threshold restored",
+        "trainer learned",
+        "no player skills required",
+        "trainer declined",
+        "merchant persisted",
+        "merchant recognized",
+        "settings restored",
+        "repair target",
+        "repair declined",
+        "food target",
+        "food declined"
+      ],
+      "expectedAbsent": {
+        "NorgannonDB": "base data",
+        "TomTom": "client routing"
+      }
+    }
+  }
+}

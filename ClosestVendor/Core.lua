@@ -22,60 +22,12 @@ local POLL_SECONDS = 5
 local WINDOW_DELAY = 0.25 -- one redraw of the status window this long after the first change
 
 local POPUP = "CLOSESTVENDOR_CONFIRM"
--- The ammo and reagent purchase questions have dialogs of their own, so they show side by side at
--- the same merchant, never replace a route question, and close with the merchant window.
 local POPUP_AMMO, POPUP_REAGENTS = "CLOSESTVENDOR_CONFIRM_AMMO", "CLOSESTVENDOR_CONFIRM_REAGENTS"
--- The question text is passed whole as the first argument, so "%" in vendor names is safe.
-if StaticPopupDialogs then
-    for _, which in ipairs({ POPUP, POPUP_AMMO, POPUP_REAGENTS, "CLOSESTVENDOR_SAMPLE", "CLOSESTVENDOR_CLEAR_LOG" }) do
-        StaticPopupDialogs[which] = {
-            text = "%s",
-            button1 = YES or "Yes",
-            button2 = NO or "No",
-            -- data is the Yes function, or { accept, decline } for a route question.
-            OnAccept = function(_, data)
-                local accept = type(data) == "table" and data.accept or data
-                if type(accept) == "function" then accept() end
-            end,
-            -- No or Escape (not a question replaced or withdrawn) is an answer.
-            OnCancel = function(_, data, reason)
-                if reason == "clicked" and type(data) == "table" and data.decline then data.decline() end
-            end,
-            timeout = which == "CLOSESTVENDOR_SAMPLE" and 10 or 0,
-            whileDead = false,
-            hideOnEscape = true,
-            preferredIndex = 3,
-        }
-    end
-end
-
--- The two-target question: Cancel plus one button per target. Two copies so the preferred target
--- is always the first button.
 local POPUP_MAP, POPUP_DIST = "CLOSESTVENDOR_CONFIRM_MAP", "CLOSESTVENDOR_CONFIRM_DISTANCE"
-if StaticPopupDialogs then
-    local function threeWay(first, second)
-        return {
-            text = "%s",
-            button1 = first,
-            button3 = second,
-            button2 = CANCEL or "Cancel",
-            OnAccept = function(_, data) if data and data.accept then data.accept() end end,
-            OnAlt = function(_, data) if data and data.alt then data.alt() end end,
-            OnCancel = function(_, data, reason)
-                if reason == "clicked" and data and data.decline then data.decline() end
-            end,
-            timeout = 0,
-            whileDead = false,
-            hideOnEscape = true,
-            preferredIndex = 3,
-        }
-    end
-    StaticPopupDialogs[POPUP_MAP] = threeWay(L["This map"], L["Closest"])
-    StaticPopupDialogs[POPUP_DIST] = threeWay(L["Closest"], L["This map"])
-end
+local decisions = ns.Decisions
 
 local function closeQuestions()
-    A.hidePopup(POPUP); A.hidePopup(POPUP_MAP); A.hidePopup(POPUP_DIST)
+    decisions.Close(POPUP); decisions.Close(POPUP_MAP); decisions.Close(POPUP_DIST)
 end
 
 local DB, CHAR, controller, timerArmed, panel, log, runMerchantParts
@@ -86,7 +38,9 @@ local sampleToken, sampleKind = 0, nil
 
 -- Print to chat. "|" starts an escape code in chat, so it is doubled in the text.
 local function say(text)
-    print("|cff33ffccClosestVendor|r " .. (text:gsub("|", "||")))
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "FormatChatLine")
+    local line = lib and lib.FormatChatLine(L["Closest Vendor"], text)
+    print(line or ("[Closest Vendor] " .. text:gsub("|", "||")))
 end
 
 -- A merchant visit reads item data the game may not have loaded yet. A part (ammo, reagents) that
@@ -97,19 +51,41 @@ local merchantActed, retryParts, retryItems, retries = false, {}, {}, 0
 local MAX_RETRIES = 3
 local pickGen = 0 -- bumped when test settings switch: a colour pick or a purchase answer begun before then does nothing
 
--- A purchase question (ammo or reagents) in its own dialog. "asked" is written once the dialog is
--- confirmed on screen, "declined" when the player answers No or presses Escape; Yes buys (the
--- purchase writes its own lines).
-local function askPurchase(which, area, text, accept)
-    local gen = pickGen
-    local function answer() if gen == pickGen then accept() end end
-    A.showPopup(which, text, { accept = answer, decline = function() if log then log.Add(area .. "declined") end end })
-    if log then log.Add(area .. (A.popupShown(which) and "asked" or "FAILED: the question did not show")) end
+local function ask(which,text,data)
+    local shown,why=decisions.Open(which,text,data)
+    if not shown then
+        if data.cancel then data.cancel() end
+        say(why=="busy" and L["Finish the current question first. Try again to review this request."]
+            or L["The question is unavailable. Nothing changed. Try again."])
+    end
+    return shown
+end
+
+local function askPurchase(which,area,text,accept,lines,current)
+    local gen,merchant=pickGen,A.merchantGUID()
+    local _,name=A.npc()
+    local function check()
+        if not merchant or merchant~=A.merchantGUID() or gen~=pickGen or A.inCombat() or not current() then return false end
+        for _,line in ipairs(lines) do
+            local o=line.offer
+            if A.merchantItemId(o.index,o)~=o.id then return false end
+        end
+        return true
+    end
+    if not merchant then say(L["Cannot identify this merchant. Reopen the merchant window to try again."]) end
+    local shown=merchant and ask(which,text,{lines=lines,vendor=name or L["Merchant"],check=check,
+        accept=function() if check() then accept() end end,
+        decline=function() if log then log.Add(area.."declined") end end})
+    if log then log.Add(area .. (shown and "asked" or "FAILED: the question did not show")) end
 end
 
 -- What ns.Ammo needs when a merchant opens: all game reads and the purchase go through the Adapter.
+-- A carried weapon unlocks the settings. Only an equipped weapon determines live ammo.
+local function activeAmmo()
+    if ns.Options.profiles and ns.Options.profiles.kind()=="default" then return A.ammoStatus() end
+end
 local AMMO_ENV = {
-    kind = function() return (A.ammoStatus()) end,
+    kind = function() return (activeAmmo()) end,
     equippedID = A.equippedAmmoID,
     level = A.level,
     offers = A.merchantAmmo,
@@ -118,7 +94,7 @@ local AMMO_ENV = {
     buy = function(...) merchantActed = true; return A.buyMerchantItem(...) end,
     say = say,
     log = function(text) if log then log.Add(text) end end,
-    confirm = function(text, accept) merchantActed = true; askPurchase(POPUP_AMMO, "ammo buy: ", text, accept) end,
+    confirm = function(...) merchantActed = true; askPurchase(POPUP_AMMO, "ammo buy: ", ...) end,
     sells = A.merchantItemId,
 }
 
@@ -443,17 +419,17 @@ local function normalize(cfg, existingUser)
     cfg.toastLocked = nil -- retired from the settings
 end
 
+local firstCharacter, beforeSwap, afterSwap
 local function init()
     local existingUser = type(ClosestVendorDB) == "table" or type(ClosestVendorCharDB) == "table"
     ClosestVendorDB = ClosestVendorDB or {}
     DB = ClosestVendorDB -- shared by the account: the vendors, trainers and auctioneers learned
-    -- Everything the player sets, and what is true of this character only, is saved per character. A
-    -- character met for the first time starts from the settings the account had before they were per
-    -- character (left in DB for the next one), or from the defaults.
-    local first = ClosestVendorCharDB == nil
+    -- Seed live settings before login, when the character and realm become available.
+    -- The first shared Default also inherits the legacy account settings.
+    firstCharacter = ClosestVendorCharDB == nil
     ClosestVendorCharDB = ClosestVendorCharDB or {}
     CHAR = ClosestVendorCharDB
-    if first then
+    if firstCharacter then
         local function copy(v)
             if type(v) ~= "table" then return v end
             local t = {}
@@ -505,12 +481,17 @@ local function supplyState()
 end
 
 -- One report line: each supply switch with its threshold.
+local function playCue(key)
+    local id, file = ns.Supplies.SoundId(key)
+    if id and not A.soundMuted(CHAR.cfg.soundChannel) then return A.playSound(id, file, CHAR.cfg.soundChannel) end
+end
+
 local function supplyLine()
     local c = CHAR.cfg
     return ("supplies: %s; food %s (%d), water %s (%d), pet food %s (%d), healthstone reminder %s, notification sound %s"):format(
         c.suppliesEnabled and "on" or "off", c.foodEnabled and "on" or "off", c.foodThreshold, c.waterEnabled and "on" or "off", c.waterThreshold,
         c.petFoodEnabled and "on" or "off", c.petFoodThreshold, c.healthstoneRemind and "on" or "off",
-        tostring(c.remindSound))
+        tostring(c.remindSound)) .. ", channel " .. tostring(c.soundChannel or "SFX")
 end
 
 -- What ns.Reagents.OnMerchant needs when a merchant opens: the reagents the warning watches, with
@@ -529,7 +510,7 @@ local REAGENT_ENV = {
     buy = function(...) merchantActed = true; return A.buyMerchantItem(...) end,
     say = say,
     log = function(text) if log then log.Add(text) end end,
-    confirm = function(text, accept) merchantActed = true; askPurchase(POPUP_REAGENTS, "reagent buy: ", text, accept) end,
+    confirm = function(...) merchantActed = true; askPurchase(POPUP_REAGENTS, "reagent buy: ", ...) end,
     sells = A.merchantItemId,
 }
 
@@ -537,7 +518,7 @@ local REAGENT_ENV = {
 
 -- What Status.Snapshot reads. Skills are kept until SKILL_LINES_CHANGED says they changed.
 local STATUS_SRC = {
-    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = A.ammoStatus,
+    freeSlots = A.freeSlots, lowestDurability = A.lowestDurability, ammo = activeAmmo,
     knows = A.knowsSpell, itemCount = A.itemCount, itemName = A.itemName,
     supplies = supplyState,
     trainerTiers = function() return trainerTiers() end,
@@ -676,6 +657,28 @@ local function openSettings(page)
     return ok and result ~= false
 end
 
+local function choiceMenu(title,items,anchor)
+    if items[1] and items[1].npc then
+        local roles = 0
+        for _, item in ipairs(items) do
+            local role=A.vendorTitle(item.npc)
+            if role then
+                roles=roles+1
+                local name = item.name or item.text
+                item.name=L["%s — %s"]:format(name,role)
+                item.text=item.name..item.text:sub(#name+1)
+            end
+        end
+        log.Add(("vendor roles: %d of %d"):format(roles,#items))
+    end
+    if ns.Shared then
+        local ok, shown=pcall(ns.Shared.Menu,title,items)
+        if ok and shown then return true end
+        if not ok then log.Add("FAILED: shared menu " .. tostring(shown)) end
+    end
+    return false
+end
+
 local function buildWindow()
     local ok, t = pcall(ns.Tracker.New, {
         cfg = CHAR.cfg,
@@ -691,7 +694,7 @@ local function buildWindow()
         end,
         -- The row's arrow: shown with this tooltip title when there is another seller to choose.
         choiceTitle = function(row)
-            if not (controller and A.hasMenu()) then return nil end
+            if not (controller and ns.Shared and ns.LTTProvider(17,"NewWindow","NewTracker")) then return nil end
             return controller.ChoiceTitle(row.kind, row.id)
         end,
         choose = function(row, anchor)
@@ -699,17 +702,18 @@ local function buildWindow()
             if not c then return end
             local items = {}
             for i, e in ipairs(c.entries) do
-                items[i] = { text = e.label, checked = e.default, func = function()
+                items[i] = { npc = e.v[1], name = e.v[2], text = e.label, detail = e.detail, checked = e.default, func = function()
                     log.Add("choice: " .. row.key .. " -> " .. tostring(e.v[2]))
                     endShows()
                     if not controller.Pick(row.kind, row.id, e) then log.Add("choice: nothing pinned") end
                     touchWindow()
                 end }
             end
-            if A.menu(anchor, c.title, items) then
+            if choiceMenu(c.title, items, anchor) then
                 log.Add(("choice menu shown: %s, %d entries"):format(row.key, #items))
             else
                 log.Add("choice: no menu control")
+                say(L["Other vendors is unavailable. Try again to compare sellers."])
             end
         end,
         openSettings = function()
@@ -807,6 +811,7 @@ local function reportText()
         "addon version: " .. tostring(info.addon),
         "game: " .. tostring(info.gameVersion) .. " build " .. tostring(info.build) .. ", interface " .. tostring(info.interface),
         "locale: " .. tostring(info.locale),
+        "profile scope: " .. (ns.Options.profiles and ns.Options.profiles.kind() or "unavailable"),
         "test settings: " .. (CHAR.realSettings and "on" or "off"),
         "navigation: " .. tostring(refreshNav()) .. " (preference " .. tostring(c.navProvider) .. ")",
         ("vendors: %d shipped, %d learned, per continent: %s"):format(#(ns.ShippedVendors or {}), learned, table.concat(continents, " ")),
@@ -833,19 +838,21 @@ local function reportText()
         ("instance anchor: %s, auction house routing: %s, auctioneers: %d shipped, %d learned"):format(tostring(c.instanceAnchor),
             c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers),
     }
-    header[#header + 1] = "presentation scope: This character; style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
+    header[#header + 1] = "presentation style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
     header[#header + 1] = ("toast: background %s%%, text/icons %s%%, scale %s%%, position %s/%s/%s/%s"):format(tostring(c.toastAlpha),tostring(c.toastTextAlpha),tostring(c.toastScale),tostring(CHAR.toast.point),tostring(CHAR.toast.relPoint),tostring(CHAR.toast.x),tostring(CHAR.toast.y))
     header[#header + 1] = "CheckThat: " .. (ns.CheckThat and ns.CheckThat.Status() or "not detected")
     header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false) .. ", toast " .. tostring(toast and toast.Move.active or false)
-    return ns.Log.Report(header, log.Entries(), log.Enabled()), header
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "VersionReport")
+    if lib then header[#header+1] = lib.VersionReport(ns.LibThatThatPins) end
+    return ns.Log.Report(header, log.Entries(), log.Enabled(), log.shared and log.shared.Lines())
 end
 
+local pendingReport
 local function showReport()
-    local text, header = reportText()
-    if pcall(ns.Report.Show, text) then return end
-    -- No window: the header and the newest entries go to chat instead.
-    for _, line in ipairs(header) do say(line) end
-    for _, line in ipairs(ns.Log.Format(log.Entries(), 20)) do say(line) end
+    pendingReport = pendingReport or reportText()
+    local ok, shown = pcall(ns.Report.Show, pendingReport)
+    if ok and shown then pendingReport=nil
+    else say(L["The report window is unavailable. Use /cvn log to retry the same report."]) end
 end
 
 -- Where a vendor or trainer of a question came from, for the debug log: "learned" when this account
@@ -864,6 +871,9 @@ end
 local runStarted, runEnded, runGone
 
 local function start()
+    if ns.Profiles then
+        ns.Options.profiles,ns.Options.profileReason=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
+    end
     log.Add("---- login ----")
     if CHAR.realSettings then
         log.Add("test settings: on at login")
@@ -891,21 +901,21 @@ local function start()
         buckets = buckets,
         sourceOf = sourceOf,
         nav = nav,
-        ammo = A.ammoStatus,
+        ammo = activeAmmo,
         reagents = reagentList,
         supplies = supplyState,
         confirm = function(kind, v, accept, count, trade, two, decline)
             closeQuestions() -- one question is open at a time, whichever kind it is
             if not two then
-                A.showPopup(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline })
+                ask(POPUP, ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade), { accept = accept, decline = decline })
                 return
             end
-            local text = ns.Controller.PromptText(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
-            A.showPopup(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, decline = decline })
+            local text, cards = ns.Controller.Destinations(kind, v, A.mapName(v[3]), count, trade, two, A.mapName(two.other[3]))
+            ask(two.mapFirst and POPUP_MAP or POPUP_DIST, text, { accept = accept, alt = two.acceptOther, mapFirst = two.mapFirst, destinations = cards, decline = decline })
         end,
         cancelConfirm = closeQuestions,
-        questionOpen = function() return A.popupShown(POPUP) or A.popupShown(POPUP_MAP) or A.popupShown(POPUP_DIST) end,
-        skills = A.skills,
+        questionOpen = function() return decisions.Shown(POPUP) or decisions.Shown(POPUP_MAP) or decisions.Shown(POPUP_DIST) end,
+        skills = STATUS_SRC.skills,
         level = A.level,
         now = A.now,
         known = CHAR.professions,
@@ -921,11 +931,11 @@ local function start()
                 A.screenMessage(text)
             end
         end,
-        playSound = function(key) A.playSound(ns.Supplies.SoundId(key)) end,
+        playSound = playCue,
         zoneName = A.mapName,
         itemName = A.itemName,
         itemIcon = A.itemIcon,
-        menu = function(title, items) return A.hasMenu() and A.menu("cursor", title, items) end,
+        menu = choiceMenu,
         instanceType = A.instanceType,
         anchor = anchor,
         after = A.after,
@@ -937,7 +947,7 @@ local function start()
             local gen = pickGen
             return A.pickColor(r, g, b, function(...) if gen == pickGen then onPick(...) end end)
         end or nil,
-        function(text) colorNote = text; log.Add(text) end, A.hasSwatchPicker())
+        function(text) colorNote = text; log.Add(text) end)
     if not ok then colorNote = "settings page failed: " .. tostring(category) end
     panel = ok and category or nil
     -- So is the status window: a client whose frames differ only loses the window.
@@ -949,8 +959,21 @@ local function start()
     ns.Options.Run = function(cmd) SlashCmdList["CLOSESTVENDOR"](cmd) end
     ns.Options.DebugEnabled = log.Enabled
     ns.Options.Version = function() return A.clientInfo().addon end
+    if panel then
+        local ready,why=pcall(ns.Options.Launchers)
+        if not ready then log.Add("Settings launchers unavailable: "..tostring(why)) end
+    end
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
+    ns.Options.Sample = function(text)
+        if A.hideSamples then A.hideSamples() end
+        if sampleToast then sampleToast.Hide() end
+        if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
+        elseif sampleToast then sampleToast.Show(text, 5) end
+    end
+    ns.Options.PreviewColor = function(rgb)
+        if tracker then tracker.Apply(rgb) end
+    end
     ns.Options.Move = function(kind)
         sampleToken = sampleToken + 1; sampleKind = nil
         if A.hideSamples then A.hideSamples() end
@@ -1003,21 +1026,36 @@ end
 -- colour pick, the route question and the purchase questions. The tables CHAR.cfg, CHAR.hud and CHAR.toast
 -- are refilled in place (Commands.SwapSettings), so nothing that holds them needs rebuilding. The
 -- switch is not a setting change: the baseline for the setting log is taken again without logging.
+beforeSwap = function()
+    endShows()
+    if tracker and tracker.StopDrag then tracker.StopDrag() end -- an ordinary drag would write into the other set
+    retryParts, retryItems, relearnMerchant = {}, {}, false -- a purchase retry would buy under the other set
+    log.CancelClear()
+    pendingReport=nil
+    ns.Report.Close()
+    if ns.Shared then ns.Shared.Close() end
+    pickGen = pickGen + 1
+    settingsWait, settingsPending = settingsWait + 1, false
+    if controller then controller.OnSettingsSwap() end
+    closeQuestions()
+    decisions.Close(POPUP_AMMO); decisions.Close(POPUP_REAGENTS)
+    decisions.Close("CLOSESTVENDOR_CLEAR_LOG"); decisions.Close("CLOSESTVENDOR_SAMPLE")
+end
+afterSwap = function()
+    if ns.Options.Refresh then ns.Options.Refresh() end
+    refreshNav()
+    evaluate()
+    applyWindow()
+    cfgSeen = flatSettings()
+end
 local function swapTestSettings(on)
     if not on and not CHAR.realSettings then
         log.Add("test settings: not on")
         say(L["Test settings are not on."])
         return
     end
-    endShows()
-    if tracker and tracker.StopDrag then tracker.StopDrag() end -- an ordinary drag would write into the other set
-    retryParts, retryItems, relearnMerchant = {}, {}, false -- a purchase retry would buy under the other set
-    pickGen = pickGen + 1
-    settingsWait, settingsPending = settingsWait + 1, false
-    if controller then controller.OnSettingsSwap() end
-    closeQuestions()
-    A.hidePopup(POPUP_AMMO); A.hidePopup(POPUP_REAGENTS)
-    A.hidePopup("CLOSESTVENDOR_CLEAR_LOG"); A.hidePopup("CLOSESTVENDOR_SAMPLE")
+    beforeSwap()
+    if ns.Options.window then ns.Options.window.Close() end
     local fresh = {}
     normalize(fresh, false)
     local result = ns.Commands.SwapSettings(CHAR, on, fresh)
@@ -1032,11 +1070,7 @@ local function swapTestSettings(on)
         log.Add("test settings: on (own settings put aside)")
         say(L["Test settings on: your own settings are put aside and the defaults are used. Type /cvn testsettings off to bring them back."])
     end
-    if ns.Options.Refresh then ns.Options.Refresh() end
-    refreshNav()
-    evaluate()
-    applyWindow()
-    cfgSeen = flatSettings()
+    afterSwap()
 end
 
 -- The run owns test settings while it is open (spec checkthat-integration). CHAR.testRun is the id of the
@@ -1084,6 +1118,7 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
         return
     end
     if action and action[1] == "debug" then
+        if log.shared and log.shared.HandleCommand(action[2] and "debug on" or "debug off") then return end
         -- The off line is written before the log stops, so both directions are recorded.
         if not action[2] then log.Add("debug log turned off") end
         log.SetEnabled(action[2])
@@ -1091,13 +1126,27 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
         return
     end
     if action and action[1] == "log" then
-        if action[2] == "clear" then
-            A.showPopup("CLOSESTVENDOR_CLEAR_LOG", L["Clear recorded diagnostic entries? Learned places, settings and gameplay data are kept."], function() log.Clear() end)
+        if action[2]=="clear" and decisions.Shown("CLOSESTVENDOR_CLEAR_LOG") then return end
+        local function confirm(accept,cancel)
+            log.CancelClear()
+            log.cancel=cancel
+            local function clear()
+                pendingReport=nil
+                ns.Report.Close()
+                accept()
+            end
+            ask("CLOSESTVENDOR_CLEAR_LOG", L["Clear recorded diagnostic entries? Learned places, settings and gameplay data are kept."],
+                {accept=clear,cancel=cancel,title=L["Clear history?"],caption=L["Clear history"],
+                    label=L["Debug log"],reason=L["You cannot undo this action."]})
+        end
+        if log.shared then
+            log.shared.HandleCommand(action[2]=="clear" and "log clear" or "log",{show=showReport,confirmClear=confirm})
+        elseif action[2]=="clear" then confirm(log.Clear)
         else showReport() end
         return
     end
     if action and action[1] == "sound" then
-        A.playSound(ns.Supplies.SoundId(CHAR.cfg.remindSound))
+        playCue(CHAR.cfg.remindSound)
         return
     end
     if action and action[1] == "find" then
@@ -1166,10 +1215,11 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
             if CHAR.cfg.notificationStyle == "warning" then
                 if A.sampleWarning then A.sampleWarning(text, 10) end
             elseif sampleToast then pcall(sampleToast.Show, text, 10) end
-            A.playSound(ns.Supplies.SoundId(CHAR.cfg.remindSound))
+            playCue(CHAR.cfg.remindSound)
         end
         if kind == "prompt" then
-            A.showPopup("CLOSESTVENDOR_SAMPLE", L["Preview — Navigate to the sample vendor? These buttons perform no gameplay action."], function() end)
+            ask("CLOSESTVENDOR_SAMPLE", L["Preview — Navigate to the sample vendor? These buttons perform no gameplay action."],
+                {accept=function() end,label=L["Preview"],reason=L["No waypoint will change."]})
         end
         return
     end
@@ -1227,6 +1277,7 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     end
     if event == "HEARTHSTONE_BOUND" or event == "PLAYER_LOGOUT" then
         -- Logout and reload also apply a bind the client did not announce, before the question is lost.
+        if event=="PLAYER_LOGOUT" and ns.Options.profiles then ns.Options.profiles.save() end
         if DB then learnHearth() end
         return
     end
@@ -1235,9 +1286,9 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
         -- A purchase question ends with its merchant, unanswered: nothing is bought.
         -- Logged only after the hide, once the question is confirmed gone; still shown is a failure.
         local function close(which, closed, failed)
-            local was = A.popupShown(which)
-            A.hidePopup(which)
-            if log and was then log.Add(A.popupShown(which) and failed or closed) end
+            local was = decisions.Shown(which)
+            decisions.Close(which)
+            if log and was then log.Add(decisions.Shown(which) and failed or closed) end
         end
         close(POPUP_AMMO, "purchase question closed with the merchant: ammo",
             "FAILED: purchase question still shown after the merchant closed: ammo")
@@ -1252,6 +1303,9 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     end
     -- Only the player's own gear, casts and pet matter; party and raid members fire these too.
     if (event == "UNIT_INVENTORY_CHANGED" or event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_PET") and arg1 ~= "player" then return end
+    if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="UNIT_INVENTORY_CHANGED" then
+        ns.Options.AmmoChanged()
+    end
     if event == "UPDATE_INVENTORY_DURABILITY" or event == "UNIT_INVENTORY_CHANGED" then
         evaluateSoon() -- not logged one by one: the burst gets one line
         return
@@ -1274,6 +1328,8 @@ ns.frame:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_LOGIN" then
         start()
     elseif event == "MERCHANT_SHOW" then
+        decisions.Close(POPUP_AMMO)
+        decisions.Close(POPUP_REAGENTS)
         -- A gear check still waiting runs first, so a repair question it makes is the one the merchant answers.
         if burstQueued then flushBurst() end
         if DB then learnMerchant(true) end

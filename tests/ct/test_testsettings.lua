@@ -6,7 +6,7 @@ local function bags() return ClosestVendorCharDB.cfg.bagThreshold end
 local function logged(text)
     local n = 0
     for _, e in ipairs(ClosestVendorCharDB.log.entries) do
-        if e.msg == text then n = n + 1 end
+        if e.msg == text or e.msg:sub(-#text-7) == "[Core] " .. text or e.msg:sub(-#text-6) == "[Log] " .. text then n = n + 1 end
     end
     return n
 end
@@ -57,6 +57,44 @@ ct.test("test settings hold across a reload, then give the player's own back", f
     ctx.eq(ClosestVendorCharDB.realSettings, nil, "nothing left aside")
 end)
 
+-- covers: Plans run under test settings
+ct.test("merchant setup logs confirmation and keeps best grades after reload", function(ctx)
+    ctx.run("start")
+    ctx.slash("/cvn debug on")
+    ctx.slash("/cvn buy ask")
+    ctx.eq(logged("setting changed: ammoBuyPrompt false -> true"), 1, "merchant card evidence")
+    ctx.slash("/cvn arrows best")
+    ctx.slash("/cvn bullets best")
+    ctx.reload()
+    local cfg = ClosestVendorCharDB.cfg
+    ctx.eq(cfg.ammoBuyPrompt, true, "confirmation still required")
+    ctx.eq(cfg.arrowGrade, "best", "arrows")
+    ctx.eq(cfg.bulletGrade, "best", "bullets")
+end)
+
+-- covers: Deterministic release checks
+ct.test("core setup isolates the bag warning across reload", function(ctx)
+    local before = mine()
+    ctx.run("start")
+    ctx.slash("/cvn debug on")
+    ctx.eq(logged("debug log turned on"), 1, "setup begins")
+    for _, command in ipairs({ "buy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+        ctx.slash("/cvn " .. command .. " off")
+        local key = command == "buy" and "ammoBuy" or command
+        ctx.eq(logged("setting changed: " .. key .. "Enabled true -> false"), 1, command .. " card evidence")
+    end
+    ctx.reload()
+    ctx.advance(6)
+    ctx.eq(ctx.entry("active"), nil, "no competing warning on empty bags")
+    local cfg = ClosestVendorCharDB.cfg
+    for _, key in ipairs({ "ammoBuy", "ammo", "supplies", "reagents", "trade", "dur" }) do
+        ctx.eq(cfg[key .. "Enabled"], false, key .. " disabled during test")
+    end
+    ctx.eq(cfg.bagEnabled, true, "bag warning remains enabled")
+    ctx.run("end", { reason = "ended" })
+    ctx.same(mine(), before, "original preferences restored")
+end)
+
 -- covers: Test settings follow the CheckThat run
 ct.test("a run turns test settings on once and restores them at its end", function(ctx)
     ctx.slash("/cvn debug on")
@@ -66,12 +104,15 @@ ct.test("a run turns test settings on once and restores them at its end", functi
     ctx.run("start")
     ctx.eq(bags(), 2, "defaults during the run")
     ctx.slash("/cvn bags 5")
+    ctx.slash("/cvn buy off")
     ctx.reload() -- CheckThat sends the start again
+    ctx.eq(ClosestVendorCharDB.cfg.ammoBuyEnabled, false, "core merchant visits cannot auto-buy")
     ctx.eq(bags(), 5, "the repeated start resets nothing")
     ctx.eq(logged("test settings: run started"), 1, "one start")
     ctx.eq(logged("test settings: run already seen"), 1, "the repeat is seen")
     ctx.run("end", { reason = "ended" })
     ctx.eq(bags(), 7, "own settings back")
+    ctx.eq(ClosestVendorCharDB.cfg.ammoBuyEnabled, true, "original ammo preference restored")
     ctx.eq(logged("test settings: run ended: ended"), 1, "end logged")
 end)
 

@@ -183,7 +183,7 @@ The addon SHALL offer a direct pin for a chosen condition and item that finds th
 - **THEN** every vendor pin is cleared, as before
 
 ### Requirement: Waypoint method choice
-The addon SHALL let the player choose the waypoint method: automatic (the default), TomTom, WaypointUI or the game's own waypoint, with `/cvn nav [name]` and a setting on the main settings page. A chosen method SHALL be tried first. When it is not available or does not set a waypoint, the addon SHALL use the usual order (TomTom, WaypointUI, game waypoint, chat). The choice SHALL be saved per character and shown by `/cvn` and in the debug report.
+The addon SHALL let the player choose the waypoint method: automatic (the default), TomTom, WaypointUI or the game's own waypoint, with `/cvn nav [name]` and a setting on the main settings page. A chosen method SHALL be tried first. When it is not available or does not set a waypoint, the addon SHALL use the usual order (TomTom, WaypointUI, game waypoint, chat). The choice SHALL be saved in the active profile and shown by `/cvn` and in the debug report.
 
 #### Scenario: Game waypoint with TomTom installed
 - **WHEN** the player chooses the game waypoint and TomTom is also loaded
@@ -199,3 +199,14 @@ When navigation ends, the addon SHALL clear the game waypoint only when it holds
 #### Scenario: Waypoint 0.0005 away
 - **WHEN** the player replaced the addon's game waypoint with one 0.0005 away on the same map
 - **THEN** navigation ending leaves it alone
+
+### Requirement: Native route ownership during cleanup
+The addon SHALL leave an unreadable slot and tracking unchanged and fall back after explicit placement rejection.
+
+#### Scenario: Player replaces a route during the demo
+- **WHEN** the demo temporarily replaces a new player point in the native slot
+- **THEN** only the latest player point and tracking state return on stop or finish, without a stale native handle
+
+#### Scenario: Missing getter
+- **WHEN** the slot cannot be verified
+- **THEN** no clear or tracking change is attempted

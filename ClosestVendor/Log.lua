@@ -16,9 +16,19 @@ function L.New(store, clock, max)
     function self.Enabled() return store.enabled == true end
     function self.SetEnabled(on) store.enabled = on and true or false end
 
+    local lib = ns.LTTProvider and ns.LTTProvider(14, "NewLogger")
+    local logger = lib and lib.NewLogger({
+        addon="Closest Vendor", entries=function() return store.entries end,
+        clock=clock, recording=self.Enabled, debug=self.Enabled, setDebug=self.SetEnabled, limit=max,
+    })
+    self.shared = logger
+    function self.CancelClear()
+        if self.cancel then self.cancel(); self.cancel=nil end
+    end
     -- Does nothing while the log is off, so it costs nothing in normal play.
     function self.Add(msg)
         if store.enabled ~= true then return end
+        if logger and logger.IsEnabled("INFO") and logger.Info("Core", tostring(msg)) then return end
         local e = store.entries
         e[#e + 1] = { t = clock(), msg = tostring(msg) }
         while #e > max do table.remove(e, 1) end
@@ -42,7 +52,7 @@ function L.Format(entries, limit)
 end
 
 -- Report text: header lines (already "key: value"), then the log.
-function L.Report(header, entries, enabled)
+function L.Report(header, entries, enabled, lines)
     local out = { "Closest Vendor report" }
     for _, line in ipairs(header) do out[#out + 1] = line end
     if enabled then
@@ -52,7 +62,7 @@ function L.Report(header, entries, enabled)
     end
     if #entries > 0 then
         out[#out + 1] = ""
-        for _, line in ipairs(L.Format(entries)) do out[#out + 1] = line end
+        for _, line in ipairs(lines or L.Format(entries)) do out[#out + 1] = line end
     end
     return table.concat(out, "\n")
 end

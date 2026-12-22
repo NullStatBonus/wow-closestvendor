@@ -1,0 +1,188 @@
+ct: 1
+kind: plan
+purpose: feature
+addon: ClosestVendor
+title: Merchant quotes and native waypoints
+preamble: Use a hunter near an ammo vendor if available. Decline the purchase. On WoW Forever, check your own map pin after the demo. Skip checks you cannot run.
+commands:
+- /cvn
+logs:
+  # ClosestVendorDB.settingsProfiles and profile scope are diagnostic only. No plan step.
+  # Shared logger retains numeric t. Match the payload after [Core].
+  # soundChannel and sound preview are verified in the presentation plan.
+  # vendor roles and FAILED: shared menu are diagnostic only.
+  debug:
+    global: ClosestVendorCharDB
+    path: log.entries
+    format: entries
+    cap: 1000
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  addon-loaded:
+    text: ClosestVendor is loaded
+    probe: addon-loaded
+    name: ClosestVendor
+offline:
+  level: 9
+  toc: ClosestVendor/ClosestVendor_Vanilla.toc
+  tocs:
+    era: ClosestVendor/ClosestVendor_Vanilla.toc
+    forever: ClosestVendor/ClosestVendor_Camelot.toc
+  steps:
+  - label: The CheckThat integration is working after a real load
+    call:
+      addon: ClosestVendor
+      entry: integration
+    returns:
+    - working
+sections:
+- id: s30
+  title: Setup
+  intro: Copy ClosestVendor/ into the AddOns folder and log in. The reviewer reads ClosestVendorCharDB (character) and ClosestVendorDB (account) in the SavedVariables folder.
+  steps:
+  - id: cv.s30.1
+    title: Check the ClosestVendor version
+    auto: true
+    action:
+      kind: manual
+      text: "Check the installed Closest Vendor version."
+    expect: The ClosestVendor version is 1.17.4 or newer.
+    verify:
+    - assertions
+    call:
+      addon: ClosestVendor
+      entry: version
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: ClosestVendor
+      key: entry.version
+      op: ge
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+  - id: cv.s30.2
+    title: Turn on Lua errors and debug logging
+    auto: true
+    action:
+      kind: manual
+      text: "Press Run to enable error reporting and debug logging and prevent automatic ammo purchases."
+      commands:
+      - "/console scriptErrors 1"
+      - "/cvn debug on"
+      - "/cvn buy ask"
+    expect: Ammo purchases require confirmation.
+    verify: [assertions]
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: debug log turned on
+      - contains: "setting changed: ammoBuyPrompt false -> true"
+      scope: attempt
+      label: Debug logging started and ammo buying requires confirmation
+  - id: cv.s30.3
+    title: Select the best ammo grade and reload
+    action:
+      kind: manual
+      text: "Press Run to select the best usable arrows and bullets and reload."
+      commands:
+      - "/cvn arrows best"
+      - "/cvn bullets best"
+      - "/reload"
+    expect: The game reloads and chat says test settings are on.
+    verify:
+    - assertions
+    auto: true
+    reload: after_action
+    timeout: 120
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: "---- login ----"
+      - contains: "test settings: on at login"
+      - contains: "test settings: run already seen"
+      - contains: "checkthat: run hook registered"
+      scope: attempt
+      label: Test settings survived the reload
+    notes: No command turns test settings on, so the login line proves that the start of this run did. The debug log is off when the run starts, so the plan reads the lines of the login after the reload. If you repeat this step after the last step, test settings stay off and it fails. Then start a new run. Test settings put the tester's own settings aside for the whole plan, so every step sees the defaults it assumes; the last step turns them off. A Lua error popup is also caught by the last step of the plan, which reads CheckThat's error list.
+- id: s31
+  title: Merchant and waypoint checks
+  steps:
+  - id: cv.s31.1
+    title: Decline the best ammo offer
+    setup: Use a hunter with a ranged weapon, quiver or pouch space and money for one batch at a matching ammo vendor, or press Skip.
+    auto: true
+    action:
+      kind: manual
+      text: Open the ammo vendor and click Cancel on the refill question.
+    expect: The question shows the ammo, quantity and price and closes without a purchase.
+    verify: [assertions]
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - pattern: "ammo buy: best %a+ item %d+, price %d+ per %d+"
+      - contains: "ammo buy: asked"
+      - contains: "ammo buy: declined"
+      scope: attempt
+      label: A best-grade quote was shown and declined
+  - id: cv.s31.2
+    title: Keep your map pin after the demo
+    clients: [forever-camelot]
+    setup: Close the merchant and put your own pin on the map, or press Skip if unavailable.
+    action:
+      kind: manual
+      text: Press Run to watch the demo finish.
+      commands:
+      - "/cvn nav native"
+      - "/cvn demo"
+    expect: Your own map pin returns to its original position. Press Pass.
+    verify: [player, assertions]
+    assertions:
+    - kind: log
+      source: debug
+      contains: "demo: your game waypoint restored"
+      scope: attempt
+      label: The game accepted the restored waypoint
+    notes: Only the player can verify the position of the visible pin.
+- id: s32
+  title: Finish
+  steps:
+  - id: cv.s32.1
+    title: Turn test settings off, then check for Lua errors
+    action:
+      kind: manual
+      text: "Press Run to restore your settings and check for Lua errors."
+      commands:
+      - "/cvn testsettings off"
+    expect: Chat says your own settings are back, and ClosestVendor raised no Lua error during this plan.
+    verify:
+    - assertions
+    auto: true
+    timeout: 120
+    assertions:
+    - kind: log
+      source: debug
+      contains: 'test settings: off (own settings restored)'
+      scope: attempt
+      label: Test settings are off and your own settings are back
+    - kind: log
+      source: errors
+      contains: "[ClosestVendor]"
+      absent: true
+      scope: run
+      label: ClosestVendor raised no Lua error in this run
+    notes: 'The 120 seconds allow time to press Run. CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'

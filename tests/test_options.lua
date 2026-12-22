@@ -5,7 +5,34 @@ local function boot(opts, class, cfg)
     local stub, rec = fake.new(opts)
     local env = setmetatable({LibStub = stub}, {__index = _G})
     local ns = H.locale({})
-    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Options"}) do
+    ns.LTTProvider=function(_,method)
+        if method=="NewSettingsRegistry" then return {NewSettingsRegistry=function()
+            local reg=stub("AceConfigRegistry-3.0")
+            if reg then return {
+                Register=function(...) return pcall(reg.RegisterOptionsTable,reg,...) end,
+                Notify=function(app) reg:NotifyChange(app) end,
+            } end
+        end} end
+        if method=="NewProfilesPage" then return {
+            NewProfilesPage=function(host)
+                rec.readProfile=host.read
+                return {id="profiles",render=function() end}
+            end,
+        } end
+        if method=="NewSettingsWindow" then return {
+            NewTabbedPage=function(p) p.render=function() end;return p end,
+            NewFeaturePage=function() return function() end end,
+            NewFormPage=function(p) p.render=function() end;return p end,
+            NewSettingsWindow=function(host)
+            rec.host=host
+            return {Open=function(id)
+                for _,page in ipairs(host.pages) do
+                    if page.id==id then assert(page.render and not page.path);rec.page=id;return true end
+                end
+            end}
+        end} end
+    end
+    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Shared","Options"}) do
         local chunk = assert(loadfile("ClosestVendor/"..name..".lua")); setfenv(chunk,env); chunk("ClosestVendor", ns)
     end
     cfg = cfg or {bagThreshold=2,bagEnabled=true,hudAlpha=37,hudRow={},suppliesEnabled=true,reagentsEnabled=true}
@@ -18,8 +45,7 @@ local function boot(opts, class, cfg)
 end
 local ns,r,c,p,changed,picker=boot()
 eq(p,ns.Options.APP,"namespaced app")
-eq(r.defaultSize.width,600,"settings starts at KT width")
-eq(r.defaultSize.height,460,"settings starts at KT height")
+eq(r.defaultSize,nil,"shared settings own window dimensions")
 local pages=r.tree.args
 local names={"home","restock","navigation","appearance","advanced","about"}
 for i,k in ipairs(names) do eq(pages[k].order,i,"landmark order"); eq(pages[k].args.scope,nil,"scope not repeated on pages") end
@@ -55,7 +81,8 @@ end
 eq(pages.navigation.args.vendorMode,nil,"no second destination control on Navigation")
 eq(pages.appearance.args.notices.args.autoNotice,nil,"On-screen notice is on Home, not Appearance")
 for _,key in ipairs({"home","restock","ammo","reagents","supplies","navigation","appearance","sound","advanced"}) do
-    eq(type(pages[key].args.intro.name),"string","page explains its purpose: "..key)
+    local intro=pages[key].args.intro.name
+    eq(type(type(intro)=="function" and intro() or intro),"string","page explains its purpose: "..key)
     eq(pages[key].args.intro.order,0,"intro comes first; Ace sorts negative orders last")
 end
 for _,key in ipairs({"notices","hud"}) do
@@ -64,7 +91,7 @@ end
 eq(pages.ammo.args.buyingHelp.order<pages.ammo.args.ammoBuyEnabled.order,true,"purchase consequence is shown before decision")
 eq(pages.reagents.args.buyingHelp.name:find("without confirmation",1,true)~=nil,true,"automatic buying consequence visible")
 eq(pages.appearance.args.notices.args.styleHelp.name:find("does not change your settings",1,true)~=nil,true,"safe preview meaning visible")
-eq(pages.advanced.args.debugHelp.name:find("repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
+eq(pages.advanced.args.debugHelp.name:find("Repeat the problem",1,true)~=nil,true,"diagnostic workflow explained")
 local bag=pages.home.args["bags.threshold"]
 bag.set(nil,4);eq(c.bagThreshold,4,"shared setter writes storage");eq(changed(),1,"refresh")
 ns.Commands.Run(c,"set bags.threshold 7");eq(bag.get(),7,"CLI/UI parity")
@@ -79,9 +106,14 @@ local runs={};ns.Options.Run=function(cmd) runs[#runs+1]=cmd end
 hud.preview.func();eq(runs[1],"preview hud","preview action")
 toast.preview.func();eq(runs[#runs],"preview notice","one notification preview")
 eq(toast.remindSound,nil,"no sound control on Appearance")
-pages.sound.args.remindSound.set(nil,"none");eq(c.remindSound,"none","one notification sound, on the Sound page")
+local beforeSound=#runs;pages.sound.args.remindSound.set(nil,"none");eq(c.remindSound,"none","one notification sound, on the Sound page")
 eq(pages.supplies.args.remindSound,nil,"no second sound control on Supplies")
-eq(runs[#runs],"sound none","choosing a sound plays it")
+eq(#runs,beforeSound,"choosing a sound is silent")
+local channel=pages.sound.args.soundChannel
+eq(channel.get(),"SFX","default client route")
+eq(c.soundChannel,nil,"no migration on read")
+channel.set(nil,"Music");eq(c.soundChannel,"Music","channel saved")
+channel.set(nil,"oops");eq(c.soundChannel,"Music","invalid channel ignored")
 do
     -- Find supplies: one standard input, last on Home, that runs /cvn find and saves nothing.
     local f=pages.home.args.findSupplies
@@ -122,27 +154,42 @@ local move;ns.Options.Move=function(k) move=k end;toast.move.func();eq(move,"toa
 local color=hud.color;color.func();local pick=picker();pick[4](1,0,.5);eq(c.hudColor,"ff0080","guarded picker callback")
 pick[4](pick[1],pick[2],pick[3]);eq(c.hudColor,"000000","cancel restores original")
 ns.Options.Register(c,{},function()end,"MAGE");eq(r.registrations,1,"no duplicate registration")
-ns.Options.Open(p);eq(r.page,"home","default Home")
+ns.Options.Open(p);eq(r.page,"home","default Home");eq(r.host.app,p,"opens through LTT")
 ns.Options.Open(p,"appearance");eq(r.page,"appearance","explicit page")
-ns.Options.Open(p,"ammo");eq(r.page,"restock/ammo","a Restock page opens by its own name")
-ns.Options.Open(p,"sound");eq(r.page,"appearance/sound","the Sound tab opens by name")
--- The game's AddOns list: Closest Vendor opens Home, with each other top-level page under it.
-do
-    local e = r.entries or {}
-    eq(#e, 6, "one entry and five pages in the AddOns list")
-    eq(e[1] and (e[1].name .. "|" .. tostring(e[1].parent) .. "|" .. e[1].path), "Closest Vendor|nil|home", "the entry opens Home")
-    local seen = {}
-    for i = 2, #e do
-        eq(e[i].parent, "Closest Vendor", e[i].path .. " sits under Closest Vendor")
-        eq(e[i].name, r.tree.args[e[i].path].name, e[i].path .. " uses its page name")
-        seen[#seen + 1] = e[i].path
+ns.Options.Open(p,"ammo");eq(r.page,"restock","a Restock tab opens by its own name");eq(ns.Options.tabs.restock,"ammo")
+ns.Options.Open(p,"sound");eq(r.page,"appearance","the Sound tab opens by name");eq(ns.Options.tabs.appearance,"sound")
+eq(r.host.personalProfiles,true,"personal profile display")
+eq(r.host.formLayout.headings,"rule","section headings")
+eq(r.host.formLayout.actions,"flow","inline actions")
+eq(r.host.formLayout.maxWidth,600,"form width")
+eq(#r.host.pages,7,"one route per sidebar heading")
+eq(r.host.pages[5].id,"advanced","advanced before profiles")
+eq(r.host.pages[6].id,"profiles","profiles available without storage")
+eq(r.host.pages[7].id,"about","about remains last")
+eq(r.readProfile(),nil,"locked without a profile store")
+for _,page in ipairs(r.host.pages) do
+    eq(page.sub,nil,"the sidebar has no duplicate tab links")
+    if page.tabs then
+        local expected=page.id=="appearance" and "notifications,status-window,sound" or "ammo,reagents,supplies"
+        eq(page.tabs[1].id..","..page.tabs[2].id..","..page.tabs[3].id,expected,page.id.." tab order")
     end
-    eq(table.concat(seen, ","), "restock,navigation,appearance,advanced,about", "pages in tree order")
 end
+eq(r.categories,0,"no second Ace settings UI")
 -- Reagent toggles name the item in the player's language when the game has it, English before.
 do
     local args = r.tree.args.restock.args.reagents.args
     local t = args.item17020
+    eq(args.itemsHeading.order<t.order and args.itemsHeading.order>args.reagentThreshold.order,true,"item choices have a separate heading")
+    c.reagentsEnabled=false
+    c.reagentBuyEnabled=true
+    eq(t.disabled(),false,"items still used for purchases")
+    eq(args.reagentThreshold.disabled(),true,"warning threshold independent")
+    eq(args.reagentBuyTarget.disabled(),false,"buy target independent")
+    c.reagentBuyEnabled=false
+    eq(t.disabled(),true,"both off")
+    c.reagentsEnabled=true
+    eq(t.disabled(),false,"items still used for warnings")
+    eq(args.reagentBuyTarget.disabled(),true,"buying still off")
     eq(type(t.name), "function", "reagent label is computed when shown")
     eq(t.name(), "Reagent: Arcane Powder", "English until the game has the name")
     ns.Options.itemName = function(id) return id == 17020 and "Arkanpulver" or nil end

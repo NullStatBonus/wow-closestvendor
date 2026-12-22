@@ -1,16 +1,16 @@
 # saved-settings Specification
 
 ## Purpose
-Keep each character's settings separate while sharing what the addon learns about the world.
+Share settings through profiles while keeping character history separate and learned places available account-wide.
 
 ## Requirements
 
 ### Requirement: Settings are saved per character
-The addon SHALL save every setting the player can change, the status window position, the known professions, the hearthstone point and the debug log (with its on/off state) separately for each character. Changing one on a character SHALL NOT change it on another.
+The addon SHALL save the profile selection, known professions, hearthstone point, standing and debug log separately for each character. Settings and status and notification positions SHALL belong to the active profile.
 
 #### Scenario: Two characters
-- **WHEN** one character sets the bag threshold to 30 and another character on the same account logs in
-- **THEN** the other character does not see 30
+- **WHEN** one character sets the bag threshold to 30 and another character logs in
+- **THEN** the other character sees that edit only if both use the same profile
 
 ### Requirement: Learned places are shared by the account
 The addon SHALL keep the vendors, trainers and auctioneers it learns in account-wide saved variables, so every character on the account uses them.
@@ -20,11 +20,15 @@ The addon SHALL keep the vendors, trainers and auctioneers it learns in account-
 - **THEN** another character on the account can be directed to it
 
 ### Requirement: A new character starts from the earlier settings
-A character with no saved settings SHALL start from a copy of the account-wide settings and window position saved before settings were per character, or from the defaults when there are none. The copy SHALL NOT share tables with the original. A character that already has saved settings SHALL keep them.
+The first new character SHALL seed shared Default from legacy account settings when present or addon defaults otherwise. Further new characters SHALL use the saved Default. Existing characters SHALL migrate their own settings and positions to personal profiles without sharing mutable tables.
 
 #### Scenario: First login after the update
-- **WHEN** a character logs in for the first time and the account holds old settings with a bag threshold of 7
-- **THEN** its bag threshold is 7, and changing it later leaves the account copy and other characters alone
+- **WHEN** a new character logs in with no shared Default and legacy account settings have a bag threshold of 7
+- **THEN** Default starts with 7 and later edits leave the legacy seed unchanged
+
+#### Scenario: Test mode during upgrade
+- **WHEN** temporary settings are active at upgrade
+- **THEN** the saved personal settings migrate and temporary edits stay outside all profiles
 
 ### Requirement: Retired saved keys are dropped
 At load the addon SHALL remove the account-level `hearth`, `lastOutside`, `professions` and `log` keys that settings per character replaced, and the retired `toastLocked` setting. It SHALL keep the account-level `cfg` and `hud` as the seed for a new character.

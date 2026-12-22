@@ -46,7 +46,7 @@ Closest Vendor watches your immediate needs and **asks one question at a time** 
 
 ## Waypoints & cross-map choices
 
-When you click **Yes**, Closest Vendor sets your waypoint using the first available method (or your chosen priority from `/cvn nav`):
+When you click **Navigate**, Closest Vendor sets your waypoint using the first available method (or your chosen priority from `/cvn nav`):
 
 1. **TomTom** (Classic Era and WoW Forever)
 2. **WaypointUI** (WoW Forever)
@@ -55,19 +55,33 @@ When you click **Yes**, Closest Vendor sets your waypoint using the first availa
 
 ### When the closest vendor is on another map
 
-If a vendor across a zone border is closer than the nearest vendor on your current map, the prompt lists both with zone and distance and gives you three buttons: **your-map vendor**, **closest vendor**, and **Cancel**.
+If a vendor across the zone border is closer, **Choose a destination** shows two cards. **This map** keeps you in the current zone. **Closest** points to the nearer NPC. Each card shows the name, zone when known and straight-line distance. Click a card to replace your waypoint immediately or **Cancel** to keep it.
 
-- Your **Preferred target** (`map` by default, or `distance` via `/cvn prefer distance`) decides which button comes first.
+- Your **Preferred target** (`map` by default, or `distance` via `/cvn prefer distance`) decides which card comes first.
 - Switch to **Navigate without asking** (`/cvn choice auto`) to drop the waypoint immediately using your preference, with a chat line and on-screen notification naming both choices.
 
 ---
 
+## Settings profiles
+
+Open **Profiles** between **Advanced** and **About**. The header shows your current profile. Your personal profile shows your character name and realm on Era, or your full name on WoW Forever. Saved assignments still distinguish rulesets. If names collide, the full saved key identifies the profile. Existing characters start with their previous settings and positions. New characters share **Default**. To keep future edits separate, use **Switch profile** to select your character, then **Copy From** if you want to start with the shared values.
+
+**New** creates a profile with factory settings. **Existing Profiles** selects saved settings directly. Changes to a shared profile apply to all characters that use it when they next log in. Check buying preferences before visiting a merchant. A switch cancels pending questions and movement previews.
+
+Learned locations stay on your account. Your reputation observations, hearthstone, profession history and debug log stay with your character. Temporary test settings never replace a profile.
+
 ## Automatic buying at merchants
 
-Both buying features close their confirmation popup automatically if you close the merchant window, and never buy if the merchant changes before you confirm.
+Open **Restock** and select the **Ammo**, **Reagents** or **Supplies** tab. Use **Home** to turn warnings on or off. Supplies only warns you when stock runs low.
 
-- **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports purchases in chat.
-- **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting purchases in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents.
+Choose **Buy** to approve the displayed order. **Cancel**, Escape and closing the merchant window dismiss the review. If another question is open, finish it first. Reopen the merchant window for a new review.
+
+- **Ammo buying (on by default, automatic):** At any merchant, while a bow, crossbow, or gun is equipped, Closest Vendor fills your quiver or ammo pouch with your chosen grade for arrows and bullets (`equipped`, `best`, or `cheapest`). It buys only what you can afford and reports requests in chat.
+- **Reagent buying (off by default, asks first):** At any merchant selling your class reagents, Closest Vendor can top you up to your target count (default **20**), counting what is already in your bags, respecting gold and free ordinary-bag space, and reporting requests in chat. You can switch it to automatic (`/cvn reagentbuy auto`) or turn off individual reagents. You can select items when either buying or warnings are on. An unchecked item is excluded from both.
+
+Both refill types require a known gold price and batch size. If the quote changes before you click **Buy**, reopen the vendor. In `best` mode, wait for matching grades to load. A request in chat shows the quoted cost. Check your bags to see what arrived.
+
+The built-in route falls back to another method if the game rejects the pin. The demo restores the latest pin you set, including its tracking state.
 
 ---
 
@@ -77,19 +91,20 @@ Both buying features close their confirmation popup automatically if you close t
 
 The status window is a lightweight, movable HUD that tracks your supplies and warnings at a glance.
 
-- **Never empty:** Only appears when at least one row qualifies. Rows turn red with a warning symbol and **Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
+- **Never empty:** Only appears when at least one row qualifies. Rows turn red with an **! Low** label when they hit their threshold. If the game cannot read a value, the row hides instead of showing `0`.
 - **Visibility per group:** Rows belong to six groups — **Ammo, Reagents, Supplies, Bag space, Durability, Professions** — each set to **Only when low** (default), **Always**, or **Never** in **Appearance > Status window** or with `/cvn hud row <group> low|always|never`.
-- **One-click routing:** Click any row to set a waypoint to the closest vendor immediately — no confirmation popup, and it works in combat. Profession rows route only while near their skill cap and when a trainer is known.
-- **Pick another seller (`>` arrow):** Any row with multiple known sellers shows a small arrow on the right. Click it to view the closest seller (marked) plus up to three alternatives with zone and distance (including the closest auctioneer if Auction house routing is enabled). Press Escape or click outside to close.
+- **Routing** · The window expands to show every row without a scrollbar. Click a row to route directly to the closest eligible destination, even when alternatives exist. Preview rows cannot set waypoints. You can type in chat while the status window is visible.
+- **Other vendors** · Click the borderless chevron at the right edge to compare the recommended seller and up to three alternatives. NorgannonDB can add localized titles such as Armorsmith. A missing title leaves the name unchanged. The recommended seller starts selected. Choose a row to move the highlight, then press **Set waypoint**. **Cancel** keeps your current destination.
+- **Sound** · Open **Appearance → Sound**, choose a cue and channel, then press **Play**. Changing a selection in Settings is silent. Choose **Silent** for visual messages only. In **Appearance → Notifications**, change the example to update the framed Toast preview. **Show sample** displays the selected style without playing a sound.
 - **Display-only rows:** **Soul Shards** (Warlock), **Blinding Powder** (Rogue), and **Conjured Food / Conjured Water** (Mage) appear when **Reagents** is set to **Always**. They show counts only and cannot be clicked to route.
-- **Move, lock & customize:** Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
+- **Move, lock & customize:** The title reads **Closest Vendor**. A separate **Preview** label identifies sample rows. Click the plain cog to open settings. Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
 - **OLED-friendly:** No border, no bright fixed fills, pure black default background, and dimmable text/icons.
 
 ---
 
 ## Find a supply before you run low
 
-Type `/cvn find <name or item link>` (for example, `/cvn find Moonberry Juice`) or use the **Find supplies** box at the bottom of the **Home** settings page.
+Type `/cvn find <name or item link>` (for example, `/cvn find Moonberry Juice`) or use the **Find supplies** box at the bottom of the **Home** settings page. Press **Enter** or **Find** to run the search. The box clears after you search.
 
 - Searches food, drink, pet food, and your class reagents (case-insensitive partial names or pasted item links).
 - One matching item opens the seller list immediately; 2–8 matches open an item picker at your cursor; more than 8 asks for a more specific name.

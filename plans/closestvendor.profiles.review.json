@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "cards": {
+    "cv.s36.1": {
+      "place": "here",
+      "action": false,
+      "scenario": "profiles",
+      "check": "version"
+    },
+    "cv.s36.2": {
+      "place": "here",
+      "after": [
+        "cv.s36.1"
+      ],
+      "scenario": "profiles",
+      "check": "restored after reload"
+    },
+    "cv.s38.1": {
+      "place": "here",
+      "after": [
+        "cv.s37.1"
+      ],
+      "scenario": "profiles",
+      "check": "settings restored"
+    },
+    "cv.s37.1": {
+      "place": "here",
+      "after": [
+        "cv.s36.2"
+      ],
+      "live": "Profiles appears between Advanced and About, shows Test settings in the header and explains why editing controls are hidden.",
+      "scenario": "profiles",
+      "check": "profiles locked"
+    }
+  }
+}

@@ -95,6 +95,20 @@ end
 -- Ammo the equipped ranged weapon needs ("arrow"/"bullet") and how much of the equipped ammo the
 -- player has (bags included); nil when there is nothing to monitor or the data is unavailable.
 -- With no ammo equipped the count is 0.
+function A.hasAmmoWeapon()
+    local weapon=inventoryItemID(RANGED_SLOT)
+    if weapon and ns.Triggers.AmmoNeeded(A.itemClass(weapon)) then return true end
+    local size=(C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    local item=(C_Container and C_Container.GetContainerItemID) or GetContainerItemID
+    for bag=0,NUM_BAG_SLOTS or 4 do
+        for slot=1,call("GetContainerNumSlots",size,bag) or 0 do
+            local id=call("GetContainerItemID",item,bag,slot)
+            if id and ns.Triggers.AmmoNeeded(A.itemClass(id)) then return true end
+        end
+    end
+    return false
+end
+
 function A.ammoStatus()
     local weapon = inventoryItemID(RANGED_SLOT)
     if not weapon then return end
@@ -220,14 +234,18 @@ local notice, sampleNotice
 
 local function buildNotice()
     local f = CreateFrame("Frame", nil, UIParent)
-    f:SetSize(800, 40)
+    local lib = assert(ns.LTTProvider(17,"NewStatus"))
+    local warning = assert(lib.NewStatus(f))
+    warning.frame:SetPoint("TOP")
     f:SetPoint("TOP", 0, -200)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(false)
-    f.text = ns.Presentation and ns.Presentation.Font(f, "GameFontHighlight") or f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.text:SetPoint("CENTER")
-    f.text:SetWidth(760)
-    f.text:SetTextColor(.867, .867, .867)
+    function f.Display(text,seconds)
+        local width = math.min(760, UIParent:GetWidth()-24)
+        f:SetSize(width,warning.Render(width,"warning",ns.L["Closest Vendor"],(text:gsub("|","||"))))
+        f.left=seconds
+        f:Show()
+    end
     -- A hidden frame gets no OnUpdate, so this costs nothing while no message shows.
     f:SetScript("OnUpdate", function(self, elapsed)
         self.left = (self.left or 0) - elapsed
@@ -240,12 +258,7 @@ end
 function A.screenMessage(text)
     if not notice then notice = call("screenMessage frame", buildNotice) end
     if not notice then return end
-    call("screenMessage show", function()
-        notice.text:SetText((text:gsub("|", "||")))
-        notice:SetHeight(math.max(40, (notice.text:GetStringHeight() or 24) + 16))
-        notice.left = NOTICE_SECONDS
-        notice:Show()
-    end)
+    call("screenMessage show", notice.Display, text, NOTICE_SECONDS)
 end
 
 
@@ -256,15 +269,11 @@ end
 function A.sampleWarning(text, seconds)
     if not sampleNotice then sampleNotice = call("sample warning", buildNotice) end
     if not sampleNotice then return end
-    call("sample warning show", function()
-        sampleNotice.text:SetText((text:gsub("|", "||")))
-        sampleNotice:SetHeight(math.max(40, (sampleNotice.text:GetStringHeight() or 24) + 16))
-        sampleNotice.left = seconds or 10; sampleNotice:Show()
-    end)
+    call("sample warning show", sampleNotice.Display, text, seconds or 10)
 end
 function A.hideSamples()
     if sampleNotice then call("sample warning hide", sampleNotice.Hide, sampleNotice) end
-    A.hidePopup("CLOSESTVENDOR_SAMPLE")
+    ns.Decisions.Close("CLOSESTVENDOR_SAMPLE")
 end
 function A.escape(frame, cancel)
     local name = call("move frame name", frame.GetName, frame)
@@ -492,6 +501,19 @@ local function scanExternal(DB, mapIds)
     return list, skipped
 end
 
+function A.vendorTitle(id)
+    local db = NorgannonDB
+    if type(id) ~= "number" or type(db) ~= "table" or type(db.RequireSchema) ~= "function"
+        or not call("NorgannonDB.RequireSchema", db.RequireSchema, db, 1, 1) then return end
+    local function read(method)
+        if type(db[method]) ~= "function" then return end
+        local rec = call("NorgannonDB." .. method, db[method], db, "npcs", id)
+        local role = type(rec) == "table" and rec.subName
+        if type(role) == "string" and role:find("%S") and not role:find("[|%c]") then return role end
+    end
+    return read("PeekLocale") or read("Peek")
+end
+
 function A.externalVendors(mapIds)
     local DB = NorgannonDB
     if type(DB) ~= "table" then return end
@@ -572,6 +594,31 @@ function A.merchant()
              supplies = supplies, partial = partial }
 end
 
+-- Keep existing realm keys. Regional names need both parts and the ruleset
+-- (the same world labels as AceDB). Never guess a profile from a first name.
+function A.profileKey()
+    local realm = call("GetRealmName", GetRealmName)
+    if type(realm)=="string" and realm~="" then
+        local name = call("UnitName", UnitName, "player")
+        if type(name)=="string" and name~="" then return name .. " - " .. realm end
+        return
+    end
+    if not RegionalUniqueNamesEnabled
+        or not call("RegionalUniqueNamesEnabled", RegionalUniqueNamesEnabled) then return end
+    local first, last = call("UnitNameUnmodified", UnitNameUnmodified, "player")
+    if type(first)~="string" or first=="" or type(last)~="string" or last=="" then return end
+    local rules = type(Enum)=="table" and Enum.GameRule
+    local active = type(C_GameRules)=="table" and C_GameRules.IsGameRuleActive
+    if type(rules)~="table" or type(active)~="function" then return end
+    local function enabled(rule)
+        if rule then return call("C_GameRules.IsGameRuleActive", active, rule) end
+    end
+    local hc, rp, pvp = enabled(rules.HardcoreRuleset), enabled(rules.RPRuleset), enabled(rules.PvPRuleset)
+    if type(hc)~="boolean" or type(rp)~="boolean" or type(pvp)~="boolean" then return end
+    local world = hc and "Hardcore" or rp and pvp and "RP-PvP" or rp and "RP" or pvp and "PvP" or "PvE"
+    return first .. " " .. last .. " - " .. world
+end
+
 -- Class reagents -------------------------------------------------------------------------------
 
 -- The player's class token ("MAGE"), or nil.
@@ -612,7 +659,7 @@ end
 -- returns values from GetMerchantItemInfo: name, texture, price, quantity, numAvailable, then either
 -- isUsable, extendedCost (7 values) or isPurchasable, isUsable, extendedCost, ... (8 or more), so the
 -- extended cost is found by the number of values.
-local function merchantItem(i)
+local function merchantInfo(i)
     if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
         local t = call("C_MerchantFrame.GetItemInfo", C_MerchantFrame.GetItemInfo, i)
         if type(t) == "table" then
@@ -625,6 +672,14 @@ local function merchantItem(i)
     return r[1], r[3], r[4], r[5], r[r.n >= 8 and 8 or 7]
 end
 
+-- Only a complete, gold-only offer can authorize a purchase.
+local function merchantItem(i)
+    local name, price, batch, stock, extended = merchantInfo(i)
+    if extended ~= false or type(price) ~= "number" or price < 0 or price % 1 ~= 0
+            or type(batch) ~= "number" or batch < 1 or batch % 1 ~= 0 then return end
+    return name, price, batch, stock
+end
+
 -- The open merchant's arrows and bullets: list of { index, id, name, price, batch, minLevel, kind, stock }.
 -- Price is per purchase of `batch` items. Items paid for with anything but gold are left out.
 function A.merchantAmmo()
@@ -632,15 +687,15 @@ function A.merchantAmmo()
     if not count then return end
     local list = {}
     for i = 1, count do
-        local name, price, batch, stock, extended = merchantItem(i)
+        local name, price, batch, stock = merchantItem(i)
         local link = call("GetMerchantItemLink", GetMerchantItemLink, i)
         local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
-        if id and price and not extended then
+        if id and price then
             local c, sc = A.itemClass(id)
             if c == 6 and (sc == 2 or sc == 3) then
                 local _, _, _, _, minLevel = itemInfo(link)
                 if type(minLevel) ~= "number" then minLevel = nil; uncached[id] = true end
-                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch or 1,
+                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch,
                     minLevel = minLevel, kind = sc == 2 and "arrow" or "bullet", stock = stock }
             end
         end
@@ -688,9 +743,12 @@ function A.ammoSpace(id, kind)
     if readable then return ns.Ammo.Space(slots, stack, id) end
 end
 
--- Buy one purchase (one batch) of merchant item `index`, or `quantity` single items of it.
--- The item id at a slot of the open merchant window, or nil (no merchant open, or no data).
-function A.merchantItemId(index)
+-- Recheck the quote before committing a delayed order, even if the slot still has the same item.
+function A.merchantItemId(index, quote)
+    if quote then
+        local _, price, batch, stock = merchantItem(index)
+        if not price or price ~= quote.price or batch ~= quote.batch or stock ~= quote.stock then return end
+    end
     local link = call("GetMerchantItemLink", GetMerchantItemLink, index)
     return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
 end
@@ -719,10 +777,10 @@ function A.merchantReagents()
         local link = call("GetMerchantItemLink", GetMerchantItemLink, i)
         local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
         if id and ns.Reagents.ById(id) then
-            local name, price, batch, stock, extended = merchantItem(i)
-            if price and not extended then
+            local name, price, batch, stock = merchantItem(i)
+            if price then
                 local maxBuy = GetMerchantItemMaxStack and call("GetMerchantItemMaxStack", GetMerchantItemMaxStack, i)
-                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch or 1,
+                list[#list + 1] = { index = i, id = id, name = name or tostring(id), price = price, batch = batch,
                     stock = stock, maxBuy = type(maxBuy) == "number" and maxBuy or nil }
             end
         end
@@ -765,10 +823,26 @@ end
 
 -- Play a game sound by id (PlaySound), or, when file is true, a sound file by path or file id
 -- (PlaySoundFile). A missing or failing call is reported once and skipped.
-function A.playSound(id, file)
-    if file then
-        if type(id) == "string" or type(id) == "number" then call("PlaySoundFile", PlaySoundFile, id) end
-    elseif type(id) == "number" then call("PlaySound", PlaySound, id) end
+local routes = {Master=true, SFX=true, Music=true, Ambience=true, Dialog=true}
+function A.playSound(id, file, channel)
+    if type(id) ~= "number" and not (file and type(id) == "string") then return end
+    local name, fn = "PlaySound", PlaySound
+    if file then name, fn = "PlaySoundFile", PlaySoundFile end
+    if routes[channel] then return call(name, fn, id, channel) end
+    return call(name, fn, id)
+end
+
+function A.soundMuted(channel)
+    local get = C_CVar and C_CVar.GetCVar or GetCVar
+    if not get then return end
+    local function off(key)
+        return tonumber(call("GetCVar", get, "Sound_" .. key)) == 0
+    end
+    if off("EnableAllSound") or off("MasterVolume") then return true end
+    channel = routes[channel] and channel or "SFX"
+    if channel ~= "Master" then
+        return off("Enable" .. channel) or off(channel .. "Volume")
+    end
 end
 
 -- LibSharedMedia-3.0 when another addon provides it (Closest Vendor does not ship it), else nil.
@@ -838,74 +912,22 @@ function A.after(seconds, fn)
     return call("C_Timer.After", function() C_Timer.After(seconds, fn) return true end) == true
 end
 
-function A.showPopup(which, text, data)
-    call("StaticPopup_Hide", StaticPopup_Hide, which) -- replace a question that is still open
-    call("StaticPopup_Show", StaticPopup_Show, which, text, nil, data)
-end
-
-function A.hidePopup(which)
-    call("StaticPopup_Hide", StaticPopup_Hide, which)
-end
-
-function A.popupShown(which)
-    return call("StaticPopup_Visible", StaticPopup_Visible, which) and true or false
+function A.merchantGUID()
+    return call("UnitGUID", UnitGUID, "npc")
 end
 
 -- What the navigation adapters need from the game (late-loaded addons are looked up at use).
 function A.navApi(print)
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    local waypoint
+    if not loaded or call("IsAddOnLoaded", loaded, "WaypointUI") ~= false then waypoint = WaypointUIAPI end
     return {
         isAddOnLoaded = A.isAddOnLoaded,
-        TomTom = TomTom, WaypointUIAPI = WaypointUIAPI,
+        TomTom = TomTom, WaypointUIAPI = waypoint,
         C_Map = C_Map, C_SuperTrack = C_SuperTrack, UiMapPoint = UiMapPoint,
         print = print,
         mapName = A.mapName,
     }
-end
-
--- Choice menu ------------------------------------------------------------------------------
-
-function A.hasMenu()
-    if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then return true end
-    return type(UIDropDownMenu_Initialize) == "function" and type(UIDropDownMenu_CreateInfo) == "function"
-        and type(UIDropDownMenu_AddButton) == "function" and type(ToggleDropDownMenu) == "function"
-        and type(CreateFrame) == "function"
-end
-
-local menuFrame
--- An item's menu text: its icon in front when it has one.
-local function menuText(item)
-    return item.icon and ("|T%s:16|t %s"):format(tostring(item.icon), item.text) or item.text
-end
-
--- Shows a menu at anchor: a title, then items { text, checked, func, icon }. Choosing one runs its
--- func. anchor "cursor" opens it at the mouse pointer. Tries MenuUtil, then the classic dropdown;
--- true when one was shown.
-function A.menu(anchor, title, items)
-    if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then
-        local owner = anchor == "cursor" and UIParent or anchor
-        local ok = pcall(MenuUtil.CreateContextMenu, owner, function(_, root)
-            root:CreateTitle(title)
-            for _, item in ipairs(items) do
-                root:CreateRadio(menuText(item), function() return item.checked end, function() item.func() end)
-            end
-        end)
-        if ok then return true end
-    end
-    if not A.hasMenu() or type(UIDropDownMenu_Initialize) ~= "function" then return false end
-    return (pcall(function()
-        menuFrame = menuFrame or CreateFrame("Frame", "ClosestVendorChoiceMenu", UIParent, "UIDropDownMenuTemplate")
-        UIDropDownMenu_Initialize(menuFrame, function(_, level)
-            local info = UIDropDownMenu_CreateInfo()
-            info.text, info.isTitle, info.notCheckable = title, true, true
-            UIDropDownMenu_AddButton(info, level)
-            for _, item in ipairs(items) do
-                info = UIDropDownMenu_CreateInfo()
-                info.text, info.checked, info.func, info.notCheckable = menuText(item), item.checked, item.func, false
-                UIDropDownMenu_AddButton(info, level)
-            end
-        end, "MENU")
-        ToggleDropDownMenu(1, nil, menuFrame, anchor, 0, 0)
-    end))
 end
 
 -- The addon's TOC version ("1.11.0"), or nil.

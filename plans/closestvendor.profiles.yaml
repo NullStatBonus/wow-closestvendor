@@ -1,0 +1,141 @@
+ct: 1
+kind: plan
+purpose: feature
+addon: ClosestVendor
+title: Settings profiles
+preamble: Use any character. CheckThat protects your settings while the plan runs.
+commands:
+- /cvn
+logs:
+  # Shared logger retains numeric t. Match the payload after [Core].
+  # ClosestVendorDB.settingsProfiles holds profile settings and assignments. Diagnostic, no plan step.
+  debug:
+    global: ClosestVendorCharDB
+    path: log.entries
+    format: entries
+    cap: 1000
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  addon-loaded:
+    text: ClosestVendor is loaded
+    probe: addon-loaded
+    name: ClosestVendor
+offline:
+  level: 9
+  savedVariables:
+    ClosestVendorDB: {}
+    ClosestVendorCharDB: {}
+  toc: ClosestVendor/ClosestVendor_Vanilla.toc
+  tocs:
+    era: ClosestVendor/ClosestVendor_Vanilla.toc
+    forever: ClosestVendor/ClosestVendor_Camelot.toc
+  steps:
+  - label: The CheckThat integration is working after a real load
+    call:
+      addon: ClosestVendor
+      entry: integration
+    returns:
+    - working
+sections:
+- id: s36
+  title: Setup
+  intro: Copy ClosestVendor/ into the AddOns folder and log in. The reviewer reads ClosestVendorCharDB (character) and ClosestVendorDB (account) in the SavedVariables folder.
+  steps:
+  - id: cv.s36.1
+    title: Check the ClosestVendor version
+    auto: true
+    action:
+      kind: manual
+      text: "Check the installed Closest Vendor version."
+    expect: The ClosestVendor version is 1.17.4 or newer.
+    verify:
+    - assertions
+    call:
+      addon: ClosestVendor
+      entry: version
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: ClosestVendor
+      key: entry.version
+      op: ge
+      value: 11704
+      label: ClosestVendor is 1.17.4 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.4 is 11704. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+  - id: cv.s36.2
+    title: Turn on Lua errors and debug logging
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to enable logging and reload.
+      commands:
+      - "/console scriptErrors 1"
+      - "/cvn debug on"
+      - "/reload"
+    expect: Your interface reloads with test settings on.
+    verify: [assertions]
+    reload: after_action
+    timeout: 120
+    assertions:
+    - kind: log-sequence
+      source: debug
+      sequence:
+      - contains: debug log turned on
+      - contains: "---- login ----"
+      - contains: "test settings: on at login"
+      - contains: "test settings: run already seen"
+      - contains: "checkthat: run hook registered"
+      scope: attempt
+      label: Debug logging and test settings survived the reload
+- id: s37
+  title: Profiles
+  steps:
+  - id: cv.s37.1
+    title: Inspect the locked Profiles page
+    action:
+      kind: manual
+      text: Press Run to open Profiles.
+      commands:
+      - "/cvn settings profiles"
+    expect: Profiles appears between Advanced and About, shows Test settings in the header and explains why editing controls are hidden. Press Pass.
+    verify: [player]
+    notes: Only the player can check native rendering. Offline checks cover profile edits outside test settings.
+- id: s38
+  title: Finish
+  steps:
+  - id: cv.s38.1
+    title: Turn test settings off, then check for Lua errors
+    action:
+      kind: manual
+      text: "Press Run to restore your settings and check for Lua errors."
+      commands:
+      - "/cvn testsettings off"
+    expect: Chat says your own settings are back, and ClosestVendor raised no Lua error during this plan.
+    verify:
+    - assertions
+    auto: true
+    timeout: 120
+    assertions:
+    - kind: log
+      source: debug
+      contains: 'test settings: off (own settings restored)'
+      scope: attempt
+      label: Test settings are off and your own settings are back
+    - kind: log
+      source: errors
+      contains: "[ClosestVendor]"
+      absent: true
+      scope: run
+      label: ClosestVendor raised no Lua error in this run
+    notes: 'The 120 seconds allow time to press Run. CheckThat keeps the Lua errors of this run, also across /reload, up to the last 100. Press Run first: it turns test settings off and writes the line the first assertion reads. After this step, export the run (/ct export), optionally turn the debug log off (/cvn debug off), and type /reload so the game saves the log.'

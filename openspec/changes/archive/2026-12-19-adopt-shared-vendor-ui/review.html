@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Closest Vendor · 1.15.0 design review</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--gold:#ffda88;--line:#414950;--dim:#bdc6ce;--blue:#a5dfff;--green:#8ee6c2;--hot:#ffb56a;--rose:#ff99a8}
+body{margin:0;background:#101518;color:#f1eee5;font:14px/1.45 system-ui,sans-serif}
+body.gray,body.gray dialog,body.gray #float{filter:grayscale(1)}button,input,select,textarea{max-width:100%;min-width:0;font:inherit;color:inherit}
+button,select{cursor:pointer;border:1px solid #637586;border-top-color:#97a6b0;background:linear-gradient(#394957,#222d36);box-shadow:0 1px 3px #0008;border-radius:4px;padding:6px 12px;font-weight:550;overflow-wrap:anywhere}
+button:hover:not(:disabled),select:hover{background:linear-gradient(#516675,#334655);border-color:#c6ecff}
+button:active:not(:disabled){background:#17232c;box-shadow:inset 0 2px 5px black}button:disabled,select:disabled,input:disabled{background:#252a2d;color:#aeb7bf;border-color:#48535a;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 3px #000}
+input:not([type=checkbox],[type=range],[type=color]),textarea{background:#0e1216;border:1px solid #59646c;border-radius:3px;padding:7px 9px}input[type=checkbox],input[type=range]{accent-color:var(--gold)}input[type=checkbox]{width:16px;height:16px;margin:0}input[type=number]{width:82px}input[type=range]{width:110px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;color:var(--gold)}
+h1{font-size:24px}h2{font-size:25px}h3{font-size:18px;margin:18px 0 8px}
+small,.dim{color:var(--dim);font-size:13px}strong{font-weight:600}
+.flex,header,footer,.row,.bar,label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread,.row,header{justify-content:space-between}.grow{flex:1;min-width:0}.stack{display:grid;gap:8px}
+.bar{padding:10px 18px;background:#101519;border-bottom:1px solid #35414a;font-size:13px}
+.bar strong,.tag{font:600 11px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:var(--green)}
+.bar button,.bar select{font-size:13px;padding:5px 9px}
+#stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:calc(100dvh - 114px);padding:28px 12px;background:radial-gradient(ellipse at 48% 85%,#6e4227 0%,transparent 66%),linear-gradient(#152732,#30353b 50%,#191c21);overflow:hidden}
+#stage:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(120deg,transparent 0 44px,#fff1 45px,transparent 46px 90px),repeating-linear-gradient(60deg,transparent 0 44px,#fff1 45px,transparent 46px 90px);opacity:.15}
+#stage.black{background:black}#stage.black:before{display:none}
+.win,dialog{background:#181c20;border:1px solid #797e7f;border-radius:8px;box-shadow:0 20px 70px #000c,0 0 0 3px #0a0d0fc9;color:inherit;overflow:hidden;max-width:100%;overflow-wrap:anywhere}
+#app{width:min(var(--w,940px),100%);height:min(680px,calc(100dvh - 166px));min-height:270px;display:flex;flex-direction:column;container-type:inline-size}
+header{background:linear-gradient(#30363a,#1f2428);border-bottom:1px solid #ad8744;padding:12px 16px;flex-wrap:nowrap}header button{padding:4px 10px}header svg{flex-shrink:0}
+#layout{display:grid;grid-template-columns:188px 1fr;min-height:0;flex:1}
+nav{padding:12px 9px;background:#111519;border-right:1px solid #393f43;overflow:auto}
+nav button{width:100%;text-align:left;padding:8px 12px;border:0;background:none;box-shadow:none;color:#ddd;border-radius:2px}
+nav .sub{padding:5px 8px 5px 28px;font-size:13px;color:#becad3}
+nav button[aria-current=true],.chosen,.chosen:hover:not(:disabled){background:#38352a;color:#ffe4a7;box-shadow:inset 3px 0 var(--gold)}
+nav .tag{margin:16px 12px 5px;color:#aca69a;display:block}
+#compact{display:none}main,.scroll{overflow:auto;overscroll-behavior:contain;padding:18px 22px;min-height:0;scrollbar-color:#626971 #121619}
+footer{padding:10px 16px;border-top:1px solid var(--line);background:#1e2429;justify-content:flex-end}
+.row{padding:11px 12px;gap:10px;border-bottom:1px solid #343c42}.row:last-child{border:0}.row>div:first-child{flex:1 1 170px}.box{background:#22282d;border:1px solid var(--line);border-radius:5px}
+.status{background:#13191d;border-left:3px solid var(--tone,var(--blue));padding:9px 12px;margin:12px 0;overflow-wrap:anywhere}.status b{color:var(--tone,var(--blue));margin-right:7px}.warning{--tone:var(--hot)}.success{--tone:var(--green)}.error{--tone:var(--rose)}
+.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:14px 16px;background:linear-gradient(115deg,#26353a,#20272d);border:1px solid #495860;border-radius:5px}
+.hero h3{font-size:21px;margin:4px 0 6px}.hero .flex button{margin-top:10px}
+.meter{height:5px;border-radius:3px;background:#101417;overflow:hidden;width:90px;max-width:100%;margin:6px 0}.meter i{display:block;height:100%;background:var(--hot)}
+#feedback{padding:7px 16px;font-size:13px;max-height:18%;overflow:auto;border-top:1px solid #333d44;background:#11161a;color:var(--tone,var(--blue))}
+#feedback:empty{display:none}
+dialog{padding:0;width:min(620px,95vw);max-width:min(95vw,var(--w,940px));max-height:90dvh;overscroll-behavior:contain}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#020608aa}dialog header h2{font-size:21px}dialog .scroll{padding:14px 16px}dialog footer{max-height:35dvh;overflow:auto}
+#results{display:grid;gap:4px;padding:4px;max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+.vendor{background:#232a30;border:1px solid #3b444a;text-align:left;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:6px;width:100%;font-weight:400}
+.vendor em{color:var(--gold);font-style:normal}.vendor small{display:block}.vendor b{font-size:13px}.vendor[aria-pressed=true]{border-color:#c8a666}
+.track{width:130px;max-width:100%;padding:5px 4px;box-shadow:none;overflow-wrap:anywhere;color:white}.track .line{display:flex;align-items:stretch;min-height:16px}.track button{font-size:12px;line-height:16px;padding:2px 3px;border:0;color:inherit;background:transparent;box-shadow:none;text-align:left}.track button:first-child{flex:1}.track button:last-child{min-width:22px;text-align:center}.track button:hover{outline:1px solid var(--blue)}.track b{color:var(--hot)}
+#sample{background:linear-gradient(130deg,#524235,#243746);min-height:96px;display:grid;place-items:center;padding:10px;overflow:auto}
+.toast{width:264px;max-width:100%;padding:9px 12px;line-height:1.35;text-shadow:1px 1px 2px #000;overflow-wrap:anywhere}
+#float{position:fixed;z-index:3;top:18%;left:50%;transform:translateX(-50%);pointer-events:none;max-width:92vw;display:grid;justify-items:center;gap:5px}
+#float:popover-open{inset:18% auto auto 50%;margin:0;background:none;border:none;color:white}
+#board{height:clamp(120px,38vh,360px);background:linear-gradient(40deg,#213541,#4d4235);position:relative;overflow:hidden;touch-action:none;cursor:move}
+#ghost{position:absolute;user-select:none;max-width:100%;touch-action:none;cursor:move}
+textarea{width:100%;resize:vertical;height:35vh;font:13px/1.6 monospace;white-space:pre;overflow:auto}
+#cmd{flex:1 1 185px}#chat{max-height:90px;overflow:auto;font-size:13px;overflow-wrap:anywhere}#chat b{color:var(--green)}
+#lab{font-size:13px}.review{padding:0 16px 10px;color:#afbdc5;font-size:12px}
+[hidden]{display:none!important}.danger{color:var(--rose)}
+@container(max-width:660px){#layout{display:flex;flex-direction:column}nav{display:none}#compact{display:block;margin:9px 12px 0}main{padding:12px}.hero{grid-template-columns:1fr}.row{flex-direction:column;align-items:stretch}.row>div:first-child{flex:auto}footer{padding:8px}header{padding:8px}h1{font-size:20px}header svg{width:32px}.row input[type=range]{flex:1}}
+@media(max-width:600px),(max-height:580px){.bar{padding:6px 9px}#stage{padding:9px 5px;min-height:0}#app{height:calc(100dvh - 165px)}.vendor{grid-template-columns:14px 1fr}.vendor b{grid-column:2}.scroll{padding:9px}dialog header{padding:7px 10px}dialog footer{padding:8px}.review{display:none}}
+</style>
+<body>
+<div class="bar"><strong>Design review</strong><span class="dim">1.15.0</span>
+<select id="who" aria-label="Character"><option>Hunter</option><option>Mage</option><option>Warlock</option></select>
+<label><input id="db" type="checkbox" checked>NorgannonDB</label>
+<label>Width <select id="width"><option>940</option><option>580</option><option>340</option></select></label>
+<button data-do="vendors">Other vendors</button><button data-do="order">Merchant</button><button data-do="lab">Test conditions</button>
+</div>
+<div id="stage"><section id="app" class="win">
+<header><svg width="44" height="48" viewBox="0 0 48 52" aria-hidden="true"><path d="M24 50Q5 30 5 19a19 19 0 1 1 38 0Q43 30 24 50" fill="#2c2518" stroke="#f4ca72" stroke-width="2"/><circle cx="24" cy="20" r="14" fill="#79572c"/><path d="M14 16h20l-2 14H16zM19 16v-3a5 5 0 0 1 10 0v3" fill="#edbd65" stroke="#ffe4aa" stroke-width="2"/><path d="M21 21h6v4h-6z" fill="#765223"/></svg>
+<div class="grow"><h1>Closest Vendor</h1><small id="scope"></small></div><button data-do="closeApp" aria-label="Close settings">✕</button></header>
+<div id="layout"><nav></nav><select id="compact" aria-label="Settings page"></select><main tabindex="-1"></main></div>
+<div id="feedback" role="status"></div>
+<footer><small class="grow" id="save">Changes apply immediately</small><button data-do="report">View log</button><button data-do="closeApp">Close</button></footer>
+</section><div id="closed" class="stack" hidden><div id="closedTrack"></div><button data-do="home">Open settings</button></div>
+</div>
+<div id="float" popover="manual"></div>
+<form class="bar" id="command"><span class="tag">Local chat</span><input id="cmd" aria-label="Local command" placeholder="/cvn ammo 200" autocomplete="off"><button>Send locally</button><button type="button" data-do="help">Help</button></form>
+<div class="bar" id="chat" aria-live="polite"></div>
+<div class="review">Synthetic data · All changes stay in this tab. No game actions or outgoing chat. Tab to focus, arrows to move between actions, Escape to return.</div>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),app=$('#app'),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const defaults={bag:2,dur:20,trade:10,ammo:200,food:5,water:5,pet:5,reagent:5,target:20,bagOn:true,durOn:true,tradeOn:true,ammoOn:true,foodOn:true,waterOn:true,petOn:true,supplies:true,reagents:true,health:true,buy:true,ask:false,arrows:'Equipped',bullets:'Equipped',rbuy:false,rask:true,powder:true,rune:true,nav:'Automatic',choice:'Ask',prefer:'This map',anchor:'Hearthstone',ah:false,notice:true,style:'Toast',sound:'Whisper ping',hudScale:100,hudText:100,hudFill:80,hudColor:'#000000',hudLock:false,toastScale:100,toastText:100,toastFill:100,toastColor:'#000000',icon:true,debug:true,logs:[],way:'East Gate · personal pin',hudPos:[15,25],toastPos:[50,15]}
+let profiles={},cfg,page='Home',count=0,condition='Normal',long=false,gray=false,combat=false,muted=false,light=false,provider='Current',server='Success',dialogs=[],timer,sampleToken=0,historyLines=[],failed=false
+const char=()=>$('#who').value, active=()=>dialogs.at(-1), valid=()=>!combat&&provider!=='Missing'
+const btn=(text,action,disabled=false,attrs='')=>'<button type="button" data-do="'+action+'" '+(disabled?'disabled ':'')+attrs+'>'+text+'</button>'
+const opt=(items,val)=>items.map(i=>'<option '+(i==val?'selected':'')+'>'+esc(i)+'</option>').join('')
+const group=(title,body)=>'<h3>'+title+'</h3><div class="box">'+body+'</div>'
+const row=(label,control,hint='')=>'<div class="row"><div><strong>'+label+'</strong>'+(hint?'<div class="dim">'+hint+'</div>':'')+'</div><div class="flex">'+control+'</div></div>'
+const select=(k,label,options,hint='',off=false)=>row(label,'<select data-key="'+k+'" aria-label="'+label+'" '+(off?'disabled':'')+'>'+opt(options,cfg[k])+'</select>',hint)
+const toggle=(k,label,hint='',off=false)=>row(label,'<label><input type="checkbox" data-key="'+k+'" '+(cfg[k]?'checked ':'')+(off?'disabled ':'')+'aria-label="'+label+'">'+(cfg[k]?'On':'Off')+'</label>',hint)
+const bounds={bag:[0,200],dur:[1,100],trade:[0,300],ammo:[0,2000],food:[1,40],water:[1,40],pet:[1,40],reagent:[1,40],target:[0,100],hudScale:[50,200],hudText:[20,100],hudFill:[0,100],toastText:[0,100],toastScale:[50,200],toastFill:[0,100]}
+function number(k,label,unit='',off=false){let [a,b]=bounds[k],attr=' data-key="'+k+'" min="'+a+'" max="'+b+'" value="'+cfg[k]+'" '+(off?'disabled ':'')
+return row(label,'<input type="range" aria-label="'+label+' slider"'+attr+'><input type="number" aria-label="'+label+'"'+attr+'>'+unit,a+'–'+b+(off?' · Turn on the related setting first.':''))}
+const status=(type,text)=>'<div role="status" class="status '+type+'"><b>'+({success:'Success',warning:'Warning',error:'Error',info:'Info'})[type]+'</b>'+esc(text)+'</div>'
+function note(text,type='info'){let e=$('#feedback');e.className=type;e.textContent=type.toUpperCase()+' · '+text;if(active()){let n=active().querySelector('.msg');n.innerHTML=status(type,text)}}
+function log(text){if(!cfg.debug)return;cfg.logs.push('00:00:'+String(cfg.logs.length%60).padStart(2,'0')+' [Closest Vendor] [INFO] [Review] '+text);cfg.logs=cfg.logs.slice(-1000)}
+function say(t){historyLines.unshift('<div><b>[Closest Vendor]</b> '+esc(t)+'</div>');$('#chat').innerHTML=historyLines.slice(0,3).join('')}
+function scope(){audioEnabled=true;example='Low ammo';
+ app.hidden=false;$('#closed').hidden=true;
+ dismissAll();clearSample();condition='Normal';failed=false;page='Home';count=0;historyLines=[];$('#chat').replaceChildren()
+ cfg=profiles[char()]??=structuredClone(defaults)
+ if(!cfg.logs.length&&cfg.debug)log('Ready · Ironforge')
+ $('#scope').textContent='Character · '+char()+'  /  Ironforge'
+ render();note('Character settings loaded.');say('Type /cvn for settings or /cvn help for commands.')
+}
+const pages=['Home','Restock','Ammo','Reagents','Supplies','Navigation','Appearance','Sound','Notifications','Status window','Advanced','About']
+function show(p){audioEnabled=true;example='Low ammo';dismissAll();clearSample();page=p;failed=false;app.hidden=false;$('#closed').hidden=true;render();main.scrollTop=0;main.focus();$('#feedback').textContent=''}
+function meter(n){return '<div class="meter"><i style="display:block;width:'+n+'%"></i></div>'}
+function rows(){return condition==='No warnings'?[]:[['Bag space','1 free','sell',cfg.bagOn&&cfg.bag>=1],['Repair','14%','repair',cfg.durOn&&cfg.dur>14],['Arrows','81','ammo',char()==='Hunter'&&cfg.ammoOn&&cfg.ammo>=81],['Reagents','3 left','reagent',char()==='Mage'&&cfg.reagents&&cfg.reagent>=3],['Water','3 left','water',cfg.supplies&&cfg.waterOn&&cfg.water>=3]].filter(r=>r[3]&&cfg['row'+r[2]]!=='Never')}
+function style(k){let hex=cfg[k+'Color'];return 'background:'+hex+Math.round(2.55*cfg[k+'Fill']).toString(16).padStart(2,'0')+';font-size:'+cfg[k+'Text']+'%;zoom:'+cfg[k+'Scale']/100+';--ink:'+cfg[k+'Text']/100}
+function tracker(){let list=rows();return '<div class="track" style="'+style('hud')+'">'+(list.length?list.map(([n,v,id])=>'<div class="line" style="opacity:var(--ink)">'+btn(n+' <b>'+v+'</b>','pick:'+id,false,'title="Compare '+n+' destinations"')+btn('›','pick:'+id,false,'aria-label="Other vendors for '+n+'"')+'</div>').join(''):'<small>No low supplies</small>')+'</div>'}
+function toast(t='Low ammo · 81 arrows left'){return '<div class="toast" style="'+style('toast')+'"><div style="opacity:var(--ink);font-size:14px">'+(cfg.icon?'◆  ':'')+esc(t)+'</div></div>'}
+function home(){return '<div class="hero"><div><div class="tag">Ironforge · '+rows().length+' warnings</div><h3>'+(rows().length?'Nearby merchants':'All stocked up')+'</h3><p class="dim">Current destination · '+esc(cfg.way)+'</p><div class="flex">'+btn('Other vendors','vendors')+btn('Find supplies','find')+'</div></div>'+tracker()+'</div>'+
+group('Warnings',toggle('bagOn','Bag space','Look for a merchant when bags fill up.')+number('bag','Free slots','slots',!cfg.bagOn)+toggle('durOn','Durability','Find a repair vendor before gear breaks.')+number('dur','Warn below','%',!cfg.durOn)+toggle('tradeOn','Profession training')+number('trade','Points before skill cap','',!cfg.tradeOn))+
+group('Other warnings',toggle('ammoOn','Ammo')+toggle('supplies','Supplies')+toggle('reagents','Reagents')+toggle('notice','On-screen notices','Chat remains available.'))}
+
+
+function panel(k){
+return group(k==='hud'?'Status window':'Notification preview',(k==='hud'?tracker():toast())+
+ number(k+'Scale','Scale','%')+number(k+'Text','Text and icons','%')+number(k+'Fill','Background','%')+
+ row('Background color',btn(cfg[k+'Color'],'color:'+k)+btn('Move','move:'+k,k==='hud'&&cfg.hudLock),cfg.hudLock&&k==='hud'?'Unlock to move.':'')+(k==='hud'?toggle('hudLock','Lock position'):toggle('icon','Show icon')))}
+const channels=['Master','Sound effects','Music','Ambience','Dialog']
+const channel=()=>cfg.channel??'Sound effects'
+let mutedChannel='None'
+const cues=['Whisper ping','Minimap ping','Group invite','Ready check','None','Chime (sound pack)']
+let pack=true,example='Low ammo',audioEnabled=true
+function soundReason(){
+ if(page==='Notifications'&&!audioEnabled)return 'Enable sound to choose a cue.'
+ if(!pack&&cfg.sound===cues.at(-1))return 'Sound unavailable'
+ if(cfg.sound==='None')return 'Silent'
+ return muted?'Game sound is muted.':mutedChannel===channel()?channel()+' is muted. Check your sound settings.':''
+}
+function picker(){
+ let reason=soundReason(),disabled=page==='Notifications'&&!audioEnabled
+ return '<div style="padding:12px"><label for="cue">Sound cue</label><div style="display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;margin-top:5px"><select id="cue" data-key="sound" '+(disabled?'disabled':'')+'>'+opt(pack||cfg.sound===cues.at(-1)?cues:cues.slice(0,-1),cfg.sound)+'</select>'+btn('Play','play',!!reason,'aria-describedby="why"')+'</div><label for="channel" style="margin-top:10px">Sound channel</label><select id="channel" style="width:100%;margin-top:5px" data-key="channel" '+(disabled?'disabled':'')+'>'+opt(channels,channel())+'</select><small style="display:block;margin-top:5px">Choose which game volume slider controls this sound. Master plays even when sound effects are off.</small><small id="why" role="status">'+reason+'</small></div>'
+}
+function styleCards(){
+ return '<div style="padding:12px"><strong>Style</strong><div class="flex" style="margin-top:6px">'+['Toast','Warning'].map((v,i)=>btn(v+'<small style="display:block">'+(i?'Show a warning line':'Show a movable notice')+'</small>','style:'+v,!cfg.notice,'class="grow '+(cfg.style===v?'chosen':'')+'" aria-pressed="'+(cfg.style===v)+'" style="flex-basis:160px;white-space:normal"')).join('')+'</div>'+(!cfg.notice?'<small>Enable on-screen notices to choose a style.</small>':'')+'</div>'
+}
+function combined(){
+ return row('Example','<select id="example" aria-label="Example">'+opt(['Low ammo','Bag space','Repair'],example)+'</select>')+row('Play a sound','<label><input type="checkbox" id="enabled" '+(audioEnabled?'checked':'')+'>Enabled</label>')+picker()
+}
+function content(){
+let hunter=char()==='Hunter'
+switch(page){
+case 'Home':return home()
+case 'Restock':return group('Stock levels',['Ammo','Reagents','Supplies'].map(p=>row(p,btn('Configure','page:'+p))).join('')+btn('Preview order','order'))
+case 'Ammo':return !hunter?status('info','Ammo settings are available for hunters.') :group('Ammunition',toggle('ammoOn','Warn when low')+number('ammo','Ammo threshold','',!cfg.ammoOn)+toggle('buy','Buy ammo')+toggle('ask','Ask before buying','Requires Buy ammo.',!cfg.buy)+['arrows','bullets'].map(k=>select(k,k==='arrows'?'Arrows':'Bullets',['Equipped','Best available','Off'])).join(''))
+case 'Reagents':return group('Class reagents',toggle('reagents','Warn when low')+number('reagent','Threshold','',!cfg.reagents)+toggle('rbuy','Buy reagents')+toggle('rask','Ask before buying','Requires Buy reagents.',!cfg.rbuy)+number('target','Stock target','',!cfg.rbuy)+(hunter?status('info','No class reagents for this hunter.'):toggle('powder',char()==='Mage'?'Arcane Powder':'Soul Shard')+(char()==='Mage'?toggle('rune','Rune of Teleportation'):'')))
+case 'Supplies':return group('Consumables',toggle('supplies','Warn when low')+Object.entries({food:'Food',water:'Water',...(hunter?{pet:'Pet food'}:{})}).map(([k,v])=>toggle(k+'On',v,'',!cfg.supplies)+number(k,v+' threshold','',!cfg.supplies||!cfg[k+'On'])).join('')+toggle('health','Healing potions'))
+case 'Navigation':return group('Waypoints',select('nav','Waypoint provider',['Automatic','TomTom','Built-in','Chat only'])+select('choice','Alternatives',['Ask','Closest'])+select('prefer','Search area',['This map','Nearby zones'])+select('anchor','Return point',['Hearthstone','Current position'])+toggle('ah','Include auction house')+row('Destination',btn('Other vendors','vendors')+btn('Route demo','demo'),esc(cfg.way)))
+case 'Appearance':return panel('hud')+panel('toast')
+case 'Sound':return group('Notification sound',picker())+'<p class="dim">Select a cue to save it. Only Play tests the sound. The browser uses sample tones.</p>'
+case 'Notifications':return group('Delivery',toggle('notice','On-screen notices')+styleCards()+combined()+row('Local sample',btn('Show sample','sample')+btn('Loot first','loot')+btn('Ammo first','first')))+panel('toast')
+case 'Status window':return panel('hud')+group('Rows',['sell','repair','ammo','reagent','water'].map((id,i)=>select('row'+id,['Bag space','Repair','Ammo','Reagents','Water'][i],['When low','Never'])).join(''))
+case 'Advanced':return group('Diagnostics',toggle('debug','Debug logging')+row(cfg.logs.length+' of 1,000 lines',btn('View log','report')+btn('Clear log','clear',!cfg.logs.length))+row('Interface',btn('Reload','reload')+btn('Test conditions','lab')))
+case 'About':return group('Closest Vendor · 1.15.0','<p>Find a nearby vendor when supplies run low.</p><details><summary>Versions</summary>LibThatThat · '+provider+'<br>NorgannonDB · '+($('#db').checked?'Available':'Absent')+'</details><p>'+btn('Commands','help')+'</p>')
+}}
+function render(){
+let y=main.scrollTop,nav=$('nav'),sy=nav.scrollTop
+nav.innerHTML=pages.map((p,i)=>btn(p,'page:'+p,false,'aria-current="'+(p===page)+'" class="'+([2,3,4,7,8,9].includes(i)?'sub':'')+'"')).join('')
+nav.scrollTop=sy;$('#compact').innerHTML=opt(pages,page)
+main.innerHTML='<h2>'+page+(long?' · Einstellungen für die automatische Händlerauswahl':'')+'</h2>'+(failed?status('error','This page could not load. Your settings are unchanged.')+btn('Retry','retry'):content())
+main.scrollTop=y;$('#closedTrack').innerHTML=tracker()
+$('#save').textContent=count?'Saved for '+char()+' · '+count+' changes':'Changes apply immediately'
+}
+function update(k,v){
+if(bounds[k]){
+let [a,b]=bounds[k];if(!/^\d+$/.test(v)||+v<a||+v>b){render();note('Enter a whole number from '+a+' to '+b+'. Previous value kept.','error');return false}
+v=+v}
+if(cfg[k]!==v){cfg[k]=v;count++;log('Changed '+k+' = '+v);render()}
+note('Saved for '+char()+'.','success');return true}
+function modal(title,body,actions=btn('Close','back'),cleanup){
+let d=document.createElement('dialog'),origin=document.activeElement
+d.setAttribute('aria-label',title)
+d.innerHTML='<header><h2 class="grow">'+title+'</h2>'+btn('✕','back',false,'aria-label="Close"')+'</header><div class="scroll">'+body+'<div class="msg" aria-live="polite"></div></div><footer>'+actions+'</footer>'
+document.body.append(d);dialogs.push(d);d.showModal()
+d.oncancel=e=>{e.preventDefault();back()}
+d.done=()=>{cleanup?.();d.close();d.remove();if(origin.isConnected)origin.focus({preventScroll:true});else main.focus({preventScroll:true})}
+return d}
+function back(){dialogs.pop()?.done()}
+function dismissAll(){while(active())back()}
+function vendors(service='sell'){
+let base=[['Bromiir Ormsen','Armorsmith'],['Thulman Flintcrag','Weaponsmith'],['Bryllia Ironbrand','General Goods'],['Travelling merchant',''],['Travelling merchant','Trade Supplies']]
+let list=Array.from({length:30},(_,i)=>{let [name,title]=base[i%5];return {id:i,name:name+(i>4?' '+i:''),title,dist:38+13*i}})
+let chosen=null,rev=false,mode=condition==='No warnings'?'Normal':condition
+let d=modal('Other vendors','<div class="flex"><input id="query" class="grow" type="search" placeholder="Find a vendor" aria-label="Find a vendor">'+btn('Reverse order','sort')+'</div><p class="flex"><label><input id="titles" type="checkbox" '+($('#db').checked?'checked':'')+'>NorgannonDB</label><select id="stock" aria-label="Results">'+opt(states,mode)+'</select></p><div id="availability"></div><div id="results"></div><p id="detail"></p>',btn('Cancel','back')+btn('Set waypoint','pin',true))
+let results=$('#results'),pin=d.querySelector('[data-do=pin]')
+function draw(){
+let q=$('#query').value.toLowerCase(),items=list.filter(v=>v.name.toLowerCase().includes(q))
+if(mode==='Short list')items=items.slice(0,2)
+if(rev)items.reverse()
+if(!['Normal','Short list'].includes(mode))items=[]
+let selected=items.find(v=>v.id===chosen);if(!selected)chosen=null
+let reason=combat?'Leave combat to set a waypoint.':provider==='Missing'?'Waypoint provider unavailable.':!items.length?(mode==='Loading'?'Loading vendor data…':mode==='Stale'?'Vendor data expired.':'No matches. Clear the search or retry.'):''
+$('#availability').innerHTML=reason?status('warning',reason)+(!items.length?btn('Retry','recover'):''):''
+results.innerHTML=items.map(v=>'<button class="vendor" data-id="'+v.id+'" aria-pressed="'+(v.id===chosen)+'"><span>'+(v.id===chosen?'✓':'○')+'</span><span>'+v.name+($('#titles').checked&&v.title?' <em>· '+v.title+(long?' und Ausrüstung für Abenteurer':'')+'</em>':'')+'<small>'+({sell:'Buys goods',repair:'Repair',ammo:'Arrows',water:'Water',reagent:'Reagents'}[service])+' · '+(v.id%3===0?'Stock unknown':v.id%3===1?'In stock':'Sold out')+'</small></span><b>'+v.dist+' yd</b></button>').join('')
+$('#detail').innerHTML=selected?selected.name+' · '+selected.dist+' yd · '+btn('Stock details','stockinfo'):'Select a vendor to preview. Your current destination stays in place.'
+pin.disabled=!selected||!valid()
+}
+$('#query').oninput=draw;$('#titles').onchange=e=>{$('#db').checked=e.target.checked;draw()}
+$('#stock').onchange=e=>{mode=e.target.value;draw()}
+d.onclick=e=>{let b=e.target.closest('button');if(!b)return
+if(b.dataset.id){chosen=+b.dataset.id;draw();results.querySelector('[aria-pressed=true]').focus()}
+switch(b.dataset.do){
+case 'sort':rev=!rev;draw();results.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});break
+case 'recover':$('#query').value='';$('#stock').value=mode='Normal';draw();break
+case 'stockinfo':modal('Stock details',status('info',['Stock unknown · Price unknown','In stock · Requires level 10 · 200 for 5s','Sold out · Price unknown'][chosen%3]));break
+case 'pin':if(!pin.disabled){cfg.way=list[chosen].name+' · '+list[chosen].dist+' yd';back();let o=document.activeElement;log('Waypoint selected');let idx=[...document.querySelectorAll('[data-do]')].indexOf(o);render();document.querySelectorAll('[data-do]')[idx]?.focus();note('Destination · '+cfg.way,'success')}break}}
+draw()}
+const states=['Normal','Loading','Stale','No matches','Short list']
+
+
+function lab(){
+let d=modal('Test conditions',row('Vendor results','<select id="state" aria-label="Vendor results">'+opt([...states,'No warnings'],condition)+'</select>')+row('Provider','<select id="provider" aria-label="Provider">'+opt(['Current','Older','Missing'],provider)+'</select>')+row('Muted channel','<select id="muteRoute" aria-label="Muted channel">'+opt(['None',...channels],mutedChannel)+'</select>')+Object.entries({long,gray,combat,muted,light,pack}).map(([k,v],i)=>'<p><label><input type="checkbox" id="'+k+'" '+(v?'checked':'')+'>'+['Long translations','Grayscale','Combat','Muted','Black backdrop','Sound pack available'][i]+'</label></p>').join(''),btn('Cancel','back')+btn('Page error','fail')+btn('Apply','apply'))
+d.onclick=e=>{let a=e.target.dataset.do;if(!['fail','apply'].includes(a))return
+mutedChannel=$('#muteRoute').value;condition=$('#state').value;provider=$('#provider').value;[long,gray,combat,muted,light,pack]=['long','gray','combat','muted','light','pack'].map(k=>$('#'+k).checked)
+document.body.classList.toggle('gray',gray);$('#stage').classList.toggle('black',light)
+failed=a==='fail';back();render();main.scrollTop=0;note('Test conditions updated.')}}
+function move(k){
+let pos=cfg[k+'Pos'].slice()
+let d=modal('Move '+(k==='hud'?'status window':'notice'),'<p>Drag inside the frame or use arrow keys.</p><div id="board"><div id="ghost" tabindex="0">'+(k==='hud'?tracker():toast())+'</div></div>',btn('Reset','reset')+btn('Switch character','switch')+btn('Cancel','back')+btn('Done','done'))
+let g=$('#ghost'),b=$('#board');g.querySelectorAll('button').forEach(x=>x.disabled=true)
+function place(){pos=pos.map(x=>Math.min(100,Math.max(0,x)));g.style.left=Math.max(0,b.clientWidth-g.offsetWidth)*pos[0]/100+'px';g.style.top=Math.max(0,b.clientHeight-g.offsetHeight)*pos[1]/100+'px'}
+g.onpointerdown=e=>{g.setPointerCapture(e.pointerId)}
+g.onpointermove=e=>{if(g.hasPointerCapture(e.pointerId)){pos[0]+=100*e.movementX/Math.max(1,b.clientWidth-g.offsetWidth);pos[1]+=100*e.movementY/Math.max(1,b.clientHeight-g.offsetHeight);place()}}
+g.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();e.stopPropagation();pos[0]+=(e.key==='ArrowRight')-(e.key==='ArrowLeft');pos[1]+=(e.key==='ArrowDown')-(e.key==='ArrowUp');place()}}
+d.onclick=e=>{switch(e.target.dataset.do){case 'reset':pos=defaults[k+'Pos'].slice();place();break;case 'done':back();update(k+'Pos',pos);break;case 'switch':$('#who').selectedIndex=($('#who').selectedIndex+1)%3;scope()}}
+place();g.focus()}
+function color(k){
+let old=cfg[k+'Color'],d=modal('Background color','<input type="color" id="color" aria-label="Background color" value="'+old+'"><div id="preview"></div>',btn('Cancel','back')+btn('Accept','accept'))
+let c=$('#color');c.oninput=()=>{cfg[k+'Color']=c.value;$('#preview').innerHTML=k==='hud'?tracker():toast();$('#preview').inert=true;cfg[k+'Color']=old};c.oninput()
+d.onclick=e=>{if(e.target.dataset.do==='accept'){back();update(k+'Color',c.value)}}}
+function demo(){
+let old=cfg.way;cfg.way='Demo · Ironforge'
+let d=modal('Route demo','<p id="route">Temporary waypoint · Ironforge</p>',btn('Place personal pin','replace')+btn('End demo','back'),()=>{if(cfg.way==='Demo · Ironforge')cfg.way=old;render()})
+d.onclick=e=>{if(e.target.dataset.do==='replace')$('#route').textContent=cfg.way='Personal pin · Market'}}
+function order(){
+let d=modal('Merchant · simulation','<h3>3 × 200 arrows for 15s</h3><p>Each approval covers 200 arrows for 5s.</p><label>Response <select id="server">'+opt(['Success','Busy','Refused','Changed price','Wrong vendor','Stale','Delayed','Partial','Duplicate'],server)+'</select></label><p id="progress"></p>',btn('Decline','back')+btn('Approve 200 for 5s','approve'))
+let n=0,pending=false,b=d.querySelector('[data-do=approve]'),p=$('#progress')
+function progress(t){p.textContent=n+' of 600 observed · '+t}
+progress('Nothing submitted.')
+b.onclick=()=>{
+server=$('#server').value
+if(!pending&&(!valid()||['Busy','Changed price','Wrong vendor','Stale'].includes(server))){progress((valid()?server:'Unavailable')+' · Nothing submitted.');b.textContent='Retry';return}
+if(!pending&&server==='Refused'){progress('Refused. Order stopped.');b.disabled=true;return}
+if(!pending){pending=true;$('#server').disabled=true;progress('Submitted · awaiting observation.');b.textContent='Observe result';return}
+pending=false;n+=server==='Partial'?100:200;$('#server').disabled=false
+progress(server==='Partial'?'Partial result. Order stopped.':(server==='Duplicate'?'Duplicate ignored. ':'')+(n===600?'Complete.':'Confirmed.'))
+b.disabled=n===600||server==='Partial';b.textContent='Approve 200 for 5s'}}
+function report(){
+let text=['Closest Vendor · 1.15.0','Character class · '+char(),'Provider · '+provider,'Sample · Forêt | 鉄',...Object.entries({...cfg,channel:channel()}).filter(([k])=>!['logs','way'].includes(k)).map(([k,v])=>k+' = '+v),'',...cfg.logs].join('\n')
+let d=modal('Support log',(provider==='Current'?'':status('info','Basic text view · shared copy window unavailable.'))+'<p>Review this local snapshot. Press ⌘C or Ctrl+C to copy.</p><textarea readonly aria-label="Support text"></textarea>',btn('Select all','all')+btn('Close','back'))
+let t=d.querySelector('textarea');t.value=text;d.onclick=e=>{if(e.target.dataset.do==='all'){t.focus();t.select()}}}
+function clearSample(){clearTimeout(timer);sampleToken++;let f=$('#float');f.hidePopover();f.replaceChildren()}
+function sample(a){
+clearSample();let id=sampleToken,f=$('#float')
+let message={'Low ammo':'Low ammo · 81 arrows left','Bag space':'Bag space · 1 free','Repair':'Repair · 14%'}[example]
+let t=(!cfg.notice?'Chat · ':cfg.style==='Warning'?'Warning · ':'')+message
+let parts=[t];if(a!=='sample'){parts.push('Loot · Linen Cloth','Don’t Do That · Check price','Purchase pending');if(a==='loot')parts.reverse()}
+f.innerHTML=parts.map(x=>x===t&&(!cfg.notice||cfg.style==='Warning')?'<strong style="color:#ffe289;text-shadow:1px 1px 2px black">'+esc(x)+'</strong>':toast(x)).join('');f.showPopover();timer=setTimeout(()=>{if(id===sampleToken)clearSample()},3500)}
+function play(){
+if(soundReason())return
+try{
+let ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=[360,540,660,880,0,740][cues.indexOf(cfg.sound)];gain.gain.value=.04;osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.18);osc.onended=()=>ctx.close();note('Sample played · '+channel()+' (simulated)')}catch{$('#why').textContent='Playback failed'}}
+function help(){modal('Commands','<p>/cvn · Open Home</p><p>/cvn ammo 200 · Set ammo threshold</p><p>/cvn log · View support log</p><p>/cvn debug on/off · Logging</p><p>Preview pages</p><div class="flex">'+pages.map(p=>btn(p,'page:'+p)).join('')+'</div>')}
+document.addEventListener('click',e=>{
+let b=e.target.closest('[data-do]');if(!b||b.disabled)return
+let [a,k]=b.dataset.do.split(':')
+switch(a){
+case 'style':update('style',k);main.querySelector('[aria-pressed=true]').focus();break
+case 'page':show(k);break
+case 'home':show('Home');break
+case 'closeApp':clearSample();app.hidden=true;$('#closed').hidden=false;$('#closed button[data-do=home]').focus();break
+case 'back':back();break
+case 'lab':lab();break
+case 'vendors':case 'pick':vendors(k);break
+case 'find':vendors('water');break
+case 'order':order();break
+case 'report':report();break
+case 'help':help();break
+case 'retry':failed=false;render();note('Page restored.','success');break
+case 'clear':modal('Clear this character’s log?','This removes all saved lines for this character.',btn('Cancel','back')+btn('Clear log','confirm'));break
+case 'confirm':back();cfg.logs=[];render();note('Log cleared.');break
+case 'move':move(k);break
+case 'color':color(k);break
+case 'demo':demo();break
+case 'reload':scope();break
+case 'play':play();break
+case 'sample':case 'first':case 'loot':sample(a);break
+}})
+$('#command').onsubmit=e=>{
+e.preventDefault();let [cmd,key,v,...rest]=$('#cmd').value.trim().toLowerCase().split(/\s+/);$('#cmd').value=''
+if(cmd==='/cvn'&&!rest.length){
+if(!key)return show('Home')
+if(!v&&key==='log')return report()
+if(!v&&key==='help')return help()
+let p=pages.find(p=>p.toLowerCase().split(' ')[0]===key)
+if(!v&&p)return show(p)
+if((bounds[key]&&v)||(key==='debug'&&['on','off'].includes(v))){update(key,key==='debug'?v==='on':v);return say($('#feedback').textContent)}}
+say('Unknown command. Try /cvn help.')}
+main.oninput=e=>{let t=e.target;if(t.type==='range')t.nextElementSibling.value=t.value}
+main.onchange=e=>{let t=e.target,k=t.dataset.key;
+if(t.id==='example'){example=t.value;return}
+if(t.id==='enabled'){audioEnabled=t.checked;render();$('#enabled').focus();return}
+if(k){update(k,t.type==='checkbox'?t.checked:t.value);main.querySelector(t.tagName+'[data-key="'+k+'"]'+(t.tagName==='INPUT'?'[type="'+t.type+'"]':''))?.focus({preventScroll:true})}}
+$('#who').onchange=scope;$('#width').onchange=e=>document.documentElement.style.setProperty('--w',e.target.value+'px')
+$('#db').onchange=render;$('#compact').onchange=e=>show(e.target.value)
+document.onkeydown=e=>{
+if(e.key==='Escape'&&!active()){if($('#float').matches(':popover-open'))clearSample();else if(!app.hidden)$('[data-do=closeApp]').click();return}
+if(!e.key.startsWith('Arrow')||e.target.tagName!=='BUTTON')return
+let list=[...e.target.parentElement.querySelectorAll('button:enabled')],i=list.indexOf(e.target)
+if(i>=0){e.preventDefault();list[(i+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1)+list.length)%list.length].focus()}}
+scope()
+if(location.hash==='#sound')show('Sound')
+</script>
+</body></html>

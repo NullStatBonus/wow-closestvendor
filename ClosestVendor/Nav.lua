@@ -70,21 +70,17 @@ local adapters = {
         end,
         set = function(api, v)
             if not api.C_Map.CanSetUserWaypointOnMap(v[3]) then return nil end
-            api.C_Map.SetUserWaypoint(api.UiMapPoint.CreateFromCoordinates(v[3], v[4], v[5]))
+            if api.C_Map.SetUserWaypoint(api.UiMapPoint.CreateFromCoordinates(v[3], v[4], v[5])) == false then return nil end
             api.C_SuperTrack.SetSuperTrackedUserWaypoint(true)
             return { kind = "native", map = v[3], x = v[4], y = v[5] }
         end,
         clear = function(api, h)
             local m = api.C_Map
             -- Single slot: do not remove a waypoint the user has since replaced.
-            if isFn(m, "GetUserWaypoint") then
-                local cur = m.GetUserWaypoint()
-                local p = cur and cur.position
-                if not (cur and p and cur.uiMapID == h.map
-                        and math.abs(p.x - h.x) < N.SPOT and math.abs(p.y - h.y) < N.SPOT) then
-                    return true -- replaced by the user: ours is gone already
-                end
-            end
+            local cur, unknown = N.ReadGame(api)
+            if unknown then return nil end
+            if not cur or cur.map ~= h.map or math.abs(cur.x - h.x) >= N.SPOT
+                    or math.abs(cur.y - h.y) >= N.SPOT then return true end
             if not isFn(m, "ClearUserWaypoint") then return nil end
             m.ClearUserWaypoint()
             api.C_SuperTrack.SetSuperTrackedUserWaypoint(false)
@@ -169,7 +165,9 @@ function N.ReadGame(api)
     local ok, cur = pcall(m.GetUserWaypoint)
     if not ok then return nil, true end
     local p = type(cur) == "table" and cur.position
-    if not (p and cur.uiMapID and p.x and p.y) then return nil end
+    if cur == nil then return nil end
+    if not ((type(p) == "table" or type(p) == "userdata") and type(cur.uiMapID) == "number" and type(p.x) == "number" and type(p.y) == "number"
+            and p.x >= 0 and p.x <= 1 and p.y >= 0 and p.y <= 1) then return nil, true end
     local tracked = false
     if isFn(s, "IsSuperTrackingUserWaypoint") then
         local ok2, t = pcall(s.IsSuperTrackingUserWaypoint)

@@ -57,13 +57,13 @@ function S.SoundList(saved)
 end
 
 -- What to play for a saved key: a game sound id, or a shared sound's file (path or file id) and true;
--- nil for none. An unknown key, or a shared sound that cannot be found now, gets the default (the key
--- stays saved, so the choice comes back with its pack).
+-- None and missing packs stay silent. A saved key can resolve again after a pack loads.
 function S.SoundId(key)
     for _, s in ipairs(S.SOUNDS) do if s[1] == key then return s[2] end end
     local name = packName(key)
     local path = name and S.media and S.media.fetch and S.media.fetch(name)
     if type(path) == "string" or type(path) == "number" then return path, true end
+    if name then return nil end
     return S.SoundId(S.DEFAULT_SOUND)
 end
 

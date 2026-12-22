@@ -53,37 +53,39 @@ local function target(v, zone, dist)
     return L["%s (%d yards)"]:format(v[2], dist)
 end
 
+local function location(zone, dist)
+    if zone then return L["%s · %d yd"]:format(zone, dist) end
+    return L["%d yd"]:format(dist)
+end
+
+-- Preserve the controller's ordering and callback ids. No route is taken on render.
+function C.Destinations(kind, vendor, zone, count, trade, two, otherZone)
+    local reason
+    if kind == "trainer" then
+        if count == nil then reason = L["Choose a %s trainer."]:format(trade)
+        elseif count > 0 then reason = L["Your %s skill is %d point(s) from its current limit."]:format(trade, count)
+        else reason = L["Your %s skill has reached its current limit."]:format(trade) end
+    elseif kind == "reagent" or kind == "supply" then
+        reason = L["You are low on %s (%d left)."]:format(trade, count)
+    elseif kind == "arrow" then
+        reason = count and L["You are low on arrows (%d left)."]:format(count) or L["You are low on arrows."]
+    elseif kind == "bullet" then
+        reason = count and L["You are low on bullets (%d left)."]:format(count) or L["You are low on bullets."]
+    elseif kind == "repair" then reason = L["Your gear needs repair."]
+    else reason = L["Your bags are almost full."] end
+    return reason, {
+        {id="accept", title=two.mapFirst and L["This map"] or L["Closest"],
+            description=vendor[2] .. "\n" .. location(zone,two.dist)},
+        {id="alt", title=two.mapFirst and L["Closest"] or L["This map"],
+            description=two.other[2] .. "\n" .. location(otherZone,two.otherDist)},
+    }
+end
+
 -- Dialog text for a found vendor or trainer; kind is "sell", "repair", "arrow", "bullet", "reagent"
 -- or "trainer"; zone and count may be nil. For a trainer, count is the points left and trade the
 -- profession; for a reagent, count is how many are left and trade the reagent's name.
--- two (see env.confirm) with otherZone gives the text that offers both targets.
-function C.PromptText(kind, vendor, zone, count, trade, two, otherZone)
+function C.PromptText(kind, vendor, zone, count, trade)
     local who = vendor[2] .. (zone and (" (" .. zone .. ")") or "")
-    if two then
-        local a, b = target(vendor, zone, two.dist), target(two.other, otherZone, two.otherDist)
-        if kind == "trainer" then
-            if count == nil then return L["Which %s trainer do you want to navigate to?\n\n%s\n%s"]:format(trade, a, b) end
-            if count > 0 then
-                return L["Your %s skill is %d point(s) from its current limit.\n\nWhich %s trainer do you want to navigate to?\n\n%s\n%s"]:format(trade, count, trade, a, b)
-            end
-            return L["Your %s skill has reached its current limit.\n\nWhich %s trainer do you want to navigate to?\n\n%s\n%s"]:format(trade, trade, a, b)
-        elseif kind == "reagent" or kind == "supply" then
-            return L["You are low on %s (%d left).\n\nWhich vendor that sells %s do you want to navigate to?\n\n%s\n%s"]:format(trade, count, trade, a, b)
-        elseif kind == "arrow" then
-            if count then
-                return L["You are low on arrows (%d left).\n\nWhich vendor that sells arrows do you want to navigate to?\n\n%s\n%s"]:format(count, a, b)
-            end
-            return L["You are low on arrows.\n\nWhich vendor that sells arrows do you want to navigate to?\n\n%s\n%s"]:format(a, b)
-        elseif kind == "bullet" then
-            if count then
-                return L["You are low on bullets (%d left).\n\nWhich vendor that sells bullets do you want to navigate to?\n\n%s\n%s"]:format(count, a, b)
-            end
-            return L["You are low on bullets.\n\nWhich vendor that sells bullets do you want to navigate to?\n\n%s\n%s"]:format(a, b)
-        elseif kind == "repair" then
-            return L["Your gear needs repair.\n\nWhich repair vendor do you want to navigate to?\n\n%s\n%s"]:format(a, b)
-        end
-        return L["Your bags are almost full.\n\nWhich vendor do you want to navigate to?\n\n%s\n%s"]:format(a, b)
-    end
     if kind == "trainer" then
         if count == nil then return L["Navigate to the closest %s trainer, %s?"]:format(trade, who) end
         if count > 0 then
@@ -1009,7 +1011,8 @@ function C.New(env)
         local function add(r, auction, default)
             seen[r[1]] = true
             local d = yards(r, i, at.x, at.y)
-            entries[#entries + 1] = { v = r, label = target(r, env.zoneName and env.zoneName(r[3]), d), d = d,
+            local zone = env.zoneName and env.zoneName(r[3])
+            entries[#entries + 1] = { v = r, label = target(r, zone, d), d = d, detail = location(zone, d),
                 default = default, auction = auction }
         end
         local ahFirst = auctionWins(q, v, ah)
@@ -1107,7 +1110,7 @@ function C.New(env)
         end
         local items = {}
         for i, e in ipairs(c.entries) do
-            items[i] = { text = e.label, checked = e.default, func = function()
+            items[i] = { npc = e.v[1], name = e.v[2], text = e.label, detail = e.detail, checked = e.default, func = function()
                 log(("find: chosen %s"):format(tostring(e.v[2])))
                 self.StopDemo() -- a running demo's next step would replace the waypoint chosen now
                 if not self.Pick(kind, id, e, opts) then log("find: nothing pinned") end
@@ -1213,7 +1216,7 @@ function C.New(env)
         if before and before.v and not handle then
             if before.native and unreadable then
                 log("demo: previous waypoint not set again: the game would not tell what is there now")
-            elseif before.native and theirs then
+            elseif before.native and (theirs or before.game) then
                 log("demo: previous waypoint not set again: the game waypoint is yours now")
             else
                 pin(before.v, before.trade, before.kind, before.id)

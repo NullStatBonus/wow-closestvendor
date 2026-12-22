@@ -4,7 +4,7 @@ package-as: ClosestVendor
 move-folders:
   ClosestVendor/ClosestVendor: ClosestVendor
 
-# AceGUI, AceConfigRegistry/Dialog, CallbackHandler and LibStub are vendored in Libs.
+# LibThatThat, AceConfigRegistry, CallbackHandler and LibStub are vendored in Libs.
 # Their upstream license and provenance ship with the addon; no release-time fetch is needed.
 manual-changelog:
   filename: CHANGELOG.md

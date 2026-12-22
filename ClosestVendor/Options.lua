@@ -3,22 +3,35 @@ local _, ns = ...
 local L, P = ns.L, ns.Presentation
 local O = { APP = "ClosestVendor.Presentation.v1" }
 ns.Options = O
-local function library(name)
-    if not LibStub then return end
-    local ok, lib = pcall(function() return LibStub(name, true) end)
-    if ok then return lib end
+local weapon
+function O.AmmoReason()
+    if weapon==nil then weapon=ns.Adapter and ns.Adapter.hasAmmoWeapon() or false end
+    if not O.profiles or O.profiles.kind()~="default" then
+        if not weapon then return L["Switch to the Default profile and carry a bow, crossbow or gun to enable Ammo."] end
+        return L["Switch to the Default profile to use Ammo."]
+    end
+    if not weapon then return L["Carry a bow, crossbow or gun to enable Ammo."] end
+end
+function O.AmmoChanged()
+    local last=weapon
+    weapon=nil
+    if last~=nil and O.window and O.window.frame:IsVisible() then
+        weapon=ns.Adapter.hasAmmoWeapon()
+        if last~=weapon then O.Refresh() end
+    end
 end
 function O.Refresh()
-    local reg = library("AceConfigRegistry-3.0")
-    if reg then pcall(reg.NotifyChange, reg, O.APP) end
+    if O.registry then O.registry.Notify(O.APP) end
+    if O.window then return O.window.Refresh() end
 end
 -- Pages listed under the Closest Vendor entry in the game's AddOns list, in tree order.
-O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "about" }
+O.SUBPAGES = { "restock", "navigation", "appearance", "advanced", "profiles", "about" }
 function O.Register(cfg, defaults, onChange, class, pickColor, note)
     if O.tree then return O.APP end
-    local reg, dialog = library("AceConfigRegistry-3.0"), library("AceConfigDialog-3.0")
-    if not (reg and dialog and library("AceGUI-3.0")) then
-        O.failure = "Required AceConfig/AceGUI libraries unavailable"
+    local lib = ns.LTTProvider and ns.LTTProvider(17,"NewSettingsRegistry")
+    local reg = lib and lib.NewSettingsRegistry()
+    if not reg then
+        O.failure = L["Settings are unavailable. Try again after reloading the interface."]
         if note then note(O.failure) end
         return
     end
@@ -52,17 +65,17 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local function control(dest, key, name, kind, limits, values, disabled, desc)
         local opt = { name = name, type = kind, desc = desc, disabled = disabled,
             get = function() return cfg[key] end,
-            set = function(_, v) cfg[key] = v; onChange(); O.Refresh() end }
+            set = function(_, v) cfg[key] = v; onChange() end }
         if limits then opt.min, opt.max, opt.step = limits[1], limits[2], 1 end
         if values then opt.values = values end
         return add(dest, key, opt)
     end
     local function public(dest, key, name, disabled)
         local e = P.KEYS[key]
-        local opt = { name = name, disabled = disabled, desc = disabled and L["Enable the related warning or On-screen notice to edit this value. Disabled values are retained."] or L["Changes apply to this character immediately."],
+        local opt = { name = name, disabled = disabled, desc = disabled and L["Enable the related warning or On-screen notice to edit this value. Disabled values are retained."] or L["Changes apply to the active profile immediately."],
             type = e.kind == "boolean" and "toggle" or e.kind == "enum" and "select" or "range",
             get = function() return e.get(cfg) end,
-            set = function(_, v) P.Set(cfg, key, v, onChange); O.Refresh() end }
+            set = function(_, v) P.Set(cfg, key, v, onChange) end }
         if e.values then opt.values = { warning = L["Warning"], toast = L["Toast"] } end
         if e.limits then local b = ns.Commands.LIMITS[e.limits]; opt.min, opt.max, opt.step = b[1], b[2], 1 end
         return add(dest, key, opt)
@@ -92,8 +105,23 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local noAmmoBuy = function() return not cfg.ammoBuyEnabled end
     toggle(ammo, "ammoBuyPrompt", L["Ask before buying ammo"], noAmmoBuy, L["Enable Buy ammo to edit this value."])
     local grades = { equipped = L["same as equipped"], best = L["best usable"], cheapest = L["cheapest"] }
-    select(ammo, "arrowGrade", L["Arrows to buy"], grades).disabled = noAmmoBuy
-    select(ammo, "bulletGrade", L["Bullets to buy"], grades).disabled = noAmmoBuy
+    for _,opt in ipairs({select(ammo, "arrowGrade", L["Arrows to buy"], grades),
+                        select(ammo, "bulletGrade", L["Bullets to buy"], grades)}) do
+        opt.disabled, opt.desc = noAmmoBuy, L["Enable Buy ammo to edit this value."]
+    end
+    local function gateAmmo(opt)
+        local disabled,write=opt.disabled,opt.set
+        opt.disabled=function() return O.AmmoReason()~=nil or (disabled and disabled()) or false end
+        opt.set=function(_,value) if not O.AmmoReason() then write(nil,value) end end
+    end
+    home.ammoEnabled.desc=L["Ammo requires the Default profile and a bow, crossbow or gun."]
+    ammo.ammoThreshold.desc=L["Requires the Default profile, a compatible weapon and Ammo enabled on Home."]
+    ammo.ammoBuyEnabled.desc=home.ammoEnabled.desc
+    for _,opt in ipairs({ammo.ammoBuyPrompt,ammo.arrowGrade,ammo.bulletGrade}) do
+        opt.desc=L["Requires the Default profile, a compatible weapon and Buy ammo enabled."]
+    end
+    gateAmmo(home.ammoEnabled)
+    for _,opt in pairs(ammo) do gateAmmo(opt) end
     range(reagents, "reagentThreshold", L["Count of each reagent at or below"], "reagent", off("reagentsEnabled"))
     local items = ns.Reagents.ForClass(class)
     cfg.reagentOff = cfg.reagentOff or {}
@@ -101,9 +129,10 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         local id = item.id
         -- The game's name for the item, in the player's language, once it has loaded; English until then.
         add(reagents, "item" .. id, { type = "toggle", name = function() return L["Reagent: %s"]:format(O.itemName and O.itemName(id) or item.name) end,
-            disabled = off("reagentsEnabled"), desc = L["Enable Reagents on Home to edit this value."],
+            disabled = function() return cfg.reagentsEnabled == false and not cfg.reagentBuyEnabled end,
+            desc = L["Enable Reagents on Home or Buy reagents here to choose items."],
             get = function() return not cfg.reagentOff[id] end,
-            set = function(_, v) cfg.reagentOff[id] = not v or nil; onChange(); O.Refresh() end })
+            set = function(_, v) cfg.reagentOff[id] = not v or nil; onChange() end })
     end
     local noReagent = function() return #items == 0 end
     toggle(reagents, "reagentBuyEnabled", L["Buy reagents"], noReagent, L["Your class does not use reagents."])
@@ -136,12 +165,18 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     toggle(home, "autoNotice", L["On-screen notice"])
     -- Last on Home: a one-time search, not a setting. It saves nothing and runs the same lookup as /cvn find.
     add(home, "findSupplies", { type = "input", name = L["Item name or link"],
-        desc = L["Type part of an item name or paste an item link, then press Okay. Nothing is saved."],
+        desc = L["Type part of an item name or paste an item link, then press Enter. Nothing is saved."],
         get = function() return "" end,
         set = function(_, v) if type(v) == "string" and v:match("%S") then run("find " .. v) end end })
     public(notices, "appearance.notification-style", L["Style"])
-    local sound = select(soundPage, "remindSound", L["Notification sound"], sounds)
-    sound.set = function(_, v) cfg.remindSound = v; onChange(); run("sound " .. v) end
+    select(soundPage, "remindSound", L["Notification sound"], sounds)
+    local channels = { Master=L["Master"], SFX=L["Sound effects"], Music=L["Music"], Ambience=L["Ambience"], Dialog=L["Dialog"] }
+    local channel = select(soundPage, "soundChannel", L["Sound channel"], channels)
+    channel.sorting = {"Master", "SFX", "Music", "Ambience", "Dialog"}
+    channel.get = function() return channels[cfg.soundChannel] and cfg.soundChannel or "SFX" end
+    channel.set = function(_, v)
+        if channels[v] and v ~= cfg.soundChannel then cfg.soundChannel = v; onChange(); O.Refresh() end
+    end
     action(notices, "preview", L["Preview"], function() run("preview notice") end)
     local isWarning = function() return cfg.notificationStyle == "warning" end
     add(notices, "warningLook", { type = "description", fontSize = "small", hidden = function() return not isWarning() end,
@@ -169,21 +204,21 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     else add(hud, "color", { type = "description", name = L["Color picker unavailable; use /cvn hud color #rrggbb."] }) end
     for _, group in ipairs(ns.Status.GROUPS) do
         local key = group
-        local reason = key == "ammo" and not ({ HUNTER=true, WARRIOR=true, ROGUE=true })[class] and L["Your class does not use ammo."] or
-            key == "reagents" and #items == 0 and #ns.Reagents.DisplayOnly(class) == 0 and L["Your class does not use reagents."] or nil
+        local reason = key == "reagents" and #items == 0 and #ns.Reagents.DisplayOnly(class) == 0 and L["Your class does not use reagents."] or nil
         add(hud, "row" .. key, { type = "select", name = L["Show: %s"]:format(ns.Status.KeyName(key)),
             values = { low = L["Only when low"], always = L["Always"], never = L["Never"] },
             disabled = reason ~= nil, desc = reason or L["Choose when this row group is visible."],
             get = function() return ns.Status.Mode(cfg, key) end,
             set = function(_, v) if not reason and ns.Status.MODES[v] then cfg.hudRow = cfg.hudRow or {}; cfg.hudRow[key] = v; onChange(); O.Refresh() end end })
     end
+    gateAmmo(hud.rowammo)
     surface("toast", L["Toast"])
-    add(advanced, "scopeInfo", { type = "description", name = L["Settings are saved for this character. Vendors, trainers and auctioneers you learn are shared by your account."] })
-    add(advanced, "debug", { type = "toggle", name = L["Record debug information"],
+    add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account. Debug history stays with this character."] })
+    add(advanced, "debug", { type = "toggle", name = L["Enable debug recording"],
         get = function() return O.DebugEnabled and O.DebugEnabled() or false end,
         set = function(_, v) run(v and "debug on" or "debug off") end })
     action(advanced, "log", L["Show debug report"], function() run("log") end)
-    action(advanced, "clear", L["Clear debug report"], function() run("log clear") end)
+    action(advanced, "clear", L["Clear recording"], function() run("log clear") end)
     -- KeepThat's local visual vocabulary: full rows, neutral body, muted notes and section gaps.
     local function grey(value) return "|cffaaaaaa" .. value .. "|r" end
     local function body(dest, key, value, size)
@@ -214,6 +249,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     section(ammo, "gradesHeading", L["Ammo grades"], "arrowGrade")
     intro(reagents, L["Watch the reagents used by your class spells. Choose what to watch, then optionally stock up at merchants; the warning threshold and buying target are separate amounts."])
     section(reagents, "warningHeading", L["Warnings"], "reagentThreshold")
+    if items[1] then section(reagents, "itemsHeading", L["Items to watch and buy"], "item" .. items[1].id) end
     section(reagents, "buyingHeading", L["Buying"], "reagentBuyEnabled")
     intro(supplies, L["Find a vendor when food, drinks or pet food run low. Only supplies your class uses are listed. These warnings do not buy supplies for you."])
     section(supplies, "foodHeading", L["Food"], "foodEnabled")
@@ -236,6 +272,13 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     context(home, "durHelp", L["Suggests a repair vendor when any equipped item falls below this durability."], "durEnabled")
     context(home, "tradeHelp", L["Suggests a trainer when a known profession is close to its current skill limit and your level allows the next tier."], "tradeEnabled")
     context(home, "featuresHelp", L["These switches control warnings. Set counts, individual items and merchant buying under Restock."], "ammoEnabled")
+    for _,help in ipairs({home.featuresHelp,ammo.intro}) do
+        local base=help.name
+        help.name=function()
+            local reason=O.AmmoReason()
+            return reason and base.." "..reason or base
+        end
+    end
     context(ammo, "warningHelp", L["Enable Ammo on Home to use this warning. The count follows your equipped ammo; it is not a buying target."], "ammoThreshold")
     context(ammo, "buyingHelp", L["Buys into available quiver or ammo-pouch space when a merchant sells suitable ammo. Leave Ask before buying on to review the count and price; turning it off allows purchases without confirmation."], "ammoBuyEnabled")
     context(ammo, "gradesHelp", L["Same as equipped matches your current ammo. Best usable chooses the highest grade your level allows; Cheapest chooses the lowest price per piece."], "arrowGrade")
@@ -261,11 +304,13 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     section(hud, "actionHeading", L["Preview and position"], "preview")
     section(hud, "rowsHeading", L["Row visibility"], "row" .. ns.Status.GROUPS[1])
     section(advanced, "scopeHeading", L["Settings scope"], "scopeInfo")
-    section(advanced, "debugHeading", L["Debug"], "debug")
+    section(advanced, "debugHeading", L["Recording"], "debug")
+    section(advanced, "reportHeading", L["Debug report"], "log")
+    section(advanced, "clearHeading", L["Clear"], "clear")
     context(home, "noticeHelp", L["Turn On-screen notice off to keep only the chat line. Choose the style and sound under Appearance."], "autoNotice")
     context(notices, "styleHelp", L["Turn notifications on or off on Home. Set the sound on the Sound tab. Preview does not change your settings."], "appearance.notification-style")
-    intro(soundPage, L["Choose the sound that plays with every notification. Choosing a sound plays it; None is silent."])
-    context(soundPage, "soundHelp", L["Routes, class reminders and test messages all use this sound. No sound plays while On-screen notice is off. Questions play no notification sound."], "remindSound")
+    intro(soundPage, L["Choose the sound that plays with every notification. Press Play to test it. None is silent."])
+    context(soundPage, "soundHelp", L["Routes and reminders use this sound when On-screen notice is on. Choose Silent to keep only the message."], "remindSound")
     context(notices, "toastHelp", L["Move shows a placeholder. Select Done to save. Select Cancel or press Escape to discard changes. Reset position changes only the position."], "appearance.toast.background-opacity")
     notices.toastHelp.hidden = isWarning
     context(hud, "positionHelp", L["Lock position blocks Move, title dragging and Shift-dragging. Unlock to move; Done saves, while Cancel or Escape restores the starting position."], "appearance.hud.locked")
@@ -273,7 +318,9 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     context(hud, "actionHelp", L["Preview shows sample rows. Move shows a placeholder even when no live rows are visible. Reset position keeps your colors, opacity, scale and row choices."], "preview")
     context(hud, "rowsHelp", L["Only when low shows rows needing attention; Always also shows normal counts; Never hides the group. Rows unavailable to your class are disabled with an explanation."], "row" .. ns.Status.GROUPS[1])
     intro(advanced, L["Use this page to understand where settings are saved or collect information when something goes wrong. You do not need debug recording for normal play."])
-    context(advanced, "debugHelp", L["Turn recording on, repeat the problem, then open the report to copy it. Clearing asks for confirmation and removes diagnostic entries only; settings and learned places are kept."], "debug")
+    context(advanced, "debugHelp", L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."], "debug")
+    context(advanced, "reportHelp", L["Review the recorded events before sharing them."], "log")
+    context(advanced, "clearHelp", L["Use /cvn log clear to clear diagnostics after confirmation. Settings and learned places stay the same."], "clear")
     body(about, "title", L["Closest Vendor"], "large")
     body(about, "version", function() return grey(L["Version %s"]:format(tostring(O.Version and O.Version() or "?"))) end, "small")
     body(about, "gap0", " ", "small")
@@ -288,29 +335,97 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
         end
     end
     ink(pages)
-    local ok, err = pcall(reg.RegisterOptionsTable, reg, O.APP, tree)
+    local ok, err = reg.Register(O.APP, tree)
     if not ok then O.failure = tostring(err); if note then note(O.failure) end; return end
-    O.tree = tree
-    -- Match KeepThat's initial size; Ace retains manual resizing between opens.
-    if dialog.SetDefaultSize then pcall(dialog.SetDefaultSize, dialog, O.APP, 600, 460) end
-    -- The game's AddOns list, as in KeepThat: the Closest Vendor entry shows Home and every other
-    -- top-level page is listed under it. Optional native registration must never prevent the
-    -- standalone tree from opening.
-    local registered, why = pcall(function()
-        dialog:AddToBlizOptions(O.APP, L["Closest Vendor"], nil, "home")
-        for _, key in ipairs(O.SUBPAGES) do
-            dialog:AddToBlizOptions(O.APP, pages[key].name, L["Closest Vendor"], key)
-        end
-    end)
-    if note then note(registered and "AceConfig registered; standalone settings available" or "AceConfig standalone only: " .. tostring(why)) end
+    O.tree, O.registry = tree, reg
+    O.cfg, O.changed, O.note = cfg, onChange, note
     return O.APP
 end
 -- Where a page name lives in the tree.
 O.PATHS = { ammo = { "restock", "ammo" }, reagents = { "restock", "reagents" }, supplies = { "restock", "supplies" },
     sound = { "appearance", "sound" }, notifications = { "appearance", "notices" }, ["status-window"] = { "appearance", "hud" } }
+local function locked()
+    return nil,O.profileReason or L["Could not load the saved profile. Keep your settings and use /cvn log to report the problem."]
+end
+
+local function settings(lib,provider)
+    local pages = {}
+    O.tabs = {restock="ammo", appearance="notifications"}
+    for _, id in ipairs({"home", "restock", "navigation", "appearance", "advanced", "about"}) do
+        if id=="about" and provider then
+            pages[#pages+1]=assert(provider.NewProfilesPage(O.profiles or {read=locked,apply=locked}))
+        end
+        local page=ns.Shared.Page(lib,O,id,O.tree.args[id],{id})
+        if id=="home" then page.group=L["Setup"] end
+        if id=="appearance" then page.group=L["Display"] end
+        if id=="advanced" then page.group=L["Addon"] end
+        pages[#pages+1]=page
+    end
+    return lib.NewSettingsWindow({
+        formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
+        native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
+        icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
+        scope=function() return O.profiles and O.profiles.scope(lib.ProfileDisplayName) or L["Profile: %s"]:format(L["Unavailable"]) end,
+        recovery={
+            message=function(_, title) return L["Could not load %s. Try again or select another page."]:format(title) end,
+            retry=L["Retry"],
+            report=function(id, phase, err)
+                O.failure = id .. " " .. phase .. " " .. tostring(err)
+                if O.note then O.note(O.failure) end
+            end,
+        },
+    })
+end
+
+local function prepare(page)
+    if not O.tree then return false, O.failure end
+    local lib, minor = ns.LTTProvider(17, "NewSettingsWindow", "NewForm", "NewFormPage", "NewFeaturePage", "NewFieldRow",
+        "NewControl", "NewStatus", "NewAppearanceEditor", "NewToastStack", "NewSoundPicker",
+        "NewChoiceCards", "NewTabbedPage", "NewAbout", "LibraryVersions")
+    if not lib then O.failure = minor; return false, minor end
+    local provider=ns.LTTProvider(17,"NewProfilesPage")
+    if (O.profiles or page=="profiles") and not provider then
+        O.failure=L["Profile management is unavailable."]
+        return false,O.failure
+    end
+    if O.window and O.minor ~= minor then
+        if O.launcher then O.launcher.Release(); O.launcher=nil end
+        O.window.Close()
+        O.window, O.widgets = nil,nil
+    end
+    if not O.window then
+        local ok, window, why = pcall(settings,lib,provider)
+        if not ok then O.failure=window; return false,window end
+        O.window, O.failure = window, why
+        O.minor = minor
+    end
+    if not O.window then return false, O.failure end
+    return true
+end
+
+function O.Launchers()
+    local lib=ns.LTTProvider(17,"NewSettingsLauncher")
+    if not lib or not prepare() then return end
+    local categories={{id="home",title=L["Home"]}}
+    for _,id in ipairs(O.SUBPAGES) do
+        if O.window.HasPage(id) then
+            categories[#categories+1]={id=id,title=id=="profiles" and L["Profiles"] or O.tree.args[id].name}
+        end
+    end
+    O.launcher=lib.NewSettingsLauncher(O.window,{app=O.APP,title=L["Closest Vendor"],
+        action=L["Open settings"],categories=categories,open=function(id) return O.Open(O.APP,id) end})
+end
+
 function O.Open(_, page)
-    local dialog = library("AceConfigDialog-3.0")
-    if not (O.tree and dialog) then return false, O.failure end
-    local ok = pcall(function() dialog:Open(O.APP); dialog:SelectGroup(O.APP, unpack(O.PATHS[page or "home"] or { page or "home" })) end)
-    return ok
+    local ready, reason=prepare(page)
+    if not ready then return false, reason end
+    local path=O.PATHS[page]
+    if path then
+        O.tabs[path[1]]=page
+        page=path[1]
+    end
+    local ok, opened, why = pcall(O.window.Open,page or "home")
+    if not ok then O.failure=opened; return false, opened end
+    if not opened then O.failure = why end
+    return not not opened, why
 end

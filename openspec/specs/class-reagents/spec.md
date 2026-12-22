@@ -67,7 +67,7 @@ When a watched, enabled reagent is at or below the reagent threshold, and the re
 - **THEN** the question closes or the pin is removed
 
 ### Requirement: Reagent thresholds
-Ammo SHALL keep its own count threshold (default 200). All reagents SHALL share one count threshold, default 5, from 1 to 40, saved per character.
+Ammo SHALL keep its own count threshold (default 200). All reagents SHALL share one count threshold, default 5, from 1 to 40, saved in the active profile.
 
 #### Scenario: Separate scales
 - **WHEN** the player sets the ammo threshold to 300 and the reagent threshold to 10
@@ -185,15 +185,23 @@ A reagent purchase SHALL be limited to the money held, less what an ammo purchas
 - **THEN** nothing is bought and chat says the bags have no room
 
 ### Requirement: Reagent purchase report and unknown data
-The addon SHALL print one chat line naming each reagent bought with its count and the total cost, saying when money or bag room cut it short, or saying why nothing was bought when that was money or bag room. Single items SHALL be bought in as few calls as the merchant allows. Unreadable bags, money or merchant data SHALL cause no purchase; a reagent whose count, stack size or price cannot be read SHALL be skipped.
+The addon SHALL print one chat line naming each reagent requested with its count and the quoted total, saying when money or bag room cut it short, or saying why nothing was bought when that was money or bag room. Single items SHALL be bought in as few calls as the merchant allows. Unreadable bags, money or merchant data SHALL cause no purchase; a reagent whose count, stack size or price cannot be read SHALL be skipped.
 
 #### Scenario: Report
-- **WHEN** 5 Arcane Powder and 10 Rune of Teleportation are bought
-- **THEN** one chat line names both with their counts and the cost
+- **WHEN** 5 Arcane Powder and 10 Rune of Teleportation are requested
+- **THEN** one chat line names both with their counts and the quoted cost
 
 #### Scenario: Unreadable data
 - **WHEN** the bag contents or the money cannot be read
 - **THEN** nothing is bought
+
+#### Scenario: Offer changes before confirmation
+- **WHEN** the item, price, batch or gold-only status changes before Yes
+- **THEN** the addon SHALL discard the order
+
+#### Scenario: Incomplete merchant data
+- **WHEN** a price or batch is invalid or the extended cost flag is unknown
+- **THEN** the addon SHALL skip that offer without asking or spending
 
 ### Requirement: Reagent buying settings
 The Reagents settings page SHALL end with a "Buy reagents" checkbox, an "Ask before buying reagents" checkbox and a slider for the amount of each reagent to carry (0-100), the last two greyed while buying is off. For a class without vendor-sold reagents all three SHALL be shown greyed out with the tooltip "Your class does not use reagents.". A saved amount outside 0-100 SHALL be held to that range at load.
@@ -214,7 +222,7 @@ The Reagents settings page SHALL end with a "Buy reagents" checkbox, an "Ask bef
 - **THEN** the amount is unchanged and a message names the range
 
 ### Requirement: Reagents have their own switch
-Reagent questions SHALL have an on/off setting of their own, on by default and saved per character, shown as a "Reagents" checkbox in the Warnings section of the main settings page (the reagent threshold and the per-reagent checkboxes are on the Reagents page), and set by `/cvn reagents on|off`. The ammo switch SHALL NOT affect reagents, and the reagents switch SHALL NOT affect ammo. A character saved before this setting existed SHALL start with its ammo switch's value.
+Reagent questions SHALL have an on/off setting of their own, on by default and saved in the active profile, shown as a "Reagents" checkbox in the Warnings section of the main settings page (the reagent threshold and the per-reagent checkboxes are on the Reagents page), and set by `/cvn reagents on|off`. The ammo switch SHALL NOT affect reagents, and the reagents switch SHALL NOT affect ammo. A character saved before this setting existed SHALL start with its ammo switch's value.
 
 #### Scenario: Ammo off, reagents on
 - **WHEN** the player switches ammo off and reagents are on and low

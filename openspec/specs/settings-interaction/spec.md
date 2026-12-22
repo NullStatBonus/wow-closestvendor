@@ -6,11 +6,11 @@ How the settings window is organized and behaves: the six-page AceConfig tree, p
 ## Requirements
 
 ### Requirement: Settings landmarks
-The addon SHALL expose six top-level pages in this order: Home, Restock (with Ammo, Reagents and Supplies as child pages), Navigation, Appearance (with Notifications, Status window and Sound tabs), Advanced and About, using AceConfig/AceConfigDialog and AceGUI. Home SHALL emphasize feature choices, Appearance SHALL own visuals/positioning, Advanced SHALL show diagnostics/scope, and About SHALL show name, version and purpose only. Existing feature controls SHALL remain reachable.
+The LTT settings window SHALL list Home, Restock, Navigation, Appearance, Advanced, Profiles and About in that order. Restock SHALL contain Ammo, Reagents and Supplies. Appearance SHALL contain Notifications, Status window and Sound. Home SHALL emphasize feature choices. Advanced SHALL show diagnostics, Profiles SHALL manage settings scope and About SHALL show version and purpose. All existing controls SHALL remain reachable.
 
 #### Scenario: Common landmarks
 - **WHEN** the settings UI opens
-- **THEN** Home, Appearance, Sound, Advanced and About are reachable alongside feature-specific pages
+- **THEN** Home, Appearance, Sound, Advanced, Profiles and About are reachable alongside feature-specific pages
 
 #### Scenario: Feature retention
 - **WHEN** a player uses an existing feature page after upgrading
@@ -18,14 +18,14 @@ The addon SHALL expose six top-level pages in this order: Home, Restock (with Am
 
 #### Scenario: AceConfig and domain content
 - **WHEN** settings are reorganized
-- **THEN** AceConfig provides the standalone settings tree and game-options entries where supported; Appearance keeps a recognizable Status window section with Lock position first and old entry points resolve to an equivalent destination
+- **THEN** AceConfig supplies option definitions and LTT draws each page. The game lists launchers where supported. Appearance keeps a recognizable Status window section with Lock position first and old entry points resolve to an equivalent destination
 
 #### Scenario: Game options registration unavailable
 - **WHEN** native Settings or game-options registration APIs are missing
-- **THEN** the standalone AceConfigDialog remains accessible through settings commands and the HUD cog without errors
+- **THEN** the shared settings window remains accessible through settings commands and the HUD cog without errors
 
 ### Requirement: Settings scope and immediate parity
-The title SHALL show only Closest Vendor, without scope suffixes. Advanced SHALL explain character settings and account-wide learned places. Persistence defaults SHALL remain unchanged. UI and slash setters SHALL share validation and refresh, applying valid changes without reload. A supported scope switch SHALL explain its effect, preserve both profiles and never silently copy or reset data.
+The title SHALL show only Closest Vendor, without scope suffixes. The header SHALL identify the active profile below the title. Advanced SHALL distinguish profile settings from account-wide learned places. UI and slash setters SHALL share validation and refresh, applying valid changes without reload. A supported scope switch SHALL explain its effect, preserve both profiles and never silently copy or reset data.
 
 #### Scenario: UI and CLI agree
 - **WHEN** a public setting is changed by slash command while its page is open
@@ -51,7 +51,7 @@ Applicable controls SHALL use Background opacity, Text and icon opacity, Scale, 
 - **THEN** only position resets and colors, scale, opacity, thresholds and profile data remain unchanged
 
 ### Requirement: Embedded AceConfig migration
-The addon SHALL embed the required AceConfig, AceConfigDialog, AceGUI, LibStub and CallbackHandler dependencies with version and license provenance. Both TOCs SHALL load libraries before Options. Settings SHALL use the existing character configuration and shared validation/refresh, without converting persistence to AceDB or requiring sibling addons. Native control builders SHALL be replaced rather than duplicated.
+The addon SHALL package LibStub, CallbackHandler, AceConfigRegistry and LibThatThat with provenance for both clients. It SHALL use NewSettingsRegistry and one native LTT window over the existing values. The package SHALL omit AceGUI and AceConfigDialog.
 
 #### Scenario: Standalone release
 - **WHEN** a packaged release runs without sibling addons or externally installed Ace3
@@ -67,14 +67,14 @@ The addon SHALL embed the required AceConfig, AceConfigDialog, AceGUI, LibStub a
 
 #### Scenario: Unified settings entry points
 - **WHEN** /cvn settings, /cvn config, /cvn options or the HUD cog is used repeatedly
-- **THEN** one Ace settings tree opens on Home with no duplicate game categories or callbacks, and optional game-options entries show the same effective values
+- **THEN** one LTT settings window opens on Home with no duplicate game categories or callbacks, and optional game-options entries show the same effective values
 
 #### Scenario: Color picker and dependent controls
 - **WHEN** a background color change is cancelled or a feature disables its dependent controls
 - **THEN** the original color is restored and disabled controls retain values and explain prerequisites using supported Ace controls
 
 ### Requirement: Consistent and spacious settings layout
-Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL use compact standard controls, readable headings and section gaps. Dropdowns SHALL fit their labels and choices. Appearance SHALL have Notifications, Status window and Sound tabs. About SHALL show a large name, a muted version and one purpose sentence, with no command list.
+Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL use compact standard controls, readable headings and section gaps. Dropdowns SHALL fit their labels and choices. Appearance SHALL have Notifications, Status window and Sound subpages. About SHALL show a large name, a muted version and one purpose sentence, with no command list.
 
 #### Scenario: Scan and resize
 - **WHEN** any settings page is opened or resized
@@ -85,14 +85,14 @@ Settings SHALL start at 600×460 like KeepThat and remain resizable. Pages SHALL
 - **THEN** it shows the name, the version and the purpose sentence, and no commands; `/cvn help` and the README list the commands
 
 ### Requirement: Context before settings decisions
-Every page and Appearance tab SHALL explain its purpose before its controls in player language. Visible section guidance SHALL precede choices with material consequences, including automatic purchases, warning thresholds versus buying targets, shared sound behavior, safe previews and diagnostic clearing. Labels SHALL state the decision; tooltips MAY provide further detail.
+Every page and Appearance subpage SHALL explain its purpose before its controls in player language. Visible section guidance SHALL precede choices with material consequences, including automatic purchases, warning thresholds versus buying targets, shared sound behavior, safe previews and diagnostic clearing. Labels SHALL state the decision; tooltips MAY provide further detail.
 
 #### Scenario: Understand without hovering
 - **WHEN** a player opens any page without prior documentation
 - **THEN** its purpose and related decisions are explained visibly, including confirmation consequences before enabling automatic buying
 
 ### Requirement: Consistent debug report window
-The debug report SHALL use the standard AceGUI Frame and MultiLineEditBox presentation used by KeepThat: titled chrome, scrolling, a close button, visible copy instructions and selected read-only text. Missing or failed AceGUI SHALL retain the existing native-window/chat fallback.
+The debug report SHALL use the native LTT copy window with selected read-only text. Failure SHALL leave the report available for a fresh request and give one chat explanation.
 
 #### Scenario: Copy and reopen
 - **WHEN** the report is opened, edited accidentally, closed and opened again
@@ -106,11 +106,11 @@ Both TOC files SHALL name the same Closest Vendor icon with `## IconTexture:`, a
 - **THEN** Closest Vendor shows its badge icon next to its name
 
 ### Requirement: AddOns list pages
-Where the game supports addon settings categories, the Closest Vendor entry in Options > AddOns SHALL open Home, and Restock, Navigation, Appearance, Advanced and About SHALL be listed under it in tree order, each opening that page of the same settings tree. A failure to register these entries SHALL leave the standalone settings window working.
+Where supported, Game Settings SHALL list the parent and Restock, Navigation, Appearance, Advanced, Profiles and About. Each launcher SHALL open its own page in one window. Slash commands SHALL remain available without the category APIs.
 
 #### Scenario: Pages under the entry
 - **WHEN** the player opens Options > AddOns
-- **THEN** Closest Vendor shows its pages under its name, like KeepThat and Don't Do That, and selecting the entry shows Home
+- **THEN** Closest Vendor shows its pages under its name, and activating its launcher shows Home
 
 #### Scenario: Same values in both places
 - **WHEN** the player changes a setting on a page in the AddOns list and then opens `/cvn settings`
@@ -126,3 +126,61 @@ Home SHALL end with a Find supplies section holding one standard text input labe
 #### Scenario: Feature choices stay first
 - **WHEN** Home is opened
 - **THEN** the warning toggles and ranges come before the Find supplies section
+
+### Requirement: Character settings window
+Closest Vendor SHALL open the chosen page in a single shared settings window. Every page SHALL use an LTT renderer. Restock SHALL offer direct links to Ammo, Reagents and Supplies. The sidebar SHALL indent Notifications, Status window and Sound under Appearance, and Ammo, Reagents and Supplies under Restock.
+
+#### Scenario: Character settings window on a supported client
+- **WHEN** the player opens the relevant control
+- **THEN** the page opens without changing character settings.
+
+### Requirement: KeepThat profile management
+The addon SHALL offer Switch profile, Reset Profile, New, Existing Profiles, Copy From and Delete a Profile using the unmodified LTT NewProfilesPage descriptor on every route. LTT alone SHALL confirm changes. The host SHALL apply one authorized write and reject stale, locked or cancelled requests. Profile edits SHALL preserve the account’s learned places, personal waypoints and diagnostic history.
+
+#### Scenario: Upgrade and first use
+- **WHEN** a character with existing settings upgrades
+- **THEN** its settings and positions remain in its character profile after reload
+- **AND** fresh characters start on shared Default
+
+#### Scenario: Switch scope
+- **WHEN** the player confirms Switch profile
+- **THEN** the character profile switches to Default or any other profile switches to the character profile without copying settings
+- **AND** cancellation preserves the original selection and values
+
+#### Scenario: Named profiles
+- **WHEN** a player creates a unique name or confirms an existing selection
+- **THEN** a new profile starts from addon defaults or the existing profile keeps its saved values
+- **AND** invalid, duplicate and reserved names cannot overwrite another profile
+
+#### Scenario: Copy, reset or delete
+- **WHEN** a player chooses a destructive action
+- **THEN** the confirmation identifies the affected profile and checks it again before applying
+- **AND** copying never links the source and destination, reset affects only the active profile and deletion excludes Default, character and in-use profiles
+
+#### Scenario: Test isolation
+- **WHEN** temporary test settings are active or profile management is unavailable
+- **THEN** the page explains the restriction and no profile mutation is accepted
+
+### Requirement: Regional profile identity
+Closest Vendor SHALL preserve existing name and realm keys. For regional names without a realm it SHALL identify the character by first name, surname and ruleset. The header SHALL identify the active profile with a localized Profile label and literal name.
+
+#### Scenario: Regional name on login
+- **WHEN** the player has no realm name and both parts of a regional identity are available
+- **THEN** Profiles opens between Advanced and About and two characters with different surnames or rulesets keep separate assignments
+
+#### Scenario: Unavailable identity or storage
+- **WHEN** the character identity or saved profile data cannot be resolved safely
+- **THEN** the shared Profiles page explains which condition prevents changes and offers a next step without modifying a saved profile
+
+### Requirement: Independent reminder examples and reagent controls
+Closest Vendor SHALL keep notification audio choices on Sound only. The visual sample SHALL use the selected example and style without audio. A reagent selection SHALL be editable whenever warning or buying rules use it.
+
+#### Scenario: Show a visual example
+- **WHEN** a player chooses Silent and opens Notifications
+- **THEN** Show sample uses the selected Toast or Warning, with toast appearance and positioning visible only for Toast
+- **AND** closing the page or choosing another sample keeps the chosen cue and channel
+
+#### Scenario: Buy without reagent warnings
+- **WHEN** warnings are off and reagent buying is on
+- **THEN** the player can exclude a reagent from purchases without enabling warnings or changing purchase approval
+- **AND** the warning threshold stays disabled and the purchase target stays enabled

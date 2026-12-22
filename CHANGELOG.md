@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.17.4
+
+- Changed: **About.** Compare active and embedded libraries at a glance. Find chat commands on the CLI tab.
+- Changed: **Advanced.** Recording, Debug report and Clear each explain their action.
+
+## 1.17.3
+
+- Changed: **Windows.** Align the status title with the gear and show when Ammo is available.
+- Changed: **Settings.** Require Default and a bow, crossbow or gun for Ammo controls. Preserve saved choices.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.17.2
+
+- Compare nearby vendors in a shorter list. Choose a destination directly from its card when replacing a waypoint. Appearance and Restock now group related settings in tabs.
+- Changed: **Tracker.** Low supplies stand out again. Shift-drag a row to move the tracker without changing your destination.
+- **Fixed: Profiles was missing on WoW Forever.** Your personal profile now shows your full name. Saved assignments stay unchanged.
+- Fixed: A missing character name or damaged settings hid Profiles. The page now explains how to get help.
+- Fixed: A second sound switch did not mute reminders. Select Silent on the Sound page.
+- Fixed: The Warning preview showed a toast.
+- Fixed: You could not choose reagents to buy when warnings were off.
+- Fixed: The settings cog had a gray box. The live title now shows only Closest Vendor.
+
+## 1.17.1
+
+- **Fixed: Short reports used only one line.** The text area now fills the report window.
+- Fixed: Small Settings windows showed the page name twice.
+
+## 1.17.0
+
+- **New: Check the vendor, items, quantities and cost before you approve a refill.**
+- Changed: Choose **This map** or **Closest** when two destinations are available.
+- Changed: Use the chevron beside a status row to compare other vendors.
+- Fixed: The status window could stop you from typing in chat.
+
+## 1.16.0
+
+- **New: Use Profiles to share settings and window positions or keep them separate for each character.**
+- New: Create, switch, copy, reset and delete profiles in Settings.
+- Changed: Existing characters keep their settings. New characters use the shared Default profile.
+
+## 1.15.0
+
+- **New: Compare nearby vendors before you set a waypoint.** Other vendors shows available titles from NorgannonDB.
+- New: Choose a sound channel for each character.
+- Changed: A small outlined arrow opens Other vendors from the status window.
+- Changed: The status window has more space below the title and between rows.
+- Changed: The settings sidebar groups Notifications, Status window and Sound under Appearance.
+- Changed: Settings, notices, the status window and debug reports use shared controls.
+- Changed: Choose a sound in Settings without playing it. Press Play to hear it.
+- Changed: Missing sound packs stay silent until they load again.
+- Fixed: Restock and six other settings pages still showed the old controls. All settings pages now use shared controls.
+- Fixed: A scrollbar could appear beside the status window when all rows fit.
+- Fixed: The status window could block typing in chat and other text boxes.
+
+## 1.14.3
+
+- **Fixed: Missing merchant data could cause too many ammo or reagent orders.** Closest Vendor now skips incomplete offers.
+- Fixed: Best ammo could select a lower grade before all grades loaded.
+- Fixed: Chat said you bought items even when the game refused the order. It now shows your request.
+- Fixed: The addon could clear your map pin when it could not read the pin.
+- Fixed: The addon could track a route after the game rejected its pin.
+- Fixed: The demo could restore an old route over your new map pin.
+
 ## 1.14.2
 
 - **Fixed: Your own settings come back after a test run with an old CheckThat.** Before, the test settings stayed on when CheckThat had no run end.

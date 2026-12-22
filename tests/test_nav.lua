@@ -135,6 +135,23 @@ api, log = env({ native = true, replaced = { uiMapID = 1429, position = { x = 0.
 h = N.Set(api, V); N.Clear(api, h)
 eq(#log, 2, "a player waypoint 0.0005 away is not removed")
 
+-- covers: Native route ownership during cleanup
+for _, getter in ipairs({ false, function() error("unreadable") end,
+        function() return { uiMapID = 1429, position = {} } end,
+        function() return { uiMapID = 1429, position = 1 } end }) do
+    api, log = env({ native = true })
+    h = N.Set(api, V)
+    api.C_Map.GetUserWaypoint = getter or nil
+    eq(N.Clear(api, h) == true, false, "cannot confirm ownership")
+    eq(#log, 2, "no clear or tracking change")
+    local _, unknown = N.ReadGame(api)
+    eq(unknown, true, "unknown game waypoint")
+end
+api, log = env({ native = true })
+api.C_Map.SetUserWaypoint = function() return false end
+eq(N.Set(api, V).kind, "chat", "rejected placement falls back")
+eq(#log, 1, "only chat, no tracking")
+
 -- Native refuses the map -> chat.
 api, log = env({ native = true, canSet = false })
 eq(N.Set(api, V).kind, "chat", "cannot set on map -> chat")

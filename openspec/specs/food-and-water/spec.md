@@ -55,7 +55,7 @@ When food or water is watched, enabled, and at or below its own threshold, the a
 - **THEN** the question closes or the pin is removed
 
 ### Requirement: Food and water settings
-Food and water SHALL each have an on/off setting, on by default, and their own count threshold from 1 to 40, default 5, saved per character. The settings page SHALL show food and water controls; a class without water SHALL NOT be shown the water controls.
+Food and water SHALL each have an on/off setting, on by default, and their own count threshold from 1 to 40, default 5, saved in the active profile. The settings page SHALL show food and water controls; a class without water SHALL NOT be shown the water controls.
 
 #### Scenario: Separate thresholds
 - **WHEN** the player sets the food threshold to 10 and the water threshold to 3
@@ -96,7 +96,7 @@ Food, water, pet food and the healthstone reminder SHALL each be controlled only
 - **THEN** no food question is asked and ammo questions still are
 
 ### Requirement: Supplies switch
-The main settings page SHALL show a "Supplies" checkbox in its Warnings section, and `/cvn supplies on|off` SHALL set it. It SHALL be on by default, saved per character, and SHALL turn food, water, pet food and the healthstone reminder off together when it is off, without changing their own switches. `/cvn` SHALL show its state.
+The main settings page SHALL show a "Supplies" checkbox in its Warnings section, and `/cvn supplies on|off` SHALL set it. It SHALL be on by default, saved in the active profile, and SHALL turn food, water, pet food and the healthstone reminder off together when it is off, without changing their own switches. `/cvn` SHALL show its state.
 
 #### Scenario: Supplies off
 - **WHEN** the player switches Supplies off while food is on and low
