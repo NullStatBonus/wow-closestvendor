@@ -183,7 +183,7 @@ ct.test("linked secondary anchor, compact choice, reopen, chat and inert preview
 end)
 ct.test("real preview command leaves the live path idle",function(ctx)
     local _,minor=LibStub:GetLibrary("LibThatThat-1.0")
-    ctx.eq(minor,19)
+    ctx.eq(minor,20)
     ctx.slash("/cvn preview hud")
     ctx.slash("/cvn preview hud")
     ctx.ok(not GetCurrentKeyBoardFocus())
