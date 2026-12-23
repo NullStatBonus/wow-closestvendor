@@ -290,7 +290,7 @@ function S.Menu(title,items)
     if items[1].npc then return S.Vendors(title,items) end
     local lib=ns.LTTProvider(17,"NewActionMenu")
     if not lib then return end
-    menu=menu or lib.NewActionMenu(UIParent)
+    menu=menu or lib.NewActionMenu(UIParent,{rgb={0,0,0}})
     local entries={}
     for i,item in ipairs(items) do entries[i]={id=tostring(i),title=item.text,icon=item.icon} end
     entries[1].section=title
@@ -316,7 +316,7 @@ function S.Vendors(title,items)
         if item.checked then selection=id end
     end
     pickerHost=pickerHost or {
-        width=410,minHeight=150,compactActions=true,
+        width=410,minHeight=150,compactActions=true,rgb={0,0,0},
         closed=function()
             picker.list.Reset()
             choices,rows,selection=nil,{},nil

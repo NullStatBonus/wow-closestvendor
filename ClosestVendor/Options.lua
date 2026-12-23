@@ -359,7 +359,7 @@ local function settings(lib,provider)
     end
     return lib.NewSettingsWindow({
         formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
-        native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0},
+        native=true, app=O.APP, title=L["Closest Vendor"], pages=pages, rgb={0,0,0}, popupRgb={0,0,0},
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
         scope=function() return O.profiles and O.profiles.scope(lib.ProfileDisplayName) or L["Profile: %s"]:format(L["Unavailable"]) end,
         recovery={

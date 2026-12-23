@@ -115,3 +115,10 @@ Closest Vendor SHALL present Recording, Debug report and Clear with separate ins
 - **WHEN** a player opens About with the bundled provider
 - **THEN** each library shows embedded and active versions and status without a separate expansion action
 - **AND** choosing CLI and returning to About retains the active profile
+
+### Requirement: Popups match the settings window
+Menus and confirmations inside settings, the item menu, and waypoint and purchase questions SHALL use a pure black background. The destination choice, the vendor list, and the debug report SHALL also use a pure black background.
+
+#### Scenario: Purchase question opens
+- **WHEN** a merchant sells ammo and the addon asks before it buys
+- **THEN** the question has the same black background as the settings window
