@@ -11,7 +11,7 @@ function R.Show(text)
     local lib, minor = ns.LTTProvider(17, "NewCopyWindow")
     if window and (not lib or provider ~= minor) then window.Close(); window = nil end
     if not lib then return false end
-    window = window or lib.NewCopyWindow(nil, {native=true})
+    window = window or lib.NewCopyWindow(nil, {native=true, rgb={0,0,0}})
     if not window then return false end
     provider = minor
     local ok, shown, why = pcall(window.Show, "diagnostics", L["Closest Vendor debug report"], text,

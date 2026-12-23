@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.6
+
+- Changed: **Colors.** Menus, questions, the vendor list and the debug report are now black, like the settings window.
+- Changed: **Library.** Closest Vendor now includes LibThatThat 1.0.20.
+
 ## 1.17.5
 
 - **Fixed: Ammo warnings and refills stopped on personal and named profiles.** Ammo now works on every profile.
