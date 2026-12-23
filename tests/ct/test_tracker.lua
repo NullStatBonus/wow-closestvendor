@@ -25,6 +25,8 @@ ct.test("fitted rows leave wheel to game, overflow scrolls and returns to fit",f
     for i=1,96 do many[i]={key="key"..i,text="Some longer title "..i} end
     t.Show(many)
     ctx.ok(scroll:IsMouseWheelEnabled())
+    -- The game updates a scroll range in the frame after its content.
+    ctx.advance(.1)
     ctx.ok(scroll:GetVerticalScrollRange()>0)
     t.Show(rows)
     ctx.ok(not scroll:IsMouseWheelEnabled())

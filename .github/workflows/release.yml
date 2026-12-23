@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: NullStatBonus/wow-checkthat
-          ref: 3141d43d9e97b337541e15d8a22b6b1e8498f197 # v1.5.0
+          ref: 22eb337744103bb9e85887bdba2968ce393ac448 # v1.8.0
           path: .checkthat
       - name: Tests in the fake client
         run: make test-ct CT=.checkthat/tools/ct
