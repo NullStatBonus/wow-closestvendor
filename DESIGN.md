@@ -153,9 +153,9 @@ Sections are **Waypoint**, **Inside instances** and **Auction house**. Each note
 
 ### Appearance
 
-Appearance has three LTT pages.
+Appearance has four tabs. LibThatThat draws the first two the same way in every addon.
 
-1. **Notifications** — Style (Toast / Warning), an example and Show sample. With Toast: one button that opens Shared notices, where the player sets place, size and opacity for all addons. With Warning it is hidden, and one line explains that Warning has no appearance or position settings.
+1. **Theme** and **Notices** — the shared controls for this addon or all compatible addons. Notices starts with this addon's own rows: Style (Toast / Warning), an example and Show sample. Warning hides the shared controls, and one line explains that it has no appearance or position settings. With an older provider, one Notifications tab has the own toast controls.
 2. **Status window** — Lock position, background opacity, text and icon opacity, scale, Preview, Move, Reset position, Background color, and one Show mode per row group (Ammo, Reagents, Supplies, Bag space, Durability, Professions).
 3. **Sound** — one control, **Notification sound**: Whisper ping (default), Minimap ping, Group invite, Ready check or None. Choosing one plays it. It applies to every notification. `/cvn sound <name>` sets the same value.
 
@@ -184,7 +184,7 @@ A notification is a notification. Every route message (pin without asking, row c
 | Live lifetime | Five seconds | Five seconds |
 | Visible limit | One, except reminders of one check, which show together | One |
 
-The chat line keeps the full sentence with the other choice. `Toast.lua` is only the fallback for a provider without shared notices.
+The chat line keeps the full sentence with the other choice. `Toast.lua` and its settings are only the fallback for a provider without the standard tabs.
 
 Rules:
 
@@ -235,7 +235,7 @@ CVN has two tools with different jobs. **Preview** is a safe sample. **Demo** is
 
 | Entry point | CVN output |
 | --- | --- |
-| Appearance, Notifications tab: Preview | One sample notification in your style, with your sound |
+| Appearance, Notices tab: Show sample | One sample notification in your style, with your sound |
 | Appearance > Status window: Preview | Made-up status window rows |
 | `/cvn preview` | Lists notice, hud and prompt kinds |
 | `/cvn preview <kind>` | One safe sample for ten seconds |

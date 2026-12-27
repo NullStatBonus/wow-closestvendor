@@ -31,21 +31,21 @@ Only one Closest Vendor notification SHALL be on screen, except that Toast remin
 - **THEN** the demo stops, its later steps do nothing, and the click routes
 
 ### Requirement: Simple notification settings
-Appearance SHALL have three tabs: Notifications, Status window and Sound. Notifications SHALL contain Style, an example and Show sample; On-screen notice SHALL be on Home. While Style is Toast, a button SHALL open the Shared notices window. The addon SHALL NOT offer its own size, opacity or place for notices. The notification sound SHALL be on the Sound tab. While Style is Warning, the button SHALL be hidden and one line SHALL explain that Warning has no appearance or position settings.
+Notices SHALL start with Style, an example and Show sample; On-screen notice SHALL be on Home. While Style is Toast, the shared settings SHALL offer place, size and opacity for this addon only or for all compatible addons. While Style is Warning, the shared settings SHALL be hidden and one line SHALL explain that Warning has no appearance or position settings.
 
 #### Scenario: Warning selected
 - **WHEN** Style is Warning
-- **THEN** the Shared notices button is hidden and the explanation shows
+- **THEN** the shared notice settings are hidden and the explanation shows
 
 #### Scenario: Toast selected
-- **WHEN** Style is Toast and the player presses Shared notices
-- **THEN** the shared window for the notices of all addons opens
+- **WHEN** Style is Toast and the player changes the size for only this addon
+- **THEN** the notices of other addons do not change
 
 ## REMOVED Requirements
 
 ### Requirement: Compact toast presentation
 **Reason**: Shared notices draw the card, its size and its place.
-**Migration**: An old toast place moves over once per profile. Players set size and opacity in Shared notices.
+**Migration**: An old toast place moves over once per profile. A changed size and opacity move over with it.
 
 ## ADDED Requirements
 
@@ -70,3 +70,40 @@ The addon SHALL move the place of a toast that the player moved to shared notice
 #### Scenario: Later choice
 - **WHEN** the player then joins the shared stack and logs in again
 - **THEN** the notices stay in the shared stack
+
+### Requirement: Old toast look
+The addon SHALL move a changed toast scale, background opacity and text opacity to shared notices once per profile, for this addon only. A changed look SHALL move whole and with its place. An unchanged look SHALL stay in the shared stack. The old saved values SHALL NOT be changed or deleted. The `appearance.toast.*` keys SHALL keep their names and percent units and SHALL read and write the look that shows now. The chat answer SHALL say when a key changes all compatible addons.
+
+#### Scenario: Changed look
+- **WHEN** a player with a toast scale of 150 percent logs in after the update, reloads or switches profiles and back
+- **THEN** the notices keep that size and other addons keep theirs
+
+#### Scenario: Reset
+- **WHEN** the player resets the look and reloads
+- **THEN** the old look does not return
+
+#### Scenario: Profile copied, reset or deleted
+- **WHEN** the player copies, resets or deletes a profile
+- **THEN** its notice settings are copied, start new or are removed with it
+
+### Requirement: Window theme
+The addon's windows SHALL use the theme of the active profile, black by default. The theme shared by all compatible addons SHALL stay off until the player turns it on. The status window SHALL follow the theme colors and SHALL keep its own size, opacity and place. A background color other than black, the default, SHALL win over the theme.
+
+#### Scenario: Existing profile
+- **WHEN** a profile from an older version loads
+- **THEN** its windows are black as before
+
+#### Scenario: Status window
+- **WHEN** the player changes the theme, or its size or opacity
+- **THEN** the status window changes only its colors
+
+### Requirement: Appearance tabs
+Appearance SHALL have four tabs in this order: Theme, Notices, Status window and Sound. Theme and Notices SHALL be LibThatThat's standard tabs. The notification sound SHALL be on the Sound tab. With a provider without the standard tabs, the addon SHALL show its own toast controls.
+
+#### Scenario: Standard tabs
+- **WHEN** the player opens Appearance
+- **THEN** it opens on Theme, followed by Notices, Status window and Sound
+
+#### Scenario: Provider without the tabs
+- **WHEN** the active LibThatThat has no standard tabs
+- **THEN** Appearance shows the own toast controls with the saved values

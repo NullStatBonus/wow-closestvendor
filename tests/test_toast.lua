@@ -42,21 +42,27 @@ ns.LTTProvider=function(_,method)
         NewForm=function() return {frame=frame(),Refresh=function() end} end,
     } end
 end
-for _,name in ipairs({"Notices","Toast"})do
+for _,name in ipairs({"Presentation","Move","Toast"})do
     local c=assert(loadfile("ClosestVendor/"..name..".lua"));setfenv(c,env);c("ClosestVendor",ns)
 end
-local pos={point="CENTER",relPoint="CENTER",x=9,y=8}
-local t=ns.Toast.New({pos=pos,name="Toast"})
+local c={toastAlpha=80,toastTextAlpha=40,toastScale=150,toastLocked=false};local pos={}
+local toggle
+local t=ns.Toast.New({cfg=c,pos=pos,name="Toast",escape=function(_,cancel)toggle=cancel;return function()end end})
 local f=t.frame
-eq(f.w,280,"compact width");eq(f.clamped,true,"clamped");eq(f.mouse,false,"mouse transparency")
-t.Show("A short route",5)
-eq(f.point[1]..f.point[3],"CENTER9","the saved place still counts")
+eq(f.w,280,"compact width");eq(f.clamped,true,"clamped");eq(f.mouse,false,"normal mouse transparency")
+t.Show("A short route",5);eq(f.scale,1.5,"scale");eq(last.bg,.8,"background alpha")
+eq(last.text,.4,"title alpha");eq(last.icon,.4,"icon alpha")
 local short=f.h;t.Show(string.rep("Long target zone reason alternative ",15),5)
 eq(f.h>short,true,"long content grows");eq(last.title:find("alternative",1,true)~=nil,true,"all context retained")
 f.scripts.OnUpdate(f,4);eq(f.shown,true,"not expired")
 t.Show("replacement",5);f.scripts.OnUpdate(f,2);eq(f.shown,true,"replacement restarts time")
 f.scripts.OnUpdate(f,3);eq(f.shown,false,"five-second lifetime")
-pos.point,pos.relPoint,pos.x,pos.y=nil,nil,nil,nil
-t.Show("a|b");eq(f.point[1]..f.point[4],"TOP-200","default place");eq(last.title,"a||b","no escape codes")
-t.Hide();eq(f.shown,false,"hidden")
+c.toastAlpha=0;t.Show("again");eq(last.bg,0,"zero draws no fill")
+eq(last.text,.4,"independent text alpha")
+eq(t.Move.Begin(),true,"Move placeholder");eq(f.strata,"TOOLTIP","Move renders above settings");eq(f.shown,true,"Move shows placeholder even without a live notice");eq(f.mouse,true,"Move receives mouse")
+f:SetPoint("TOP",{},"TOP",12,34);toggle()
+eq(pos.x,nil,"Escape cannot save");eq(f.strata,"HIGH","Cancel restores normal toast layer");eq(f.mouse,false,"Cancel restores mouse transparency")
+t.Move.Begin();f:SetPoint("TOP",{},"TOP",56,78);t.Move.Done();eq(pos.x,56,"Done persists anchor")
+c.toastLocked=true;eq(t.Move.Begin(),true,"legacy toast lock cannot block explicit Move");t.Move.Cancel()
+t.Reset();eq(pos.x,nil,"position reset");eq(c.toastAlpha,0,"reset keeps alpha");eq(c.toastScale,150,"reset keeps scale")
 H.done()

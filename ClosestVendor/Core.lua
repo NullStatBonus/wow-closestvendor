@@ -36,7 +36,7 @@ end
 local DB, CHAR, controller, timerArmed, panel, log, runMerchantParts
 local colorNote = "not registered" -- what Options said about the background colour control
 local buckets, trainerBuckets, auctionBuckets = {}, {}, {}
-local tracker, toast, notices, noticesWhy, windowDirty, skillCache, playerClass
+local tracker, toast, sampleToast, notices, noticesWhy, windowDirty, skillCache, playerClass
 local sampleToken, sampleKind = 0, nil
 
 -- Print to chat. "|" starts an escape code in chat, so it is doubled in the text.
@@ -428,6 +428,8 @@ local function normalize(cfg, existingUser)
         if ns.Status.Group(key) ~= key or not ns.Status.MODES[mode] then cfg.hudRow[key] = nil end
     end
     if ns.Presentation then ns.Presentation.Migrate(cfg, existingUser) end
+    if cfg.theme == nil then cfg.theme = "black" end
+    if type(cfg.look) ~= "table" then cfg.look = {} end -- LibThatThat's window look for this profile
     cfg.toastLocked = nil -- retired from the settings
 end
 
@@ -610,6 +612,7 @@ end
 local function clearNotices()
     if notices then notices.Cancel() end
     if toast then pcall(toast.Hide) end
+    if sampleToast then pcall(sampleToast.Hide) end
     if A.hideNotice then A.hideNotice() end
     if A.hideSamples then A.hideSamples() end
 end
@@ -617,7 +620,8 @@ end
 -- shared notice took the sound with it (a muted one stays silent).
 local function showCard(text, note, withSound, seconds)
     if not notices then
-        if toast then pcall(toast.Show, text, seconds) end
+        local own = note.type == "sample" and sampleToast or toast
+        if own then pcall(own.Show, text, seconds) end
         return
     end
     local sound
@@ -631,6 +635,7 @@ local function endShows()
     sampleToken = sampleToken + 1 -- a running preview's timer now does nothing
     if controller and controller.StopDemo then controller.StopDemo() end
     if tracker and tracker.Move then tracker.Move.Cancel() end
+    if toast then toast.Move.Cancel() end
     clearNotices()
     if sampleKind then
         sampleKind = nil
@@ -668,6 +673,7 @@ end
 
 -- A window setting changed (scale, opacity, text opacity, colour, lock, a row mode): apply it and redraw at once.
 local function applyWindow()
+    if toast then pcall(toast.Apply); pcall(sampleToast.Apply) end
     if not tracker then return end
     pcall(tracker.Apply)
     refreshWindow()
@@ -862,7 +868,10 @@ local function reportText()
             c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers),
     }
     header[#header + 1] = "presentation style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
-    header[#header + 1] = "notices: " .. (notices and "shared" or "own toast, shared notices unavailable: " .. tostring(noticesWhy))
+    local card, kinds = {}, ns.Presentation.KEYS
+    for _, part in ipairs({ "background-opacity", "text-opacity", "scale" }) do card[#card + 1] = part .. " " .. tostring(kinds["appearance.toast." .. part].get(c)) .. "%" end
+    header[#header + 1] = "notices: " .. (notices and "shared" or "own toast, shared notices unavailable: " .. tostring(noticesWhy)) .. "; " .. table.concat(card, ", ")
+    header[#header + 1] = "theme: " .. (ns.Notices.themes and ns.Notices.themes.Selected() .. (ns.Notices.themes.Joined() and " (all addons)" or " (own)") or "unavailable")
     header[#header + 1] = "CheckThat: " .. (ns.CheckThat and ns.CheckThat.Status() or "not detected")
     header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false)
     local lib = ns.LTTProvider and ns.LTTProvider(14, "VersionReport")
@@ -893,14 +902,24 @@ end
 -- a run end turns them off, and a login with no run open restores what a run left on.
 local runStarted, runEnded, runGone
 -- Shared notices follow the profile. An old toast place moves over the first time a profile is used.
-local function joinNotices()
+-- op and key name the profile change, if any: a copied, new or reset profile takes its notice settings along.
+local function joinNotices(op, key)
     if not notices then return end
     local profiles = ns.Options.profiles
-    local ok, err = pcall(notices.Join, profiles and profiles.key(), CHAR.toast, CHAR.cfg.toastScale)
+    local ok, err = pcall(function()
+        local scope = profiles and profiles.key()
+        if op == "copy" then notices.Copy(key) elseif op == "create" or op == "reset" then notices.Forget(scope) end
+        notices.Join(scope, CHAR.toast, CHAR.cfg)
+    end)
     if not ok then log.Add("FAILED: shared notices: " .. tostring(err)) end
 end
 
 local function setupNotices()
+    local themed, themes, reason = pcall(ns.Notices.Themes, { saved = DB, cfg = function() return CHAR.cfg end, changed = noteSettingsSoon,
+        applied = function() if tracker then pcall(tracker.Apply) end end })
+    if not themed or not themes then log.Add("themes unavailable: " .. tostring(themed and reason or themes)) end
+    ns.Notices.themes = themed and themes or nil
+    ns.Options.themes = ns.Notices.themes
     local joined, source, why = pcall(ns.Notices.New, { saved = DB, log = function(msg) log.Add(msg) end })
     if joined and source then
         notices = source
@@ -908,19 +927,36 @@ local function setupNotices()
     else
         noticesWhy = joined and why or source
         log.Add("shared notices unavailable: " .. tostring(noticesWhy))
-        toast = A.createToast({ pos = CHAR.toast, name = "ClosestVendorToast" })
+        toast = A.createToast({ cfg = CHAR.cfg, pos = CHAR.toast, name = "ClosestVendorToast", escape = A.escape })
+        sampleToast = A.createToast({ cfg = CHAR.cfg, pos = CHAR.toast, name = "ClosestVendorSampleToast" })
     end
-    ns.Options.OpenNotices = notices and notices.OpenSettings
+    ns.Options.notices, ns.Presentation.notices = notices, notices
     ns.Options.Sample = function(title, text)
         clearNotices()
         if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
         else showCard(text, { type = "sample", title = title, detail = text, temporary = true }) end
     end
+    -- kind is "hud", or "toast" for the own toast of an older provider.
+    ns.Options.Move = function(kind)
+        sampleToken = sampleToken + 1; sampleKind = nil
+        clearNotices()
+        if tracker then pcall(tracker.Demo, nil) end
+        if tracker and tracker.Move then tracker.Move.Cancel() end
+        if toast then toast.Move.Cancel() end
+        local target = kind == "toast" and toast or tracker
+        if not (target and target.Move and target.Move.Begin()) then say(kind == "hud" and L["Unlock the position before moving; the surface must be available."] or L["The toast surface is not available on this client."]) end
+    end
+    ns.Options.Reset = function(kind)
+        local target = kind == "toast" and toast or tracker
+        if target and target.Move then target.Move.Cancel() end
+        if target then pcall(target.Reset) end
+    end
 end
 
 local function start()
     if ns.Profiles then
-        ns.Options.profiles,ns.Options.profileReason=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap)
+        ns.Options.profiles,ns.Options.profileReason=ns.Profiles.New(DB,CHAR,A.profileKey(),firstCharacter,normalize,beforeSwap,afterSwap,
+            function(key) if notices then notices.Forget(key) end end)
     end
     log.Add("---- login ----")
     if CHAR.realSettings then
@@ -1001,8 +1037,8 @@ local function start()
     if not ok then colorNote = "settings page failed: " .. tostring(category) end
     panel = ok and category or nil
     -- So is the status window: a client whose frames differ only loses the window.
+    setupNotices() -- first: the status window takes the theme when it is built
     buildWindow()
-    setupNotices()
     ns.Options.Run = function(cmd) SlashCmdList["CLOSESTVENDOR"](cmd) end
     ns.Options.DebugEnabled = log.Enabled
     ns.Options.Version = function() return A.clientInfo().addon end
@@ -1014,17 +1050,6 @@ local function start()
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
     ns.Options.PreviewColor = function(rgb)
         if tracker then tracker.Apply(rgb) end
-    end
-    ns.Options.Move = function()
-        sampleToken = sampleToken + 1; sampleKind = nil
-        clearNotices()
-        if tracker then pcall(tracker.Demo, nil) end
-        if tracker and tracker.Move then tracker.Move.Cancel() end
-        if not (tracker and tracker.Move and tracker.Move.Begin()) then say(L["Unlock the position before moving; the surface must be available."]) end
-    end
-    ns.Options.Reset = function()
-        if tracker and tracker.Move then tracker.Move.Cancel() end
-        if tracker then pcall(tracker.Reset) end
     end
     touchWindow()
     -- Last, and guarded: a fault in the test-runner integration never stops the addon from starting.
@@ -1078,8 +1103,9 @@ beforeSwap = function()
     decisions.Close(POPUP_AMMO); decisions.Close(POPUP_REAGENTS)
     decisions.Close("CLOSESTVENDOR_CLEAR_LOG"); decisions.Close("CLOSESTVENDOR_SAMPLE")
 end
-afterSwap = function()
-    joinNotices()
+afterSwap = function(op, key)
+    joinNotices(op, key)
+    if ns.Notices.themes then ns.Notices.themes.Refresh() end
     if ns.Options.Refresh then ns.Options.Refresh() end
     refreshNav()
     evaluate()

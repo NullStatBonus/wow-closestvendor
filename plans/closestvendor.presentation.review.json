@@ -95,10 +95,18 @@
       "live": "The status window stays in one piece and no art shows through its rows.",
       "window": "tracker"
     },
-    "cv.s35.1": {
+    "cv.s34.10": {
       "place": "here",
       "after": [
         "cv.s34.9"
+      ],
+      "live": "The Settings window changes to each theme and all text stays readable.",
+      "window": "settings"
+    },
+    "cv.s35.1": {
+      "place": "here",
+      "after": [
+        "cv.s34.10"
       ],
       "scenario": "presentation",
       "check": "settings restored"

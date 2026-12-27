@@ -14,7 +14,7 @@ ns.Commands = M
 
 -- Allowed whole-number range of each threshold: used by the commands and the settings panel.
 M.LIMITS = { bag = { 0, 200 }, dur = { 1, 100 }, ammo = { 0, 2000 }, trade = { 0, 300 }, reagent = { 1, 40 }, food = { 1, 40 }, water = { 1, 40 }, petFood = { 1, 40 },
-    hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 20, 100 }, reagentBuyTarget = { 0, 100 } }
+    toastScale = { 50, 200 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 20, 100 }, reagentBuyTarget = { 0, 100 } }
 
 -- Chat treats "|" as an escape character, so no printed line may contain one.
 local HELP = {
@@ -358,9 +358,11 @@ function M.Run(cfg, msg, class, itemName)
         local key, value = rest:match("^(%S+)%s*(.-)$")
         local e = key and P.KEYS[key]
         if not e then return { L["Use /cvn help appearance for supported setting keys."] }, { "read" } end
+        local shared = P.Shared(key)
+        if cmd == "get" and value == "" and shared then return { L["%s = %s (All compatible addons)"]:format(key, P.Value(cfg, key)) }, { "read" } end
         if cmd == "get" and value == "" then return { L["%s = %s (Active profile)"]:format(key, P.Value(cfg, key)) }, { "read" } end
         if cmd == "set" and P.Set(cfg, key, value) then
-            return { L["%s = %s"]:format(key, P.Value(cfg, key)) }, { "refresh" }
+            return { (shared and L["%s = %s for the notices of all compatible addons"] or L["%s = %s"]):format(key, P.Value(cfg, key)) }, { "refresh" }
         end
         if cmd == "get" then return { L["Use /cvn get %s with no additional arguments."]:format(key) }, { "read" } end
         return { L["Use /cvn set %s %s."]:format(key, P.Choices(e)) }, { "read" }

@@ -32,7 +32,7 @@ local function boot(opts, class, cfg)
             end}
         end} end
     end
-    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Commands","Shared","Options"}) do
+    for _, name in ipairs({"Reagents","Supplies","Nav","Status","Presentation","Notices","Commands","Shared","Options"}) do
         local chunk = assert(loadfile("ClosestVendor/"..name..".lua")); setfenv(chunk,env); chunk("ClosestVendor", ns)
     end
     cfg = cfg or {bagThreshold=2,bagEnabled=true,hudAlpha=37,hudRow={},suppliesEnabled=true,reagentsEnabled=true}
@@ -101,8 +101,7 @@ local hud=pages.appearance.args.hud.args
 local toast=pages.appearance.args.notices.args
 eq(hud["appearance.hud.locked"].order<hud["appearance.hud.scale"].order,true,"lock first")
 eq(hud["appearance.hud.background-opacity"].get(),37,"old alpha retained")
-for key in pairs(toast) do eq(key:find("appearance.toast",1,true),nil,"notices have no look of their own") end
-eq(toast.move,nil,"and no place of their own")
+eq(toast["appearance.toast.locked"],nil,"toast has no lock control")
 local runs={};ns.Options.Run=function(cmd) runs[#runs+1]=cmd end
 hud.preview.func();eq(runs[1],"preview hud","preview action")
 toast.preview.func();eq(runs[#runs],"preview notice","one notification preview")
@@ -145,15 +144,13 @@ do
     eq(v()["lsm:Gone"],"Gone (sound pack)","a saved but missing sound still shows by name")
     c.remindSound="none"
 end
-c.notificationStyle="toast";eq(toast.shared.hidden(),false,"Shared notices offered for Toast")
-eq(toast.shared.disabled(),true,"but not without shared notices")
-local opened=0;ns.Options.OpenNotices=function() opened=opened+1 end
-eq(toast.shared.disabled(),false,"available");toast.shared.func();eq(opened,1,"opens the shared window")
+c.notificationStyle="toast";eq(toast["appearance.toast.scale"].hidden(),false,"Toast look shown for Toast")
 eq(toast.warningLook.hidden(),true,"no Warning note for Toast")
-c.notificationStyle="warning";eq(toast.shared.hidden(),true,"Shared notices hidden for Warning")
+c.notificationStyle="warning";eq(toast["appearance.toast.scale"].hidden(),true,"Toast look hidden for Warning")
+eq(tostring(toast.move.hidden())..","..tostring(toast.reset.hidden()),"true,true","Toast position hidden for Warning")
 eq(toast.warningLook.hidden(),false,"Warning explains why")
 c.notificationStyle="toast"
-local moved;ns.Options.Move=function() moved=true end;hud.move.func();eq(moved,true,"the status window can move")
+local move;ns.Options.Move=function(k) move=k end;toast.move.func();eq(move,"toast","separate Move target")
 local color=hud.color;color.func();local pick=picker();pick[4](1,0,.5);eq(c.hudColor,"ff0080","guarded picker callback")
 pick[4](pick[1],pick[2],pick[3]);eq(c.hudColor,"000000","cancel restores original")
 ns.Options.Register(c,{},function()end,"MAGE");eq(r.registrations,1,"no duplicate registration")

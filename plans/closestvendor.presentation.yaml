@@ -216,6 +216,17 @@ sections:
     expect: The status window stays in one piece and no art shows through its rows. Press Pass.
     verify: [player]
     notes: Only the player sees how the client layers two addons.
+  - id: cv.s34.10
+    title: See a theme on the windows
+    setup: Close Settings.
+    action:
+      kind: manual
+      text: Press Run, choose another theme, then choose Black again.
+      commands:
+      - "/cvn settings theme"
+    expect: The Settings window changes to each theme and all text stays readable. Press Pass.
+    verify: [player]
+    notes: Only the player sees how the client draws a theme.
 - id: s35
   title: Finish
   steps:

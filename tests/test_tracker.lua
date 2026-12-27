@@ -25,7 +25,7 @@ local function frame(_,name)
     return setmetatable(f,{__index=function(_,k) if k:match("^%u") then return function() end end end})
 end
 local env=setmetatable({UIParent={},CreateFrame=frame,InCombatLockdown=function() return false end},{__index=_G})
-for _,name in ipairs({"Status","Move","Tracker"}) do
+for _,name in ipairs({"Status","Move","Notices","Tracker"}) do
     local run=assert(loadfile("ClosestVendor/"..name..".lua"))
     setfenv(run,env)
     run("ClosestVendor",ns)

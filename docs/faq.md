@@ -16,7 +16,7 @@ Edge cases, limitations, and how to report a problem.
 
 **Why did settings change on another character?** Both characters may use the same profile. Open `/cvn settings profiles`. Choose **Switch profile** to use your personal settings, then **Copy From** if you want an independent copy.
 
-**Where are the toast size, opacity and position settings?** Open **Appearance → Notifications** and press **Shared notices**. That window sets the notices of all your addons. A toast that you moved before keeps its place. Set the size and opacity again if you changed them.
+**Where are the toast size, opacity and position settings?** Open **Appearance → Notices**. A toast that you moved or changed keeps its place, size and opacity. Choose **Only this addon** or **All compatible addons** before you change them.
 
 **Why is Profiles unavailable?** CheckThat locks profile edits while test settings are active. Finish the run first. Outside a run, use `/cvn testsettings off` to restore your settings. If the game cannot identify your character, use `/reload` and try again. If the saved profile cannot load, keep your saved variables and use `/cvn log` to report the problem. Reinstall the complete package if its bundled LibThatThat 1.0.17 files are missing.
 

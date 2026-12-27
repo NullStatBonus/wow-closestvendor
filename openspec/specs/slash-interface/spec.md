@@ -22,7 +22,7 @@ The addon SHALL expose settings, status, help, demo, preview, typed get/set, deb
 
 #### Scenario: Explicit pages
 - **WHEN** settings is used with no page or a case-insensitive page slug
-- **THEN** no page opens Home; valid slugs match settings-interaction; status-window opens the Status window tab and notifications opens the Notifications tab of Appearance; invalid pages list valid choices without writes
+- **THEN** no page opens Home; valid slugs match settings-interaction; status-window opens the Status window tab and notifications opens the Notices tab and theme opens the Theme tab of Appearance; invalid pages list valid choices without writes
 
 #### Scenario: Topic help and status
 - **WHEN** help or status is requested
@@ -74,6 +74,9 @@ The initial public registry SHALL provide the keys, types, bounds, defaults and 
 | appearance.hud.text-opacity | integer 20–100 | 100 | character |
 | appearance.hud.scale | integer 50–200 | 100 | character |
 | appearance.hud.locked | boolean on/off | off | character |
+| appearance.toast.background-opacity | integer 0–100 | 100 | character |
+| appearance.toast.text-opacity | integer 0–100 | 100 | character |
+| appearance.toast.scale | integer 50–200 | 100 | character |
 
 ### Requirement: Reagent names in the game language
 `/cvn reagent on|off <name>` SHALL accept the game's own item name as well as the English name, and `/cvn reagent` replies and `/cvn reagents` SHALL print the game's name when the game has it.

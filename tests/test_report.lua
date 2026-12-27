@@ -19,6 +19,7 @@ function ns.LTTProvider(minimum)
         end}
     end},active
 end
+assert(loadfile("ClosestVendor/Notices.lua"))("ClosestVendor",ns)
 assert(loadfile("ClosestVendor/Report.lua"))("ClosestVendor",ns)
 eq(ns.Report.Show("first"),true,"opens")
 ns.Report.Show("second")

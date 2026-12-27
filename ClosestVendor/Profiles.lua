@@ -15,7 +15,7 @@ local function snapshot(source)
     return result
 end
 
-function P.New(db,char,character,first,normalize,before,after)
+function P.New(db,char,character,first,normalize,before,after,removed)
     if not character then
         return nil,L["Could not identify this character. Reload the interface and try again."]
     end
@@ -86,6 +86,7 @@ function P.New(db,char,character,first,normalize,before,after)
         if op=="delete" then
             if not state.deletable[key] then return false,stale end
             saved[key]=nil
+            if removed then removed(key) end
             return true
         end
         local target=active
@@ -114,7 +115,7 @@ function P.New(db,char,character,first,normalize,before,after)
         if target~=active then api.save() end
         ns.Commands.LoadSettings(char,nextSettings)
         active,assigned[character],saved[target]=target,target,nextSettings
-        after()
+        after(op,key)
         return true
     end
     return api

@@ -7,16 +7,18 @@ function ns.Tracker.New(env)
     local cfg, pos = env.cfg, env.pos
     -- Unpainted root owns the saved position and the client's Escape registration.
     local f = CreateFrame("Frame",env.escape and "ClosestVendorTracker",UIParent)
-    local panel, surface = lib.NewPanel(f, {0,0,0})
+    -- Everything inside hangs off the panel, so it takes the theme of the panel.
+    local style = ns.Notices.PanelStyle()
+    local panel, surface = lib.NewPanel(f, not style and {0,0,0} or nil, style)
     panel:SetAllPoints()
     local self = {frame=f}
     local moving, escape, controls
     local demo
-    local header = assert(lib.NewForm(f,{
+    local header = assert(lib.NewForm(panel,{
         {heading=L["Closest Vendor"],rule=false},
         {description=L["Preview"],visible=function() return demo~=nil end},
     },nil,{headings="rule"}))
-    local gear = assert(lib.NewControl(f, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
+    local gear = assert(lib.NewControl(panel, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
         run=function() env.openSettings() end}))
     self.title, self.gear = header.frame, gear
     header.frame:SetPoint("TOPLEFT",8,-8)
@@ -63,7 +65,7 @@ function ns.Tracker.New(env)
         if secondary then env.choose(row,self.list.Anchor(id,"secondary"))
         else env.go(row) end
     end
-    self.list = assert(lib.NewTracker(f,{search=false,fit=true,rowHeight=20,
+    self.list = assert(lib.NewTracker(panel,{search=false,fit=true,rowHeight=20,
         onDragStart=function() return startDrag(true) end, onDragStop=stopDrag,
         items=function() return items end, selected=function() return nil end,
         select=function(id) activate(id) end, secondary=function(id) activate(id,true) end}))
@@ -109,6 +111,9 @@ function ns.Tracker.New(env)
         gear.frame:SetScale(gearScale)
         gear.frame:SetPoint("TOPRIGHT",-8/gearScale,-8/gearScale)
         local r,g,b = ns.Status.Color(cfg.hudColor)
+        -- Black is the default, so it follows the theme. A color the player set wins.
+        local _, fill = ns.Notices.PanelStyle()
+        if fill and r==0 and g==0 and b==0 then r,g,b=unpack(fill) end
         if type(preview)=="table" then r,g,b=unpack(preview) end
         surface.fill:SetColorTexture(r or 0,g or 0,b or 0,1)
         local bg = math.max(0,math.min(100,tonumber(cfg.hudAlpha) or 80))/100
@@ -145,7 +150,7 @@ function ns.Tracker.New(env)
             self.Demo(nil)
             if env.moveEnded then env.moveEnded() end
         end})
-    controls = assert(lib.NewForm(f,{{actions={{title=L["Done"],run=self.Move.Done},
+    controls = assert(lib.NewForm(panel,{{actions={{title=L["Done"],run=self.Move.Done},
         {title=L["Cancel"],run=self.Move.Cancel}}}}))
     controls.frame:SetPoint("TOP",f,"BOTTOM",0,-4)
     controls.Refresh(240)

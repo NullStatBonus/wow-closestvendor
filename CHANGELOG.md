@@ -2,14 +2,14 @@
 
 ## 1.18.0
 
-- **New: Shared notices.** Vendor routes and reminders now share one stack with your other addons.
-- New: Open **Appearance**, then **Notifications**, to change the place, size and opacity of notices.
+- **New: Shared notices.** Vendor routes and reminders can now share one stack with your other addons.
+- New: **Theme.** Choose a theme for the Closest Vendor windows, or one theme for all compatible addons.
+- New: **Notices.** Change the place, size and opacity of notices for this addon or for all compatible addons.
+- Changed: A toast that you moved or changed keeps its place, size and opacity.
 - Changed: A notice shows the vendor, the distance and the reason. Chat still shows the other choice.
 - Changed: Reminders that start together now show together. Before, you saw only the last one.
-- Changed: A toast that you moved stays in its place. Its old size and opacity do not move over.
 - Changed: **Library.** Closest Vendor now includes LibThatThat 1.0.21.
 - Fixed: Art from other addons could show through the status window. The window now stays in one piece.
-- Removed: The toast opacity, scale, **Move** and **Reset position** settings. **Shared notices** replaces them.
 
 ## 1.17.6
 

@@ -177,7 +177,7 @@ Closest Vendor SHALL keep notification audio choices on Sound only. The visual s
 
 #### Scenario: Show a visual example
 - **WHEN** a player chooses Silent and opens Notifications
-- **THEN** Show sample uses the selected Toast or Warning, with the Shared notices button visible only for Toast
+- **THEN** Show sample uses the selected Toast or Warning, with the shared notice settings visible only for Toast
 - **AND** closing the page or choosing another sample keeps the chosen cue and channel
 
 #### Scenario: Buy without reagent warnings
