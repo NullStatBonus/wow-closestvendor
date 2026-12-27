@@ -8,7 +8,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     local ns = ctx.ns
     local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewSoundPicker", "NewTracker", "NewCopyWindow")
     ctx.ok(lib, tostring(minor))
-    ctx.eq(minor,20,"active bundled provider")
+    ctx.ok(minor>=20,"the bundled provider, or a newer one from another addon")
     local cfg, o = ClosestVendorCharDB.cfg, ns.Options
     for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
         local ok,why = o.Open(o.APP,id)
