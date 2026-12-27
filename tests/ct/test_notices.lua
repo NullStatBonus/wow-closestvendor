@@ -187,6 +187,7 @@ ct.test("Appearance shows Theme, Notices, then its own tabs", BAGS, function(ctx
     ctx.slash("/cvn settings notifications")
     local f = o.window.frame
     ctx.ok(shows(f, "Show sample") and shows(f, "All addons and recent notices"), "own rows and shared settings")
+    ctx.ok(not shows(f, "Show a sample"), "one sample button")
     ctx.slash("/cvn set appearance.notification-style warning")
     ctx.advance(.1)
     ctx.ok(shows(f, "Show sample") and not shows(f, "All addons and recent notices"), "Warning hides the shared settings")
@@ -259,6 +260,7 @@ ct.test("one changed value brings the whole old look and place", { savedVariable
     cfg = { notificationStyle = "toast", toastScale = 120 }, toast = {} } } }, function(ctx)
     local l = ctx.ns.Options.notices.Look()
     ctx.ok(near(l.scale, 1.2) and near(l.opacity, 1) and near(l.textOpacity, 1) and near(l.iconOpacity, 1), "not the background of all notices")
+    ctx.eq(l.rows, 3, "a separate group starts at three")
     local own = ClosestVendorDB.notices.scopes[ctx.ns.Options.profiles.key()].own
     ctx.eq(own.point, "TOP"); ctx.ok(near(own.x, 0) and near(own.y, -200 * 1.2), "the old default place, in screen units: " .. own.y)
 end)
@@ -304,6 +306,7 @@ end)
 ct.test("windows start black, and a chosen theme follows the profile", function(ctx)
     local function themes() return ctx.ns.Notices.themes end
     ctx.eq(themes().Selected(), "black", "black as before")
+    ctx.eq(themes().choices[1].title, "Classic", "the same name as in other addons")
     ctx.eq(themes().Joined(), false, "the shared theme is off")
     ctx.ok(themes().Select("frostguard"))
     ctx.ok(themes().SetLook({ opacity = .7, scale = 1.1 }))

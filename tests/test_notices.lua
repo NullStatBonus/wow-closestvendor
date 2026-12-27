@@ -14,11 +14,10 @@ local lib = {
             Migrate = function(p) calls[#calls + 1] = { migrate = p or "none" }; return unpack(answers.migrate or { true }) end,
             Release = function() calls[#calls + 1] = "release" end,
             CopyScope = function(s) calls[#calls + 1] = "copy " .. s end, ForgetScope = function(s) calls[#calls + 1] = "forget " .. s end,
-            Look = function() return {} end, SetLook = function() return true end,
+            Look = function() return { shared = not answers.detached } end, SetLook = function() return true end,
             SettingsTab = not answers.early and function() return {} end or nil,
         }, answers.register
     end,
-    NoticeSettings = function() return { Get = function() return { sources = { ClosestVendor = { detached = answers.detached } } } end } end,
     CapturePosition = function() if answers.spot == false then return nil, "position" end return { point = "TOP", x = 1, y = 2 } end,
 }
 local minimum
@@ -48,7 +47,7 @@ eq(calls[2].migrate.locked, nil, "the old toast had no lock"); eq(calls[2].migra
 n.Join("Look", {}, { toastScale = 150, toastAlpha = 0, toastTextAlpha = 60 }); local look = table.remove(calls).migrate
 eq(look.scale, 1.5, "scale"); eq(look.opacity, 0, "opacity"); eq(look.textOpacity, .6, "text"); eq(look.iconOpacity, .6, "icons dimmed with the text before"); eq(look.x, 1, "with the old default place")
 n.Join("One", {}, { toastScale = 150 }); look = table.remove(calls).migrate
-eq(look.opacity, 1, "a changed look moves whole"); eq(look.textOpacity, 1, "with its defaults")
+eq(look.opacity, 1, "a changed look moves whole"); eq(look.rows, nil, "the number at once stays with the library"); eq(look.textOpacity, 1, "with its defaults")
 n.Copy("A"); eq(table.remove(calls), "copy A", "copy"); n.Forget("B"); eq(table.remove(calls), "forget B", "forget")
 eq(n.InStack(), true, "in the stack"); answers.detached = true; eq(n.InStack(), false, "own group"); answers.detached = nil
 n.Join(nil, { point = "TOP" }, {}); eq(#calls, 2, "test settings move nothing"); eq(scope ~= "Main", true, "and use their own set")

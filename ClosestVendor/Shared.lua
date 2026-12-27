@@ -154,7 +154,7 @@ local function noticeTab(lib,o)
         {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
         {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
     local sample=samples[1]
-    return assert(o.notices.SettingsTab({id="notifications",strings=L,scope=scopeFor(o),
+    return assert(o.notices.SettingsTab({id="notifications",strings=L,sample=false,scope=scopeFor(o),
         visible=function() return not warning() end,
         before={
             {description=args.styleHelp.name},

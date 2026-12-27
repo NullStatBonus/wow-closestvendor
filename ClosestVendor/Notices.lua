@@ -39,6 +39,7 @@ function N.Themes(env)
     local lib = ns.LTTProvider(21, "NewThemes")
     if not lib then return end
     local themes, why = lib.NewThemes({ id = "ClosestVendor", addon = L["Closest Vendor"], saved = env.saved,
+        strings = { classic = L["Classic"] },
         look = function() return env.cfg().look end,
         get = function() return env.cfg().theme end,
         set = function(id) env.cfg().theme = id; if env.changed then env.changed() end return true end,
@@ -98,11 +99,7 @@ function N.New(env)
     function self.Copy(from) source.CopyScope(from) end
     function self.Forget(scope) source.ForgetScope(scope) end
     -- Is the addon in the stack of all compatible addons? A look change then changes them all.
-    local settings = lib.NoticeSettings("ClosestVendor", { saved = env.saved })
-    function self.InStack()
-        local all = settings and settings.Get()
-        return all ~= nil and all.sources.ClosestVendor.detached ~= true
-    end
+    function self.InStack() return source.Look().shared == true end
     self.Look, self.SetLook, self.SettingsTab = source.Look, source.SetLook, source.SettingsTab
     return self
 end
