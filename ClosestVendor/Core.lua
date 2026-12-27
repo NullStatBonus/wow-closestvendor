@@ -36,7 +36,7 @@ end
 local DB, CHAR, controller, timerArmed, panel, log, runMerchantParts
 local colorNote = "not registered" -- what Options said about the background colour control
 local buckets, trainerBuckets, auctionBuckets = {}, {}, {}
-local tracker, toast, sampleToast, windowDirty, skillCache, playerClass
+local tracker, toast, notices, noticesWhy, windowDirty, skillCache, playerClass
 local sampleToken, sampleKind = 0, nil
 
 -- Print to chat. "|" starts an escape code in chat, so it is doubled in the text.
@@ -608,16 +608,29 @@ end
 -- notification, live or sample, Toast or Warning. endShows also stops a running demo (its previous
 -- waypoint comes back) or preview, cancels Move and brings back the real status window rows.
 local function clearNotices()
+    if notices then notices.Cancel() end
     if toast then pcall(toast.Hide) end
-    if sampleToast then pcall(sampleToast.Hide) end
     if A.hideNotice then A.hideNotice() end
     if A.hideSamples then A.hideSamples() end
+end
+-- One notice card, shared with other addons, or the own toast without shared notices. True when the
+-- shared notice took the sound with it (a muted one stays silent).
+local function showCard(text, note, withSound, seconds)
+    if not notices then
+        if toast then pcall(toast.Show, text, seconds) end
+        return
+    end
+    local sound
+    if withSound then
+        local id, file = ns.Supplies.SoundId(CHAR.cfg.remindSound)
+        if id then sound = { [file and "file" or "id"] = id, channel = A.soundChannel(CHAR.cfg.soundChannel) } end
+    end
+    return notices.Show(note, sound, seconds)
 end
 local function endShows()
     sampleToken = sampleToken + 1 -- a running preview's timer now does nothing
     if controller and controller.StopDemo then controller.StopDemo() end
     if tracker and tracker.Move then tracker.Move.Cancel() end
-    if toast then toast.Move.Cancel() end
     clearNotices()
     if sampleKind then
         sampleKind = nil
@@ -655,8 +668,6 @@ end
 
 -- A window setting changed (scale, opacity, text opacity, colour, lock, a row mode): apply it and redraw at once.
 local function applyWindow()
-    if toast then pcall(toast.Apply) end
-    if sampleToast then pcall(sampleToast.Apply) end
     if not tracker then return end
     pcall(tracker.Apply)
     refreshWindow()
@@ -851,9 +862,9 @@ local function reportText()
             c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers),
     }
     header[#header + 1] = "presentation style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
-    header[#header + 1] = ("toast: background %s%%, text/icons %s%%, scale %s%%, position %s/%s/%s/%s"):format(tostring(c.toastAlpha),tostring(c.toastTextAlpha),tostring(c.toastScale),tostring(CHAR.toast.point),tostring(CHAR.toast.relPoint),tostring(CHAR.toast.x),tostring(CHAR.toast.y))
+    header[#header + 1] = "notices: " .. (notices and "shared" or "own toast, shared notices unavailable: " .. tostring(noticesWhy))
     header[#header + 1] = "CheckThat: " .. (ns.CheckThat and ns.CheckThat.Status() or "not detected")
-    header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false) .. ", toast " .. tostring(toast and toast.Move.active or false)
+    header[#header + 1] = "Move: hud " .. tostring(tracker and tracker.Move and tracker.Move.active or false)
     local lib = ns.LTTProvider and ns.LTTProvider(14, "VersionReport")
     if lib then header[#header+1] = lib.VersionReport(ns.LibThatThatPins) end
     return ns.Log.Report(header, log.Entries(), log.Enabled(), log.shared and log.shared.Lines())
@@ -881,6 +892,31 @@ end
 -- The CheckThat run handlers (set after swapTestSettings below): a run start turns test settings on once,
 -- a run end turns them off, and a login with no run open restores what a run left on.
 local runStarted, runEnded, runGone
+-- Shared notices follow the profile. An old toast place moves over the first time a profile is used.
+local function joinNotices()
+    if not notices then return end
+    local profiles = ns.Options.profiles
+    local ok, err = pcall(notices.Join, profiles and profiles.key(), CHAR.toast, CHAR.cfg.toastScale)
+    if not ok then log.Add("FAILED: shared notices: " .. tostring(err)) end
+end
+
+local function setupNotices()
+    local joined, source, why = pcall(ns.Notices.New, { saved = DB, log = function(msg) log.Add(msg) end })
+    if joined and source then
+        notices = source
+        joinNotices()
+    else
+        noticesWhy = joined and why or source
+        log.Add("shared notices unavailable: " .. tostring(noticesWhy))
+        toast = A.createToast({ pos = CHAR.toast, name = "ClosestVendorToast" })
+    end
+    ns.Options.OpenNotices = notices and notices.OpenSettings
+    ns.Options.Sample = function(title, text)
+        clearNotices()
+        if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
+        else showCard(text, { type = "sample", title = title, detail = text, temporary = true }) end
+    end
+end
 
 local function start()
     if ns.Profiles then
@@ -938,13 +974,12 @@ local function start()
         trainerTiers = trainerTiers,
         auctionBuckets = auctionBuckets,
         say = say,
-        notify = function(text)
-            clearNotices() -- one notification at a time: the newest replaces any other, live or sample
-            if CHAR.cfg.notificationStyle == "toast" then
-                if toast then pcall(toast.Show, text, 5) end
-            else
-                A.screenMessage(text)
-            end
+        notify = function(text, note, quiet)
+            -- The newest request replaces any other notification, live or sample. A later reminder of
+            -- the same batch joins the first one in the shared stack.
+            if not quiet or CHAR.cfg.notificationStyle ~= "toast" or not notices then clearNotices() end
+            if CHAR.cfg.notificationStyle ~= "toast" then A.screenMessage(text) return end
+            return showCard(text, note, not quiet)
         end,
         playSound = playCue,
         zoneName = A.mapName,
@@ -967,10 +1002,7 @@ local function start()
     panel = ok and category or nil
     -- So is the status window: a client whose frames differ only loses the window.
     buildWindow()
-    if A.createToast then
-        toast = A.createToast({ cfg = CHAR.cfg, pos = CHAR.toast, name = "ClosestVendorToast", escape = A.escape })
-        sampleToast = A.createToast({ cfg = CHAR.cfg, pos = CHAR.toast, name = "ClosestVendorSampleToast" })
-    end
+    setupNotices()
     ns.Options.Run = function(cmd) SlashCmdList["CLOSESTVENDOR"](cmd) end
     ns.Options.DebugEnabled = log.Enabled
     ns.Options.Version = function() return A.clientInfo().addon end
@@ -980,29 +1012,19 @@ local function start()
     end
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
-    ns.Options.Sample = function(text)
-        if A.hideSamples then A.hideSamples() end
-        if sampleToast then sampleToast.Hide() end
-        if CHAR.cfg.notificationStyle == "warning" then A.sampleWarning(text, 5)
-        elseif sampleToast then sampleToast.Show(text, 5) end
-    end
     ns.Options.PreviewColor = function(rgb)
         if tracker then tracker.Apply(rgb) end
     end
-    ns.Options.Move = function(kind)
+    ns.Options.Move = function()
         sampleToken = sampleToken + 1; sampleKind = nil
-        if A.hideSamples then A.hideSamples() end
-        if sampleToast then pcall(sampleToast.Hide) end
+        clearNotices()
         if tracker then pcall(tracker.Demo, nil) end
-        local target = kind == "toast" and toast or tracker
         if tracker and tracker.Move then tracker.Move.Cancel() end
-        if toast then toast.Move.Cancel() end
-        if not (target and target.Move and target.Move.Begin()) then say(kind == "hud" and L["Unlock the position before moving; the surface must be available."] or L["The toast surface is not available on this client."]) end
+        if not (tracker and tracker.Move and tracker.Move.Begin()) then say(L["Unlock the position before moving; the surface must be available."]) end
     end
-    ns.Options.Reset = function(kind)
-        local target = kind == "toast" and toast or tracker
-        if target and target.Move then target.Move.Cancel() end
-        if target then pcall(target.Reset) end
+    ns.Options.Reset = function()
+        if tracker and tracker.Move then tracker.Move.Cancel() end
+        if tracker then pcall(tracker.Reset) end
     end
     touchWindow()
     -- Last, and guarded: a fault in the test-runner integration never stops the addon from starting.
@@ -1057,6 +1079,7 @@ beforeSwap = function()
     decisions.Close("CLOSESTVENDOR_CLEAR_LOG"); decisions.Close("CLOSESTVENDOR_SAMPLE")
 end
 afterSwap = function()
+    joinNotices()
     if ns.Options.Refresh then ns.Options.Refresh() end
     refreshNav()
     evaluate()
@@ -1212,7 +1235,6 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
             if token ~= sampleToken then return end
             sampleKind = nil
             if tracker then pcall(tracker.Demo, nil) end
-            if sampleToast then pcall(sampleToast.Hide) end
             if A.hideSamples then A.hideSamples() end
             refreshWindow()
         end
@@ -1229,8 +1251,11 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
             local text = L["Preview — Supply vendor (Elwynn Forest), 120 yards. Low food. Alternative: Repair vendor (Westfall), 240 yards."]
             if CHAR.cfg.notificationStyle == "warning" then
                 if A.sampleWarning then A.sampleWarning(text, 10) end
-            elseif sampleToast then pcall(sampleToast.Show, text, 10) end
-            playCue(CHAR.cfg.remindSound)
+                playCue(CHAR.cfg.remindSound)
+            elseif not showCard(text, { type = "sample", title = L["Preview: Supply vendor"],
+                    detail = L["Elwynn Forest · 120 yd. Low food."], temporary = true }, true, 10) then
+                playCue(CHAR.cfg.remindSound)
+            end
         end
         if kind == "prompt" then
             ask("CLOSESTVENDOR_SAMPLE", L["Preview — Navigate to the sample vendor? These buttons perform no gameplay action."],

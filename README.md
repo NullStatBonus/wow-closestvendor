@@ -64,7 +64,7 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 - **Status window** · Click the cog next to **Closest Vendor** to open settings. A red **! Low** label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
 - **Other vendors** · The recommended vendor starts selected. Compare up to four destinations and press **Set waypoint** to confirm. With NorgannonDB, known NPC titles appear beside names.
-- **Notifications** · Under **Appearance**, use the **Notifications** tab to preview a Toast or Warning. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
+- **Notifications** · Under **Appearance**, use the **Notifications** tab to choose Toast or Warning. Toasts share one stack with your other addons. **Shared notices** sets their place, size and opacity. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
 - **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup

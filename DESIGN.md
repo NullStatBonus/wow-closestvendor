@@ -155,11 +155,9 @@ Sections are **Waypoint**, **Inside instances** and **Auction house**. Each note
 
 Appearance has three LTT pages.
 
-1. **Notifications** — Style (Toast / Warning) and one Preview. With Toast: background opacity, text and icon opacity, scale, Move and Reset position. With Warning these are hidden, and one line explains that Warning has no appearance or position settings.
+1. **Notifications** — Style (Toast / Warning), an example and Show sample. With Toast: one button that opens Shared notices, where the player sets place, size and opacity for all addons. With Warning it is hidden, and one line explains that Warning has no appearance or position settings.
 2. **Status window** — Lock position, background opacity, text and icon opacity, scale, Preview, Move, Reset position, Background color, and one Show mode per row group (Ammo, Reagents, Supplies, Bag space, Durability, Professions).
 3. **Sound** — one control, **Notification sound**: Whisper ping (default), Minimap ping, Group invite, Ready check or None. Choosing one plays it. It applies to every notification. `/cvn sound <name>` sets the same value.
-
-Toast controls are disabled while On-screen notice (on Home) is off, with the reason. Preview and Move remain available.
 
 ### Advanced
 
@@ -177,16 +175,16 @@ A notification is a notification. Every route message (pin without asking, row c
 
 | Part | Toast (default) | Warning |
 | --- | --- | --- |
-| Panel | 280 wide; minimum height 40; pure black at background opacity | 800 × 40 frame, no fill |
-| Icon | 28 × 28 map icon, left inset 8, top inset 8 | None |
-| Title | **Closest Vendor**, left 44, top inset 8, width 228, neutral | None |
-| Message | Left 44, top 24, width 228; wraps | Centered, width 760; wraps |
-| Height | `max(40, 32 + messageHeight + 8)` | `max(40, messageHeight + 16)` |
-| Default anchor | TOP, x = 0, y = −200 | TOP, x = 0, y = −200 |
-| Strata | HIGH | HIGH |
+| Panel | 280 × 56 card in LibThatThat's shared stack | 800 × 40 frame, no fill |
+| Icon | Map icon | None |
+| Title | Vendor name or reminder, one line | None |
+| Message | Zone and distance, then the reason; two lines | Centered, width 760; wraps |
+| Default anchor | The shared stack, or the player's old toast place | TOP, x = 0, y = −200 |
 | Mouse | Transparent | Transparent |
 | Live lifetime | Five seconds | Five seconds |
-| Visible limit | One; a new notice replaces the old one | One |
+| Visible limit | One, except reminders of one check, which show together | One |
+
+The chat line keeps the full sentence with the other choice. `Toast.lua` is only the fallback for a provider without shared notices.
 
 Rules:
 
@@ -207,9 +205,6 @@ Use the same labels as KT wherever applicable:
 | Status window text and icon opacity | Integer 20–100 | 100 |
 | Status window scale | Integer 50–200; 100 is normal | 100 |
 | Status window Lock position | on/off | off |
-| Toast background opacity | Integer 0–100 | 100 |
-| Toast text and icon opacity | Integer 0–100 | 100 |
-| Toast scale | Integer 50–200; 100 is normal | 100 |
 
 Background opacity at zero draws nothing: no fill, border or texture, whatever the color. Text and icon opacity is independent and affects existing and newly created rows. CVN stores these as whole percentages.
 

@@ -178,9 +178,6 @@ Both ammo and reagent requests require a known gold-only price and batch size. A
 | `appearance.hud.text-opacity` | Whole numbers `20`–`100` | `100` |
 | `appearance.hud.scale` | Whole numbers `50`–`200` | `100` |
 | `appearance.hud.locked` | `on` or `off` | `off` |
-| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
-| `appearance.toast.text-opacity` | Whole numbers `20`–`100` | `100` |
-| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 
 Example:
 
@@ -207,7 +204,7 @@ Type `/cvn`, click the cog beside **Closest Vendor** on the status window, or op
 - **Restock** has tabs for **Ammo** (threshold, auto-buy, ask before buying, arrow/bullet grade), **Reagents** (threshold, per-reagent toggles, reagent buying toggle/ask/target count), and **Supplies** (per-item toggles and sliders 1–40 for food, water, pet food, plus the warlock Healthstone reminder). Controls that do not apply to your class are greyed out with a tooltip explaining why.
 - **Navigation:** Waypoint provider priority, dungeon/raid anchor (`Hearthstone` vs `Last position outside`), and Auction house routing.
 - **Appearance** has three tabs.
-  - **Notifications** · Choose **Toast** for a movable notice with a live preview, or **Warning** for centered game text.
+  - **Notifications** · Choose **Toast** for a card in the shared stack, or **Warning** for centered game text. **Shared notices** opens one window for the notices of all your addons. Set their place, size and opacity there, or mute an addon. A toast that you moved in an older version keeps its place.
   - **Status window:** **Size and position** groups **Lock position**, scale, background opacity, text/icon opacity, **Background color**, **Preview**, **Move**, and **Reset position**. **Row visibility** has per-group dropdowns (`Only when low`, `Always`, `Never`).
   - **Sound** · Choose Whisper ping (default), Minimap ping, Group invite, Ready check, Silent or a LibSharedMedia sound. Press **Play** to hear it. **Silent** corresponds to `/cvn sound none`. **Notifications → Show sample** demonstrates the selected style without sound.
   - **Sound channel** · Choose Master, Sound effects, Music, Ambience or Dialog. This profile setting applies to built-in and sound-pack cues. The default uses the game’s normal sound effects route. Master can play when sound effects are muted. Selecting a channel never plays a cue.

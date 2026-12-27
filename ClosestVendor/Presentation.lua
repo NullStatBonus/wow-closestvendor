@@ -3,8 +3,6 @@ local _, ns = ...
 local L = ns.L
 local P = { VERSION = 1, SPACE = 4, PAD = 8, CONTENT_PAD = 12, SECTION = 16 }
 ns.Presentation = P
-P.DEFAULTS = { notificationStyle = "toast", toastAlpha = 100, toastTextAlpha = 100,
-    toastScale = 100 }
 P.PAGES = { home = true, restock = true, ammo = true, reagents = true, supplies = true, navigation = true,
     appearance = true, sound = true, advanced = true, profiles = true, about = true,
     notifications = true, ["status-window"] = true }
@@ -16,9 +14,6 @@ P.KEYS = {
     ["appearance.hud.text-opacity"] = { storage = "hudTextAlpha", kind = "integer", limits = "hudTextAlpha", default = 100 },
     ["appearance.hud.scale"] = { storage = "hudScale", kind = "integer", limits = "hudScale", default = 100 },
     ["appearance.hud.locked"] = { storage = "hudLocked", kind = "boolean", default = false },
-    ["appearance.toast.background-opacity"] = { storage = "toastAlpha", kind = "integer", limits = "toastAlpha", default = 100 },
-    ["appearance.toast.text-opacity"] = { storage = "toastTextAlpha", kind = "integer", limits = "toastTextAlpha", default = 100 },
-    ["appearance.toast.scale"] = { storage = "toastScale", kind = "integer", limits = "toastScale", default = 100 },
 }
 for _, entry in pairs(P.KEYS) do
     local e = entry
@@ -62,12 +57,5 @@ end
 function P.Migrate(cfg, existingUser)
     if cfg.notificationStyle ~= "toast" and cfg.notificationStyle ~= "warning" then
         cfg.notificationStyle = existingUser and "warning" or "toast"
-    end
-    for k, v in pairs(P.DEFAULTS) do if cfg[k] == nil then cfg[k] = v end end
-    for key, e in pairs(P.KEYS) do
-        if key:match("appearance%.toast%.") then
-            local ok, value = P.Validate(e, cfg[e.storage])
-            if ok then cfg[e.storage] = value else cfg[e.storage] = e.default end
-        end
     end
 end

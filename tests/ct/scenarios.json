@@ -27,6 +27,7 @@
         "play available",
         "bag row",
         "restock opens",
+        "sample notice",
         "settings restored"
       ],
       "expectedAbsent": {
@@ -95,6 +96,7 @@
         "play available",
         "bag row",
         "restock opens",
+        "sample notice",
         "settings restored"
       ],
       "expectedAbsent": {

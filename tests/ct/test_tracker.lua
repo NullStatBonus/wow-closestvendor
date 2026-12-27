@@ -190,3 +190,15 @@ ct.test("real preview command leaves the live path idle",function(ctx)
     ctx.slash("/cvn preview hud")
     ctx.ok(not GetCurrentKeyBoardFocus())
 end)
+-- The tracker puts a shared panel inside its own frame, so the library leaves the stacking to it.
+ct.test("the status window stays in one piece beside other addons",function(ctx)
+    ctx.slash("/cvn hud row bags always")
+    ctx.advance(2)
+    local f=ClosestVendorTracker
+    ctx.ok(f:IsShown(),"status window shown")
+    ctx.ok(f:GetEffectivelyFlattensRenderLayers(),"another addon's art can show through")
+    ctx.ok(f:IsToplevel(),"a click does not bring it forward")
+    for _,child in ipairs({f:GetChildren()}) do
+        ctx.ok(child:GetEffectivelyFlattensRenderLayers(),"every part belongs to the piece")
+    end
+end)

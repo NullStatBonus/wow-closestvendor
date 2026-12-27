@@ -177,21 +177,18 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     local isWarning = function() return cfg.notificationStyle == "warning" end
     add(notices, "warningLook", { type = "description", fontSize = "small", hidden = function() return not isWarning() end,
         name = L["Warning uses the game's large centered text. It has no appearance or position settings."] })
-    local function surface(key, name)
-        local args, hidden
-        if key == "toast" then args, hidden = notices, isWarning
-        else args = {}; add(appearance, key, { type = "group", name = name, args = args }).order = 2 end
-        local function shown(opt) opt.hidden = hidden; return opt end
-        if key == "hud" then public(args, "appearance.hud.locked", L["Lock position"]) end
-        shown(public(args, "appearance." .. key .. ".background-opacity", L["Background opacity"], key == "toast" and off("autoNotice") or nil))
-        shown(public(args, "appearance." .. key .. ".text-opacity", L["Text and icon opacity"], key == "toast" and off("autoNotice") or nil))
-        shown(public(args, "appearance." .. key .. ".scale", L["Scale"], key == "toast" and off("autoNotice") or nil))
-        if key == "hud" then action(args, "preview", L["Preview"], function() run("preview hud") end) end
-        shown(action(args, "move", L["Move"], function() if O.Move then O.Move(key) end end)).desc = key == "hud" and L["Unlock the position before moving. Done saves; Cancel or Escape restores the starting position."] or L["Move the toast placeholder. Done saves; Cancel or Escape restores the starting position."]
-        shown(action(args, "reset", L["Reset position"], function() if O.Reset then O.Reset(key) end end))
-        return args
+    do -- the status window; notices have their own window in LibThatThat
+        local key, args = "hud", {}
+        add(appearance, key, { type = "group", name = L["Status window"], args = args }).order = 2
+        public(args, "appearance.hud.locked", L["Lock position"])
+        public(args, "appearance.hud.background-opacity", L["Background opacity"])
+        public(args, "appearance.hud.text-opacity", L["Text and icon opacity"])
+        public(args, "appearance.hud.scale", L["Scale"])
+        action(args, "preview", L["Preview"], function() run("preview hud") end)
+        action(args, "move", L["Move"], function() if O.Move then O.Move() end end).desc = L["Unlock the position before moving. Done saves; Cancel or Escape restores the starting position."]
+        action(args, "reset", L["Reset position"], function() if O.Reset then O.Reset() end end)
     end
-    local hud = surface("hud", L["Status window"])
+    local hud = appearance.hud.args
     if pickColor then
         action(hud, "color", L["Background color"], function()
             local r,g,b = ns.Status.Color(cfg.hudColor)
@@ -208,7 +205,10 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
             set = function(_, v) if not reason and ns.Status.MODES[v] then cfg.hudRow = cfg.hudRow or {}; cfg.hudRow[key] = v; onChange(); O.Refresh() end end })
     end
     gateAmmo(hud.rowammo)
-    surface("toast", L["Toast"])
+    local shared = action(notices, "shared", L["Shared notices"], function() if O.OpenNotices then O.OpenNotices() end end)
+    shared.hidden = isWarning
+    shared.disabled = function() return not O.OpenNotices end
+    shared.desc = L["Set the place, size and opacity of notices from all your addons."]
     add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account. Debug history stays with this character."] })
     add(advanced, "debug", { type = "toggle", name = L["Enable debug recording"],
         get = function() return O.DebugEnabled and O.DebugEnabled() or false end,
@@ -292,8 +292,6 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     intro(appearance, L["Choose how notifications look and sound, and how the status window looks."])
     intro(notices, L["Every route, reminder and test message is a notification. It shows in the style you choose and plays the sound you choose."])
     section(notices, "noticeHeading", L["Notifications"], "appearance.notification-style")
-    section(notices, "toastHeading", L["Toast"], "appearance.toast.background-opacity")
-    notices.toastHeading.hidden, notices.toastHeadingGap.hidden = isWarning, isWarning
     intro(hud, L["Keep useful counts and warnings on screen. Click a routable row to navigate, or choose below when each group of rows should appear."])
     section(hud, "positionHeading", L["Position"], "appearance.hud.locked")
     section(hud, "lookHeading", L["Appearance"], "appearance.hud.background-opacity")
@@ -307,8 +305,8 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
     context(notices, "styleHelp", L["Turn notifications on or off on Home. Set the sound on the Sound tab. Preview does not change your settings."], "appearance.notification-style")
     intro(soundPage, L["Choose the sound that plays with every notification. Press Play to test it. None is silent."])
     context(soundPage, "soundHelp", L["Routes and reminders use this sound when On-screen notice is on. Choose Silent to keep only the message."], "remindSound")
-    context(notices, "toastHelp", L["Move shows a placeholder. Select Done to save. Select Cancel or press Escape to discard changes. Reset position changes only the position."], "appearance.toast.background-opacity")
-    notices.toastHelp.hidden = isWarning
+    context(notices, "sharedHelp", L["Notices share one stack with your other addons. Open Shared notices to change their place, size and opacity."], "shared")
+    notices.sharedHelp.hidden = isWarning
     context(hud, "positionHelp", L["Lock position blocks Move, title dragging and Shift-dragging. Unlock to move; Done saves, while Cancel or Escape restores the starting position."], "appearance.hud.locked")
     context(hud, "lookHelp", L["Background and text dim independently. Background opacity zero removes the fill; black is the default color. Scale changes the window size."], "appearance.hud.background-opacity")
     context(hud, "actionHelp", L["Preview shows sample rows. Move shows a placeholder even when no live rows are visible. Reset position keeps your colors, opacity, scale and row choices."], "preview")
@@ -376,7 +374,7 @@ end
 local function prepare(page)
     if not O.tree then return false, O.failure end
     local lib, minor = ns.LTTProvider(17, "NewSettingsWindow", "NewForm", "NewFormPage", "NewFeaturePage", "NewFieldRow",
-        "NewControl", "NewStatus", "NewAppearanceEditor", "NewToastStack", "NewSoundPicker",
+        "NewControl", "NewStatus", "NewAppearanceEditor", "NewSoundPicker",
         "NewChoiceCards", "NewTabbedPage", "NewAbout", "LibraryVersions")
     if not lib then O.failure = minor; return false, minor end
     local provider=ns.LTTProvider(17,"NewProfilesPage")

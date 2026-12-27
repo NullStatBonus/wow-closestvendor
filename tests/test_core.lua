@@ -165,7 +165,7 @@ local function boot(opts)
             end} end
         end
     end
-    for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
+    for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Notices", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
         setmetatable(ns, nil)
         local chunk = assert(loadfile("ClosestVendor/" .. f .. ".lua"))
         setfenv(chunk, env)
@@ -946,7 +946,7 @@ do
     end
     local t = header()
     for _, part in ipairs({ "presentation style toast; sample off", "on-screen notice on",
-                            "toast: background 100%, text/icons 100%, scale 100%, position ", "Move: hud false, toast false" }) do
+                            "notices: own toast, shared notices unavailable: ", "Move: hud false" }) do
         eq(has(t, part), true, "presentation report contains '" .. part .. "'")
     end
     gp.free = 1; gp.onEvent("BAG_UPDATE_DELAYED")
@@ -2158,11 +2158,9 @@ g.env.SlashCmdList.CLOSESTVENDOR("hud row bags always")
 window(g).rows[1].scripts.OnClick()
 eq(named("ClosestVendorToast").shown,true,"a click shows the live toast")
 g.env.SlashCmdList.CLOSESTVENDOR("preview notice")
-eq(named("ClosestVendorToast").shown,false,"a preview replaces the live toast")
-eq(named("ClosestVendorSampleToast").shown,true,"and shows its sample")
+eq(named("ClosestVendorToast").shown,true,"a preview replaces it with a sample")
 window(g).rows[1].scripts.OnClick()
-eq(named("ClosestVendorSampleToast").shown,false,"a click replaces the sample toast")
-eq(named("ClosestVendorToast").shown,true,"with the live one")
+eq(named("ClosestVendorToast").shown,true,"a click replaces the sample with the live one")
 g.autoAccept=false;g.timers={}
 g.env.SlashCmdList.CLOSESTVENDOR("demo")
 local pinsInDemo=#g.tomtom
@@ -2179,10 +2177,9 @@ g=boot({tomtom=true});login(g);flush(g)
 local function named2(n) for _,f in ipairs(g.frames) do if f.name==n then return f end end end
 g.env.SlashCmdList.CLOSESTVENDOR("choice auto")
 g.env.SlashCmdList.CLOSESTVENDOR("preview notice")
-eq(named2("ClosestVendorSampleToast").shown,true,"a sample toast is up")
+eq(named2("ClosestVendorToast").shown,true,"a sample toast is up")
 g.free=0;g.onEvent("BAG_UPDATE_DELAYED")
 eq(named2("ClosestVendorToast").shown,true,"an automatic route shows its notification")
-eq(named2("ClosestVendorSampleToast").shown,false,"and replaces the sample")
 -- A cancelled clear request cannot clear diagnostic or gameplay data.
 g=boot();login(g);g.autoAccept=false
 g.env.SlashCmdList.CLOSESTVENDOR("debug on");g.onEvent("BAG_UPDATE_DELAYED")
@@ -3526,12 +3523,12 @@ do
     g = boot({ tomtom = true }); login(g); flush(g)
     g.env.SlashCmdList.CLOSESTVENDOR("set appearance.notification-style toast")
     g.env.SlashCmdList.CLOSESTVENDOR("preview notice")
-    eq(named3(g, "ClosestVendorSampleToast").shown, true, "a preview is showing")
+    eq(named3(g, "ClosestVendorToast").shown, true, "a preview is showing")
     g.autoAccept = false; g.timers = {}
     g.env.SlashCmdList.CLOSESTVENDOR("demo")
     local pins = #g.tomtom
     g.env.SlashCmdList.CLOSESTVENDOR("testsettings on")
-    eq(named3(g, "ClosestVendorSampleToast").shown, false, "the preview ends at the switch")
+    eq(named3(g, "ClosestVendorToast").shown, false, "the preview ends at the switch")
     for _ = 1, 10 do if #g.timers == 0 then break end table.remove(g.timers, 1)() end
     eq(#g.tomtom, pins, "the demo sets no more waypoints after the switch")
 

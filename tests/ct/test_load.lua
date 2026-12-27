@@ -13,7 +13,7 @@ ct.test("a fresh account loads with its modules, command and defaults", function
     end
     local state=ctx.ns.Options.profiles.read()
     ctx.eq(state.active,"Default","fresh character starts shared")
-    ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {},
+    ctx.same(ClosestVendorDB, { learned = {}, trainers = {}, auctioneers = {}, notices = ClosestVendorDB.notices,
         settingsProfiles={assigned={[state.character]="Default"},saved={Default={
             cfg=ClosestVendorCharDB.cfg,hud={},toast={}}}} }, "account data")
     ctx.eq(ClosestVendorCharDB.cfg.bagThreshold, 2, "bag threshold")

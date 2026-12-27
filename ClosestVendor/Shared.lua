@@ -50,23 +50,19 @@ local function audio(o,reflow)
     }
 end
 
-local function appearance(lib,o,parent,key,preview)
+local function appearance(lib,o,parent)
     local cfg = o.cfg
-    local hud = key=="hud"
     local keys={background="background-opacity",text="text-opacity",scale="scale",locked="locked"}
-    local function path(k) return "appearance."..key.."."..keys[k] end
+    local function path(k) return "appearance.hud."..keys[k] end
     local function range(k)
         local b=ns.Commands.LIMITS[ns.Presentation.KEYS[path(k)].limits]
-        return {min=b[1],max=b[2],step=1,exact=true,disabled=function()
-            if not hud and not cfg.autoNotice then return L["Turn on on-screen notices first."] end
-        end}
+        return {min=b[1],max=b[2],step=1,exact=true}
     end
     return assert(lib.NewAppearanceEditor(parent,{
-        fields={background=range("background"),text=range("text"),scale=range("scale"),
-            icon=false,color=hud and {} or false,locked=hud and {} or false},
+        fields={background=range("background"),text=range("text"),scale=range("scale"),icon=false,color={},locked={}},
         strings={background=L["Background opacity"],text=L["Text and icon opacity"],scale=L["Scale"],
             locked=L["Lock position"],color=L["Background color"]},
-        move=false,resetPosition=false,preview=preview,previewTitle=preview and L["Preview"],scope=scopeFor(o),pick=true,
+        move=false,resetPosition=false,scope=scopeFor(o),pick=true,
         previewColor=function(rgb,done) if done then o.PreviewColor() else o.PreviewColor(rgb) end end,
         get=function(k)
             if k=="color" then
@@ -82,66 +78,62 @@ local function appearance(lib,o,parent,key,preview)
     }))
 end
 
-local function surface(lib,o,parent,hud)
-    local cfg,key=o.cfg,hud and "hud" or "toast"
-    local function visible() return hud or cfg.notificationStyle~="warning" end
-    local items,preview={}
-    if hud then
-        items[#items+1]={description=o.tree.args.appearance.args.hud.args.intro.name}
-        items[#items+1]={heading=L["Size and position"]}
-        items[#items+1]={description=o.tree.args.appearance.args.hud.args.positionHelp.name}
-    else
-        items[#items+1]={description=o.tree.args.appearance.args.notices.args.styleHelp.name}
-        items[#items+1]={create=function(f)
+local function noticePage(lib,o,parent)
+    local cfg,args=o.cfg,o.tree.args.appearance.args.notices.args
+    local function warning() return cfg.notificationStyle=="warning" end
+    local function card() return not warning() end
+    local samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
+        {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
+        {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
+    local sample=samples[1]
+    return assert(lib.NewForm(parent,{
+        {description=args.styleHelp.name},
+        {create=function(f)
             return lib.NewChoiceCards(f,{
-                {id="toast",title=L["Toast"],description=L["Show a movable notice."]},
+                {id="toast",title=L["Toast"],description=L["Show a card in the shared stack."]},
                 {id="warning",title=L["Warning"],description=L["Show a centered warning."]}},
                 function(id) return cfg.notificationStyle==id end,
                 function(id) ns.Presentation.Set(cfg,"appearance.notification-style",id,o.changed);o.Refresh() end)
-        end}
-        local samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
-            {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
-            {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
-        local sample,stack=samples[1]
-        items[#items+1]={kind="choice",compact=true,title=L["Example"],choices=samples,
+        end},
+        {kind="choice",compact=true,title=L["Example"],choices=samples,
             get=function() return sample.id end,
             set=function(id)
                 for _,entry in ipairs(samples) do if entry.id==id then sample=entry end end
                 o.Refresh()
-            end}
-        items[#items+1]={visible=function() return not visible() end,
-            actions={{title=L["Show sample"],run=function() o.Sample(sample.text) end}}}
-        items[#items+1]={description=o.tree.args.appearance.args.notices.args.warningLook.name,
-            visible=function() return not visible() end}
-        preview=function(f,width)
-            stack=stack or assert(lib.NewToastStack(f,280,1))
-            local scale=(cfg.toastScale or 100)/100
-            local ink=(cfg.toastTextAlpha or 100)/100
-            stack.SetWidth(math.min(width,280*scale))
-            assert(stack.Render({ns.Toast.Item(sample.text)},(cfg.toastAlpha or 100)/100,ink,ink,{scale=scale}))
-            return stack.height
-        end
-    end
-    items[#items+1]={visible=visible,create=function(f) return appearance(lib,o,f,key,preview) end}
-    items[#items+1]={visible=visible,actions={
-        {title=L["Move"],run=function() o.Move(key) end,disabled=function()
-            if hud and cfg.hudLocked then return L["Unlock the position before moving."] end
-        end},
-        {title=L["Reset position"],run=function() o.Reset(key) end}}}
-    if hud then
-        local args=o.tree.args.appearance.args.hud.args
-        items[#items+1]={actions={{title=L["Preview"],run=args.preview.func}}}
-        items[#items+1]={heading=args.rowsHeading.name}
-        items[#items+1]={description=args.rowsHelp.name}
-        for _,group in ipairs(ns.Status.GROUPS) do
-            local opt=args["row"..group]
-            items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
-                disabled=function()
-                    if group=="ammo" then return o.AmmoReason() end
-                    if opt.disabled then return opt.desc end
-                end,
-                choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
-        end
+            end},
+        {actions={{title=L["Show sample"],run=function() o.Sample(sample.title,sample.text) end}}},
+        {description=args.warningLook.name,visible=warning},
+        {description=args.sharedHelp.name,visible=card},
+        {visible=card,actions={{title=args.shared.name,run=args.shared.func,disabled=function()
+            if args.shared.disabled() then return L["Shared notices are not available."] end
+        end}}},
+    }))
+end
+
+local function windowPage(lib,o,parent)
+    local cfg,args=o.cfg,o.tree.args.appearance.args.hud.args
+    local items={
+        {description=args.intro.name},
+        {heading=L["Size and position"]},
+        {description=args.positionHelp.name},
+        {create=function(f) return appearance(lib,o,f) end},
+        {actions={
+            {title=L["Move"],run=function() o.Move() end,disabled=function()
+                if cfg.hudLocked then return L["Unlock the position before moving."] end
+            end},
+            {title=L["Reset position"],run=function() o.Reset() end}}},
+        {actions={{title=L["Preview"],run=args.preview.func}}},
+        {heading=args.rowsHeading.name},
+        {description=args.rowsHelp.name},
+    }
+    for _,group in ipairs(ns.Status.GROUPS) do
+        local opt=args["row"..group]
+        items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
+            disabled=function()
+                if group=="ammo" then return o.AmmoReason() end
+                if opt.disabled then return opt.desc end
+            end,
+            choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
     end
     return assert(lib.NewForm(parent,items))
 end
@@ -266,7 +258,7 @@ function S.Page(lib,o,id,node,path)
                         return o.widgets.sound
                     end}},o.Refresh))
                 else
-                    widget=surface(lib,o,parent,id=="status-window")
+                    widget=(id=="status-window" and windowPage or noticePage)(lib,o,parent)
                     o.widgets[id]=widget
                 end
                 widget.frame:SetPoint("TOPLEFT")

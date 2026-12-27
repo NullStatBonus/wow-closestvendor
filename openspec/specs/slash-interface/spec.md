@@ -74,9 +74,6 @@ The initial public registry SHALL provide the keys, types, bounds, defaults and 
 | appearance.hud.text-opacity | integer 20–100 | 100 | character |
 | appearance.hud.scale | integer 50–200 | 100 | character |
 | appearance.hud.locked | boolean on/off | off | character |
-| appearance.toast.background-opacity | integer 0–100 | 100 | character |
-| appearance.toast.text-opacity | integer 0–100 | 100 | character |
-| appearance.toast.scale | integer 50–200 | 100 | character |
 
 ### Requirement: Reagent names in the game language
 `/cvn reagent on|off <name>` SHALL accept the game's own item name as well as the English name, and `/cvn reagent` replies and `/cvn reagents` SHALL print the game's name when the game has it.

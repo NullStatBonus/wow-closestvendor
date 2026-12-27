@@ -302,3 +302,10 @@ The live heading SHALL show only Closest Vendor. A separate Preview label SHALL 
 - **WHEN** a player changes the window scale between 50, 100 and 200 percent with a visible background
 - **THEN** the cog stays clear of the heading, shows a Settings tooltip and opens settings
 - **AND** the live row width stays constant in local units
+
+### Requirement: Status window stays in one piece
+The status window SHALL draw all of its parts as one piece beside other addon windows and SHALL come forward when the player clicks it.
+
+#### Scenario: Another addon overlaps
+- **WHEN** a frame of another addon on the same layer overlaps the status window
+- **THEN** no art of that addon shows between the background and the rows

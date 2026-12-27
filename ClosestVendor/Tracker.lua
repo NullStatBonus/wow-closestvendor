@@ -22,6 +22,9 @@ function ns.Tracker.New(env)
     header.frame:SetPoint("TOPLEFT",8,-8)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
+    -- The panel inside f shares its layer with other addons: draw the whole window in one piece.
+    f:SetToplevel(true)
+    f:SetFlattensRenderLayers(true)
     f:Hide()
 
     local function save()

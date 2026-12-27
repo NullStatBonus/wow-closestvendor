@@ -49,7 +49,7 @@ Stop tabbing out to look up where to repair, dump full bags, or restock mid-ques
 ![Closest Vendor Status Window, One-Click Prompt, and Toast Notification](https://raw.githubusercontent.com/NullStatBonus/wow-closestvendor/main/docs/images/ui-showcase.jpg)
 
 - **Compare vendors** · A red **! Low** label marks rows that need attention. Click a row for the closest destination. Use the borderless chevron on the right to compare distances and known NPC titles from optional NorgannonDB. The recommended vendor starts selected. Press **Set waypoint** to start navigation.
-- **Notification sounds** · Use the Notifications tab in Appearance to preview a Toast or Warning. Under Sound, choose Silent or select a game or sound-pack cue and its volume channel. Press Play to listen.
+- **Notification sounds** · Use the Notifications tab in Appearance to choose Toast or Warning. Toasts share one stack with your other addons, and Shared notices sets their place, size and opacity. Under Sound, choose Silent or select a game or sound-pack cue and its volume channel. Press Play to listen.
 - **Find supplies before you run out:** type `/cvn find Moonberry Juice` (or use **Find supplies** on Home) to see the closest known sellers of any food, drink, pet food, or class reagent and set a waypoint in one click.
 - **Try it safely in 10 seconds:** type `/cvn demo` for an interactive tour of prompts, toasts, and routes (your previous waypoint is restored when it ends), or `/cvn preview notice/hud/prompt` for a single safe sample.
 

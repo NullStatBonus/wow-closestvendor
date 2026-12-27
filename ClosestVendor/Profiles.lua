@@ -46,6 +46,8 @@ function P.New(db,char,character,first,normalize,before,after)
         if active==character then return "character" end
         return active=="Default" and "default" or "named"
     end
+    -- The profile that shared notices follow; nil while test settings are on.
+    function api.key() if not char.realSettings then return active end end
     function api.scope(display)
         if char.realSettings then return L["Test settings"] end
         local shown=display and display(active,character,saved)

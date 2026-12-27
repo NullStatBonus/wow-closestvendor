@@ -848,6 +848,9 @@ function A.playSound(id, file, channel)
     return call(name, fn, id)
 end
 
+-- The saved channel, or the default for a missing or unknown one.
+function A.soundChannel(channel) return routes[channel] and channel or "SFX" end
+
 function A.soundMuted(channel)
     local get = C_CVar and C_CVar.GetCVar or GetCVar
     if not get then return end
@@ -855,7 +858,7 @@ function A.soundMuted(channel)
         return tonumber(call("GetCVar", get, "Sound_" .. key)) == 0
     end
     if off("EnableAllSound") or off("MasterVolume") then return true end
-    channel = routes[channel] and channel or "SFX"
+    channel = A.soundChannel(channel)
     if channel ~= "Master" then
         return off("Enable" .. channel) or off(channel .. "Volume")
     end
