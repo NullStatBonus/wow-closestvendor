@@ -14,7 +14,7 @@ ns.Commands = M
 
 -- Allowed whole-number range of each threshold: used by the commands and the settings panel.
 M.LIMITS = { bag = { 0, 200 }, dur = { 1, 100 }, ammo = { 0, 2000 }, trade = { 0, 300 }, reagent = { 1, 40 }, food = { 1, 40 }, water = { 1, 40 }, petFood = { 1, 40 },
-    toastScale = { 50, 200 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 0, 100 }, hudIconAlpha = { 0, 100 }, reagentBuyTarget = { 0, 100 } }
+    toastScale = { 25, 250 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 25, 250 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 0, 100 }, hudIconAlpha = { 0, 100 }, reagentBuyTarget = { 0, 100 } }
 
 -- The list on the CLI tab and in /cvn help: { command, text }. Order and shared texts follow LibThatThat's
 -- docs/COMMANDS-STANDARD.md. At most 14 rows; every other command is in the help of its topic.
@@ -61,7 +61,7 @@ local LINE = {
     choice = L["/cvn choice ask/auto  target on another map: ask which, or navigate without asking"],
     prefer = L["/cvn prefer map/distance  prefer the target on your map or the closest"],
     notice = L["/cvn notice on/off  on-screen message when a target is chosen without asking"],
-    hudLock = L["/cvn hud lock/unlock/reset  lock, unlock or reset the status window; /cvn hud scale <50-200>  its size in percent"],
+    hudLock = L["/cvn hud lock/unlock/reset  lock, unlock or reset the status window; /cvn hud scale <25-250>  its size in percent"],
     hudOpacity = L["/cvn hud opacity <0-100>  how solid the status window background is (0 shows only text and icons); /cvn hud textopacity <0-100>  how solid its text and icons are"],
     hudColor = L["/cvn hud color  open the color picker; /cvn hud color <#rrggbb/black/reset>  set the status window background color (black unless you change it)"],
     hudRow = L["/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never  when that group of status window rows shows"],

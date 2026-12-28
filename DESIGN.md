@@ -204,7 +204,7 @@ Use the same labels as KT wherever applicable:
 | Status window background opacity | Integer 0–100 | 100 (80 kept for older profiles) |
 | Status window text opacity | Integer 0–100 | 100 |
 | Status window icon opacity | Integer 0–100 | 100 (older profiles: their text opacity) |
-| Status window scale | Integer 50–200; 100 is normal | 100 |
+| Status window scale | Integer 25–250; 100 is normal | 100 |
 | Status window Lock position | on/off | off |
 
 Background opacity at zero draws nothing: no fill, border or texture, whatever the color. Text and icon opacity are independent and affect existing and newly created rows. CVN stores these as whole percentages.
@@ -221,7 +221,7 @@ The status window is CVN's persistent surface. It lists what the player tracks, 
 | --- | --- |
 | Inset | 8 |
 | Title | 16 high, **Closest Vendor**, `GameFontNormal`, neutral |
-| Settings cog | 16 × 16, top right; opens settings |
+| Settings gear | The shared 24 × 24 gear of LibThatThat, 4 from the top right corner, no box; opens settings |
 | Row | At least 16 high, text from x = 12; grows for wrapped text |
 | Low row | Red text, red `!` at the row's left, **Low:** prefix |
 | Width | At least 130; text up to 520 before wrapping |

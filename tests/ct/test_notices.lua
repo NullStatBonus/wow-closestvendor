@@ -110,19 +110,25 @@ local function moved(profile)
         cfg = { notificationStyle = "toast", toastScale = 150 }, toast = { point = "TOP", relPoint = "TOP", x = 120, y = -300 } } } }
 end
 
+-- The check box "Show in its own group" of the Notices tab.
+local function ownGroup(on)
+    local settings = assert(lib().NoticeSettings("closest vendor test", { saved = {} }))
+    local ok = settings.SetAddon("ClosestVendor", { detached = on })
+    settings.Release()
+    return ok
+end
+
 -- covers: Old toast place
-ct.test("a moved toast keeps its place once, and the player's later choice wins", moved(), function(ctx)
+ct.test("a moved toast joins the shared stack, and its old place waits for its own group", moved(), function(ctx)
     local key = ctx.ns.Options.profiles.key()
     local e = entry(key)
     ctx.eq(e.migrated, true, "moved over")
-    ctx.eq(e.detached, true, "in its own place")
+    ctx.ok(not e.detached, "in the shared stack")
+    ctx.ok(ownGroup(true), "the player wants an own group")
     ctx.eq(e.own.point, "TOP", "measured from the top")
     ctx.ok(math.abs(e.own.x - 180) < 1 and math.abs(e.own.y + 450) < 1, "the same spot on screen: " .. e.own.x .. " " .. e.own.y)
-    local settings = assert(lib().NoticeSettings("closest vendor test", { saved = {} }))
-    ctx.ok(settings.SetAddon("ClosestVendor", { detached = false }), "the player joins the shared stack")
-    settings.Release()
     ctx.reload()
-    ctx.ok(not entry(key).detached, "a second login does not move it back")
+    ctx.eq(entry(key).detached, true, "a second login does not undo it")
 end)
 
 -- covers: Old toast place
@@ -138,7 +144,8 @@ ct.test("each profile brings its own place, and test settings bring none", moved
     ctx.ok(p.apply("create", "Raid", first), "new profile")
     ctx.eq(entry("Raid").migrated, true, "joined")
     ctx.ok(not entry("Raid").detached, "a fresh profile uses the shared stack")
-    ctx.eq(entry(first).detached, true, "the first keeps its place")
+    ctx.eq(entry("Raid").own, nil, "and has no old place")
+    ctx.ok(entry(first).own, "the first keeps its old place")
     ctx.slash("/cvn testsettings on")
     ctx.eq(p.key(), nil, "no profile under test settings")
     ctx.eq(entry("Closest Vendor test").migrated, nil, "nothing moved for test settings")
@@ -198,14 +205,16 @@ local OLD = { savedVariables = { ClosestVendorDB = {}, ClosestVendorCharDB = {
     cfg = { notificationStyle = "toast", toastScale = 150, toastAlpha = 40, toastTextAlpha = 60 }, toast = {} } } }
 
 -- covers: Old toast look
-ct.test("a changed toast look arrives once and only for this addon", OLD, function(ctx)
+ct.test("a changed toast look comes back in its own group, only for this addon", OLD, function(ctx)
     local function look(what)
         local l = ctx.ns.Options.notices.Look()
         ctx.ok(near(l.scale, 1.5) and near(l.opacity, .4) and near(l.textOpacity, .6) and near(l.iconOpacity, .6), what)
         local c = ClosestVendorCharDB.cfg
         ctx.eq(c.toastScale .. " " .. c.toastAlpha .. " " .. c.toastTextAlpha, "150 40 60", what .. ": old values kept")
     end
-    look("after the update")
+    ctx.ok(near(ctx.ns.Options.notices.Look().scale, 1), "the shared look at first")
+    ctx.ok(ownGroup(true))
+    look("in its own group")
     ctx.ok(not near(ctx.ns.Options.notices.Look(true).scale, 1.5), "other addons keep their look")
     ctx.reload()
     look("after a reload")
@@ -225,7 +234,8 @@ ct.test("a changed toast look arrives once and only for this addon", OLD, functi
 end)
 
 -- covers: Public key registry
-ct.test("the old toast keys read and write the shared look in percent", OLD, function(ctx)
+ct.test("the old toast keys read and write the look that shows, in percent", OLD, function(ctx)
+    ctx.ok(ownGroup(true))
     local function get(key)
         ctx.slash("/cvn get appearance.toast." .. key)
         local said = ctx.said()
@@ -239,8 +249,15 @@ ct.test("the old toast keys read and write the shared look in percent", OLD, fun
     ctx.slash("/cvn set appearance.toast.text-opacity 50")
     local l = ctx.ns.Options.notices.Look()
     ctx.ok(near(l.textOpacity, .5) and near(l.iconOpacity, .5), "text and icons together, as before")
-    ctx.slash("/cvn set appearance.toast.scale 201")
-    ctx.ok(near(ctx.ns.Options.notices.Look().scale, 1.2), "same limits")
+    for _, bad in ipairs({ 24, 251 }) do
+        ctx.slash("/cvn set appearance.toast.scale " .. bad)
+        ctx.ok(near(ctx.ns.Options.notices.Look().scale, 1.2), "refused: " .. bad)
+    end
+    for _, good in ipairs({ 25, 250 }) do
+        ctx.slash("/cvn set appearance.toast.scale " .. good)
+        ctx.ok(near(ctx.ns.Options.notices.Look().scale, good / 100), "accepted: " .. good)
+        ctx.ok(get("scale"):find(tostring(good), 1, true), "read back: " .. good)
+    end
 end)
 
 -- covers: Public key registry
@@ -261,6 +278,7 @@ end)
 -- covers: Old toast look
 ct.test("one changed value brings the whole old look and place", { savedVariables = { ClosestVendorDB = {}, ClosestVendorCharDB = {
     cfg = { notificationStyle = "toast", toastScale = 120 }, toast = {} } } }, function(ctx)
+    ctx.ok(ownGroup(true))
     local l = ctx.ns.Options.notices.Look()
     ctx.ok(near(l.scale, 1.2) and near(l.opacity, 1) and near(l.textOpacity, 1) and near(l.iconOpacity, 1), "not the background of all notices")
     ctx.eq(l.rows, 3, "a separate group starts at three")
@@ -272,6 +290,7 @@ end)
 ct.test("copy, reset and delete of a profile take its notice settings along", OLD, function(ctx)
     local own, p = ctx.ns.Options.notices, ctx.ns.Options.profiles
     local first = p.key()
+    ctx.ok(ownGroup(true))
     ctx.ok(own.SetLook({ scale = 1.7 }, false)) -- a choice made after the move
     ctx.ok(p.apply("create", "Raid", first))
     ctx.ok(near(own.Look().scale, 1), "a new profile is plain")
@@ -297,6 +316,7 @@ end)
 ct.test("a look for this addon or for all addons changes only its target", OLD, function(ctx)
     local other = assert(lib().RegisterNotices("Other", { title = "Other", saved = {} }))
     local own = ctx.ns.Options.notices
+    ctx.ok(ownGroup(true))
     ctx.ok(own.SetLook({ scale = 1.7 }, false))
     ctx.ok(near(other.Look().scale, 1), "the other addon is unchanged")
     ctx.ok(own.SetLook({ scale = .8 }, true))
@@ -404,6 +424,7 @@ ct.test("a stored profile from an older version comes up black with its toast lo
     ClosestVendorDB.notices.scopes.Old = nil
     ctx.ok(p.apply("switch", "Old", first))
     ctx.eq(ctx.ns.Notices.themes.Selected(), "black")
+    ctx.ok(ownGroup(true))
     ctx.ok(near(ctx.ns.Options.notices.Look().scale, 1.4), "its toast size")
 end)
 

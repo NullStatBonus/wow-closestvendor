@@ -1,7 +1,7 @@
 -- Joins LibThatThat's shared notices and themes. The host decides what to say; players set the look there.
 local _, ns = ...
 local L = ns.L
-local N = { ICON = "Interface/Icons/INV_Misc_Map_01" }
+local N = { ICON = "Interface/AddOns/ClosestVendor/Media/icon.tga" }
 ns.Notices = N
 
 local function escaped(text) return (text:gsub("|", "||")) end
@@ -54,6 +54,9 @@ function N.Styled(options)
     return options
 end
 
+-- The shared close button, or nil when the provider only knows the older ones.
+function N.CloseStyle(lib) return lib.NewTitleControls and "glyph" or nil end
+
 -- The style and fill of the status window: theme colors, but its own opacity and size. Nil without themes.
 function N.PanelStyle()
     if not N.themes then return end
@@ -103,7 +106,7 @@ function N.New(env)
     -- note: { type, title, detail, temporary }. True when accepted; a muted notice is accepted too.
     function self.Show(note, sound, seconds)
         local ok, reason = source.Send({ type = note.type, title = escaped(note.title), detail = escaped(note.detail),
-            image = N.ICON, duration = seconds or 5, sound = sound, temporary = note.temporary })
+            duration = seconds or 5, sound = sound, temporary = note.temporary })
         if ok then
             env.log("notice: " .. note.type .. (reason and " " .. reason or ""))
             return true

@@ -25,7 +25,7 @@ local second=cfg();P.Migrate(second)
 for key,e in pairs(P.KEYS) do
     eq(e.scope,"profile","declared scope")
     local before,other=P.Value(c,key),P.Value(second,key)
-    for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "201", "nan"}) do
+    for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "251", "nan"}) do
         C.Run(c,"set "..key.." "..bad)
         eq(P.Value(c,key),before,"invalid value does not mutate "..key)
     end

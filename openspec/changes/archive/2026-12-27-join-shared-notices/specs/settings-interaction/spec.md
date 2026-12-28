@@ -1,5 +1,12 @@
 ## ADDED Requirements
 
+### Requirement: Shared window buttons
+The settings window, the debug report and the vendor list SHALL have the shared close button of LibThatThat, 24 by 24 and 4 from the top right corner. No button SHALL show a typed symbol. With a provider that has no shared buttons, the windows SHALL keep its older close button.
+
+#### Scenario: Close
+- **WHEN** the player presses the close button of one of these windows
+- **THEN** that window closes
+
 ### Requirement: Page help
 Every settings page SHALL have one help sentence of at most 100 characters below its title, and its body SHALL NOT repeat it.
 

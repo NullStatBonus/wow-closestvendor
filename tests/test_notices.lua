@@ -38,6 +38,7 @@ answers.early = nil; answers.register = "version"
 new(); eq(log[1], "shared notices: saved settings are read-only: version", "a newer saved copy still works")
 answers.register = nil
 local n = new()
+eq(options.icon, "Interface/AddOns/ClosestVendor/Media/icon.tga", "registers the addon's own icon")
 eq(minimum, 21, "needs minor 21"); eq(options.category, "supplies", "category"); eq(rawequal(options.saved, answers), true, "account table")
 
 -- Places.
@@ -61,6 +62,7 @@ calls = {}
 local note = { type = "route_repair", title = "A|B", detail = "C|D" }
 local sound = { id = 5, channel = "SFX" }
 eq(n.Show(note, sound), true, "accepted")
+eq(calls[#calls].image, nil, "no picture of its own: LibThatThat shows the registered icon")
 eq(calls[1].title .. calls[1].detail, "A||BC||D", "no escape codes"); eq(calls[1].type, "route_repair", "stable type")
 eq(calls[1].duration, 5, "five seconds, as before"); eq(calls[1].sound, sound, "sound"); eq(calls[1].temporary, nil, "a real notice")
 n.Show({ type = "sample", title = "", detail = "", temporary = true }, nil, 10)

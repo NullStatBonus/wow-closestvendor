@@ -340,7 +340,7 @@ local function settings(lib,provider)
     end
     return lib.NewSettingsWindow(ns.Notices.Styled({
         formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
-        native=true, app=O.APP, title=L["Closest Vendor"], pages=pages,
+        native=true, closeStyle=ns.Notices.CloseStyle(lib), app=O.APP, title=L["Closest Vendor"], pages=pages,
         icon="Interface/AddOns/ClosestVendor/Media/icon.tga",
         scope=function() return O.profiles and O.profiles.scope(lib.ProfileDisplayName) or L["Profile: %s"]:format(L["Unavailable"]) end,
         recovery={

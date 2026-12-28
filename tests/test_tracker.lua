@@ -57,7 +57,7 @@ t.Demo(nil)
 eq(t.Shown(),false,"latest list restored")
 cfg.hudScale,cfg.hudAlpha,cfg.hudTextAlpha=500,190,-1
 t.Apply()
-eq(t.frame.scale,2,"maximum scale")
+eq(t.frame.scale,2.5,"maximum scale")
 eq(alpha,1,"maximum background")
 eq(t.list.frame.alpha,0,"minimum text")
 t.Reset()

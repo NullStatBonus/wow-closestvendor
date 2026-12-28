@@ -161,7 +161,7 @@ Both ammo and reagent requests require a known gold-only price and batch size. A
 
 - `/cvn hud lock` / `/cvn hud unlock` prevents or allows dragging the status window.
 - `/cvn hud reset` returns the status window to its default position.
-- `/cvn hud scale <percent>` sets window scale (50-200, default 100).
+- `/cvn hud scale <percent>` sets window scale (25-250, default 100).
 - `/cvn hud opacity <percent>` sets background opacity (0-100, default 100; `0` draws no background).
 - `/cvn hud textopacity <percent>` sets text and icon opacity together (0-100, default 100).
 - `/cvn hud color` opens the game color picker. `/cvn hud color <#rrggbb>` sets an exact hex color; `/cvn hud color black` or `reset` returns to the default, which follows the theme.
@@ -178,11 +178,11 @@ Both ammo and reagent requests require a known gold-only price and batch size. A
 | `appearance.hud.background-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.hud.text-opacity` (text and icons together) | Whole numbers `0`–`100` | `100` |
 | `appearance.hud.icon-opacity` | Whole numbers `0`–`100` | `100` |
-| `appearance.hud.scale` | Whole numbers `50`–`200` | `100` |
+| `appearance.hud.scale` | Whole numbers `25`–`250` | `100` |
 | `appearance.hud.locked` | `on` or `off` | `off` |
 | `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
-| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
+| `appearance.toast.scale` | Whole numbers `25`–`250` | `100` |
 
 The `appearance.toast.*` keys change the notices that you see now. When Closest Vendor shares the look of all compatible addons, they change the notices of all of them, and the answer to `/cvn set` says so.
 

@@ -295,7 +295,7 @@ function S.Vendors(title,items)
         if item.checked then selection=id end
     end
     pickerHost=pickerHost or ns.Notices.Styled({
-        width=410,minHeight=150,compactActions=true,
+        width=410,minHeight=150,compactActions=true,closeStyle=ns.Notices.CloseStyle(lib),
         closed=function()
             picker.list.Reset()
             choices,rows,selection=nil,{},nil

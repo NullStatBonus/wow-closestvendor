@@ -341,10 +341,10 @@ eq(c.hudScale, 150, "scale set in percent")
 eq(has(out, "scale 150%"), true, "reply shows the scale")
 M.Run(c, "hud scale 50"); eq(c.hudScale, 50, "50 allowed")
 M.Run(c, "hud scale 200"); eq(c.hudScale, 200, "200 allowed")
-for _, bad in ipairs({ "hud scale", "hud scale 49", "hud scale 201", "hud scale 99.5", "hud scale big", "hud scale 100 100" }) do
+for _, bad in ipairs({ "hud scale", "hud scale 24", "hud scale 251", "hud scale 99.5", "hud scale big", "hud scale 100 100" }) do
     out = M.Run(c, bad)
     eq(c.hudScale, 200, bad .. ": unchanged")
-    eq(has(out, "from 50 to 200"), true, bad .. ": explained")
+    eq(has(out, "from 25 to 250"), true, bad .. ": explained")
 end
 local action2
 out, action2 = M.Run(c, "hud reset")
@@ -458,7 +458,7 @@ for _, word in ipairs({ "/cvn bags <slots>", "/cvn bags on/off", "/cvn reagents 
     "/cvn reagentbuy", "/cvn choice", "/cvn prefer", "/cvn notice", "/cvn test sell", "/cvn test food", "/cvn log clear", "/cvn testsettings on/off" }) do
     eq(has(help, word), true, "no command is lost: " .. word)
 end
-for _, word in ipairs({ "/cvn hud lock/unlock/reset", "/cvn hud scale <50-200>", "/cvn hud opacity <0-100>", "/cvn hud textopacity <0-100>", "/cvn hud color  open the color picker", "/cvn hud color <#rrggbb/black/reset>", "/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never", "/cvn anchor hearth/last", "/cvn ah on/off", "/cvn sound <name>" }) do
+for _, word in ipairs({ "/cvn hud lock/unlock/reset", "/cvn hud scale <25-250>", "/cvn hud opacity <0-100>", "/cvn hud textopacity <0-100>", "/cvn hud color  open the color picker", "/cvn hud color <#rrggbb/black/reset>", "/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never", "/cvn anchor hearth/last", "/cvn ah on/off", "/cvn sound <name>" }) do
     eq(has(help, word), true, "help lists " .. word)
 end
 eq(has(help, "|"), false, "no pipe in help")

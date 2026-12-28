@@ -112,6 +112,13 @@ The debug report SHALL use the native LTT copy window with selected read-only te
 - **WHEN** the report is opened, edited accidentally, closed and opened again
 - **THEN** its text remains unchanged and copyable, and reopening shows current diagnostics without leaving duplicate windows
 
+### Requirement: Shared window buttons
+The settings window, the debug report and the vendor list SHALL have the shared close button of LibThatThat, 24 by 24 and 4 from the top right corner. No button SHALL show a typed symbol. With a provider that has no shared buttons, the windows SHALL keep its older close button.
+
+#### Scenario: Close
+- **WHEN** the player presses the close button of one of these windows
+- **THEN** that window closes
+
 ### Requirement: AddOns list icon
 Both TOC files SHALL name the same Closest Vendor icon with `## IconTexture:`, and the named file SHALL ship inside the addon folder as a square, power-of-two TGA with an alpha channel.
 

@@ -92,22 +92,22 @@ With Toast, every notification SHALL go to LibThatThat's shared notices with a s
 - **THEN** the addon's own toast shows the message at the saved place
 
 ### Requirement: Old toast place
-The addon SHALL move the place of a toast that the player moved to shared notices once per profile, at login or when the profile is first used. A toast that never moved SHALL join the shared stack. A later choice in Shared notices SHALL win. Notices SHALL follow profile switches. Test settings SHALL use a set of their own and SHALL move nothing.
+Notices SHALL join the shared stack once per profile, at login or when the profile is first used. The place of a toast that the player moved SHALL be kept for **Show in its own group**. A later choice in the Notices tab SHALL win. Notices SHALL follow profile switches. Test settings SHALL use a set of their own and SHALL move nothing.
 
 #### Scenario: Moved toast
 - **WHEN** a player who moved the toast logs in after the update
-- **THEN** notices show at the same place on the screen
+- **THEN** notices show in the shared stack, and Show in its own group brings them back to the old place on the screen
 
 #### Scenario: Later choice
-- **WHEN** the player then joins the shared stack and logs in again
-- **THEN** the notices stay in the shared stack
+- **WHEN** the player then turns on Show in its own group and logs in again
+- **THEN** the notices stay in their own group
 
 ### Requirement: Old toast look
-The addon SHALL move a changed toast scale, background opacity and text opacity to shared notices once per profile, for this addon only. A changed look SHALL move whole and with its place. An unchanged look SHALL stay in the shared stack. The old saved values SHALL NOT be changed or deleted. The `appearance.toast.*` keys SHALL keep their names and percent units and SHALL read and write the look that shows now. The chat answer SHALL say when a key changes all compatible addons.
+The addon SHALL keep a changed toast scale, background opacity and text opacity once per profile for its own group. A changed look SHALL be kept whole and with its place. In the shared stack notices SHALL have the shared look. The old saved values SHALL NOT be changed or deleted. The `appearance.toast.*` keys SHALL keep their names and percent units and SHALL read and write the look that shows now. The chat answer SHALL say when a key changes all compatible addons.
 
 #### Scenario: Changed look
-- **WHEN** a player with a toast scale of 150 percent logs in after the update, reloads or switches profiles and back
-- **THEN** the notices keep that size and other addons keep theirs
+- **WHEN** a player with a toast scale of 150 percent turns on Show in its own group, reloads or switches profiles and back
+- **THEN** the notices have that size and other addons keep theirs
 
 #### Scenario: Reset
 - **WHEN** the player resets the look and reloads

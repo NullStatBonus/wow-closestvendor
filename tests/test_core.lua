@@ -1873,7 +1873,7 @@ eq(cfg.theme .. "/" .. cfg.hudAlpha, "classic/100", "a new character on an old a
 -- Saved window numbers outside their ranges are held to them; a colour that is not one is black again.
 g = boot({ db = { cfg = { hudAlpha = -5, hudTextAlpha = 5, hudScale = 900, hudColor = "fff" } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
-eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/5/200/000000", "held to the limits, a bad colour is black")
+eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/5/250/000000", "held to the limits, a bad colour is black")
 g = boot({ db = { cfg = { hudAlpha = 150, hudTextAlpha = 400, hudColor = 7 } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
 eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "100/100/000000", "held to 100")

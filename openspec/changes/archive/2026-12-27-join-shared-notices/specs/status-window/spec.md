@@ -20,8 +20,15 @@ Text opacity SHALL apply to the title and every row. Icon opacity SHALL apply to
 
 ## MODIFIED Requirements
 
+### Requirement: Cog button
+The window SHALL have the shared gear button of LibThatThat, 24 by 24, 4 from the top right corner and without a box, that opens the Closest Vendor settings page. With a provider that has no shared gear, the window SHALL keep a cog button of its own. If the page cannot be opened, the addon SHALL say so in chat.
+
+#### Scenario: Open settings
+- **WHEN** the player clicks the cog
+- **THEN** the Closest Vendor settings page opens
+
 ### Requirement: Appearance settings and commands
-The addon SHALL provide size (50 to 200 percent), background opacity, text opacity and icon opacity (each 0 to 100 percent, default 100) and background color (default: the theme color) settings for the window, and the commands `/cvn hud lock`, `/cvn hud unlock`, `/cvn hud reset`, `/cvn hud scale <50-200>`, `/cvn hud opacity <0-100>`, `/cvn hud textopacity <0-100>` (text and icons together), `/cvn hud color <#rrggbb|black|reset>` and `/cvn hud row <group> low/always/never`.
+The addon SHALL provide size (25 to 250 percent), background opacity, text opacity and icon opacity (each 0 to 100 percent, default 100) and background color (default: the theme color) settings for the window, and the commands `/cvn hud lock`, `/cvn hud unlock`, `/cvn hud reset`, `/cvn hud scale <25-250>`, `/cvn hud opacity <0-100>`, `/cvn hud textopacity <0-100>` (text and icons together), `/cvn hud color <#rrggbb|black|reset>` and `/cvn hud row <group> low/always/never`.
 
 #### Scenario: Scale
 - **WHEN** the player runs `/cvn hud scale 150`
