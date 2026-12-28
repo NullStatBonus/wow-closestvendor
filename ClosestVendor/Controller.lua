@@ -9,7 +9,8 @@
 --   env.nav                         { Set(vendor) -> handle|nil, Clear(handle), and optional
 --                                     ReadGame() -> { map, x, y, tracked }|nil, SetGame(p) (the
 --                                     game's own map waypoint, for /cvn demo) }
---   env.ammo()                      -> "arrow"|"bullet", count  for the equipped ranged weapon, or nil
+--   env.ammo()                      -> "arrow"|"bullet", count, item id of the counted ammo or nil
+--                                      for the equipped ranged weapon, or nil
 --   env.reagents()                  -> list of { item, count, name } for the class reagents being watched
 --                                      (spell known, not switched off, count readable), or nil; name is
 --                                      what the question calls the reagent
@@ -124,6 +125,7 @@ function C.New(env)
     local triggers = ns.Triggers.New(env.cfg)
     local self = { pending = nil } -- "sell"/"repair"/"ammo" waiting for a position
     local ammoKind, ammoCount -- from the last Evaluate
+    local keptAmmo, keptReagents, keptSupply = nil, {}, nil -- what the last Evaluate watched, for Keep
     local handle
     local pinTrade -- profession of the active trainer waypoint, if the waypoint is a trainer's
     local pinKind, pinId -- what the waypoint is for: "sell"/"repair"/"ammo"/"reagent" (+ item id)/"trainer"
@@ -556,7 +558,7 @@ function C.New(env)
     end
 
     function self.Evaluate()
-        ammoKind, ammoCount = env.ammo()
+        ammoKind, ammoCount, keptAmmo = env.ammo()
         -- The ammo warning turned off watches nothing either, whatever the weapon.
         local seen = not ammoKind and "none" or (env.cfg.ammoEnabled and ammoKind or "off")
         if seen ~= ammoSeen then
@@ -576,6 +578,7 @@ function C.New(env)
             items[#items + 1] = r.item
             watched[r.item.id] = r
         end
+        keptReagents = watched
         local ids = {}
         watchedCount = {}
         for id, r in pairs(watched) do ids[#ids + 1] = id; watchedCount[id] = r.count end
@@ -597,6 +600,7 @@ function C.New(env)
         local c = env.cfg
         local watching = c.suppliesEnabled and (c.foodEnabled or c.waterEnabled or c.petFoodEnabled or c.healthstoneRemind)
         local state = watching and env.supplies and env.supplies()
+        keptSupply = state or nil
         if state then
             local ev = ns.Supplies.Evaluate(state.class, state.totals, state.knows, env.cfg)
             for _, e in ipairs(ev.go) do
@@ -1368,6 +1372,20 @@ function C.New(env)
     function self.Reagents(id)
         if id ~= nil then return watchedCount and watchedCount[tonumber(id)] end
         return watchedText
+    end
+    -- Should the player keep this item? true for a supply watched now, false when the player turned that
+    -- watch off, nil for any other item. Other addons ask for many items at once: this reads only the
+    -- settings and what the last Evaluate watched, never the game. An item that is bought for the player
+    -- although its warning is off gives nil: "not needed" would be wrong.
+    function self.Keep(id)
+        local c, watch = env.cfg, nil
+        if id == keptAmmo then watch = c.ammoEnabled and true or false
+            if not watch and c.ammoBuyEnabled then return nil end
+        elseif ns.Reagents.ById(id) and c.reagentOff and c.reagentOff[id] then watch = false
+        elseif keptReagents[id] then watch = c.reagentsEnabled and true or false
+            if not watch and c.reagentBuyEnabled then return nil end
+        else watch = ns.Supplies.Watched(id, keptSupply, c) end
+        return watch
     end
 
     return self

@@ -5,6 +5,7 @@
 - **New: Shared notices.** Vendor routes and reminders can now share one stack with your other addons.
 - New: **Theme.** Choose a theme for the Closest Vendor windows, or one theme for all compatible addons.
 - New: **Notices.** Change the place, size and opacity of notices for this addon or for all compatible addons.
+- New: **Supplies.** Compatible addons that sell items can now ask which supplies you watch.
 - Changed: A toast that you moved or changed keeps its place, size and opacity.
 - Changed: A notice shows the vendor, the distance and the reason. Chat still shows the other choice.
 - Changed: Reminders that start together now show together. Before, you saw only the last one.

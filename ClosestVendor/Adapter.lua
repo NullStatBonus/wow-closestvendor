@@ -138,7 +138,8 @@ function A.ammoStatus()
         -- Equipped ammo we cannot read is unknown, not "none".
         if c == nil or total == nil then return end
     end
-    return needed, ns.Triggers.AmmoCount(needed, c, sc, total)
+    local count = ns.Triggers.AmmoCount(needed, c, sc, total)
+    return needed, count, (count or 0) > 0 and ammo or nil -- the ammo that is counted, for Controller.Keep
 end
 
 -- Position -------------------------------------------------------------------------------------

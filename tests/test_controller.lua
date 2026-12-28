@@ -60,7 +60,7 @@ local function world(over)
         sourceOf = w.sourceOf,
         buckets = w.buckets or { [1] = VENDORS },
         log = (not w.noLog) and function(m) w.logs[#w.logs + 1] = m end or nil,
-        ammo = function() return w.ammoKind, w.ammoCount end,
+        ammo = function() return w.ammoKind, w.ammoCount, w.ammoId end,
         confirm = function(kind, v, accept, count, trade, two, decline)
             w.prompts[#w.prompts + 1] = { kind = kind, vendor = v, accept = accept, count = count, trade = trade, two = two, decline = decline }
             if w.refuse then return false end
@@ -2484,6 +2484,39 @@ do
     bad.refuse = nil; bad.autoAccept = false; bad.dur = nil; bad.free = 1
     bad.c.Evaluate()
     eq(#bad.prompts, 2, "refused: the next warning is asked")
+end
+
+-- Keep: which items another addon should leave alone.
+do
+    ns.SupplyItems = { [117] = 5, [159] = 2, [787] = 9, [769] = 4, [5512] = 256 } -- jerky, water, fish, raw meat, healthstone
+    local powder = ns.Reagents.ById(17020)
+    local w = world({ free = 10, ammoKind = "arrow", ammoCount = 900, ammoId = 2512,
+        reagents = { { item = powder, count = 20, name = "Arcane Powder" } },
+        supplies = { class = "MAGE", totals = { food = 20, water = 20 }, knows = function() end },
+        cfg = { foodEnabled = true, waterEnabled = true, petFoodEnabled = true, foodThreshold = 5, waterThreshold = 5, petFoodThreshold = 5, reagentOff = {} } })
+    local c, keep = w.liveCfg, w.c.Keep
+    local function is(id, want, why) eq(tostring(keep(id)), tostring(want), why) end
+    is(117, nil, "nothing is known before the first check")
+    w.c.Evaluate()
+    is(17020, true, "watched reagent"); is(2512, true, "equipped ammo"); is(117, true, "food"); is(159, true, "water")
+    is(17031, nil, "a reagent of a spell not known"); is(2515, nil, "other ammo"); is(769, nil, "pet food without a hunter")
+    is(5512, nil, "a healthstone cannot be sold"); is(6948, nil, "any other item")
+    c.foodEnabled = false; is(117, false, "food off"); is(159, true, "water stays"); c.foodEnabled = true
+    c.suppliesEnabled = false; w.c.Evaluate(); is(117, false, "all supplies off"); c.suppliesEnabled = true; w.c.Evaluate()
+    c.ammoEnabled = false; is(2512, false, "ammo off")
+    c.ammoBuyEnabled = true; is(2512, nil, "still bought: not called unneeded"); c.ammoEnabled = true
+    c.reagentsEnabled = false; is(17020, false, "reagents off")
+    c.reagentBuyEnabled = true; is(17020, nil, "still bought"); c.reagentsEnabled = true
+    c.reagentOff[17020] = true; is(17020, false, "this reagent off")
+    c.reagentOff = {}
+    w.supplies = { class = "WARRIOR", totals = { food = 20 }, knows = function() end }; w.c.Evaluate()
+    is(159, nil, "water for a class without mana"); is(117, true, "food for every class")
+    w.supplies = { class = "HUNTER", totals = {}, knows = function() end, diets = { Fish = true } }; w.c.Evaluate()
+    c.foodEnabled = false
+    is(787, true, "food off, but the pet eats fish"); is(117, false, "the pet does not eat meat"); is(769, nil, "raw meat: never watched")
+    w.supplies = { class = "HUNTER", totals = {}, knows = function() end }; w.c.Evaluate()
+    is(787, nil, "no pet out: its diet is unknown")
+    c.petFoodEnabled = false; is(787, false, "food and pet food off")
 end
 
 H.done()

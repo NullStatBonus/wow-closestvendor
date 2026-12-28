@@ -1040,6 +1040,8 @@ local function start()
         evaluate = evaluate, -- the controller's own re-checks also arm the position retry
     })
     -- The settings page is optional: if the client's settings API differs, only the page is lost.
+    local asked, answers, why = pcall(ns.Notices.Answer, controller.Keep)
+    log.Add(asked and answers and "messages: keep-item answered" or "messages unavailable: " .. tostring(asked and why or answers))
     local ok, category = pcall(ns.Options.Register, CHAR.cfg, DEFAULTS, function() refreshNav(); evaluate(); applyWindow(); noteSettingsSoon() end, A.classToken(),
         A.hasColorPicker() and function(r, g, b, onPick)
             local gen = pickGen

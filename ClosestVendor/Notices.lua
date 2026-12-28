@@ -61,6 +61,22 @@ function N.PanelStyle()
     return style, style["surface.panel.fill"] or style.surface or { .055, .059, .067 }
 end
 
+-- Answers the "keep-item" question of addons that sell, delete or mail items (LibThatThat docs/MESSAGES.md).
+-- keep(id) -> true, false or nil. Returns nil and why when this provider has no messages.
+function N.Answer(keep)
+    local lib, why = ns.LTTProvider(21, "RegisterMessages")
+    if not lib then return nil, why end
+    local bus, failed = lib.RegisterMessages("ClosestVendor")
+    if not bus then return nil, failed end
+    return bus.Answer("keep-item", function(question)
+        local id = type(question) == "table" and question.itemID
+        if type(id) ~= "number" then return nil end
+        local kept = keep(id)
+        if kept then return { keep = true, reason = L["A supply you watch"] } end
+        if kept == false then return { keep = false } end
+    end)
+end
+
 -- env: saved (account table), log(text). Returns nil and why when this provider has no shared notices.
 function N.New(env)
     local lib, why = ns.LTTProvider(21, "RegisterNotices", "CapturePosition")

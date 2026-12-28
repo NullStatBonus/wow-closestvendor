@@ -4,13 +4,14 @@ Each addon drew its own toasts, so they could overlap. LibThatThat minor 21 puts
 
 ## What Changes
 
-- Update embedded LibThatThat from 1.0.20 (minor 20) to the 1.0.21 (minor 21) release candidate `1020933`.
+- Update embedded LibThatThat from 1.0.20 (minor 20) to the 1.0.21 (minor 21) release candidate `d529b3e`.
 - Send every Toast notification through shared notices with a stable type, category `supplies` and normal urgency.
 - Move a player's old toast place over once per profile. Follow profile switches. Keep test settings apart.
 - Mark demos, samples and tests as temporary.
 - Add the standard Theme and Notices tabs. Keep the `appearance.toast.*` keys. Keep the old toast controls only for an older provider.
 - Move a changed toast size and opacity over once per profile. Keep the old saved values.
 - Give every settings page the names, order and gaps of LibThatThat's settings standard. Text and icon opacity of the status window become two settings.
+- Tell addons that sell, delete or mail items which supplies to keep.
 - Draw the status window in one piece beside other addons.
 
 ## Impact

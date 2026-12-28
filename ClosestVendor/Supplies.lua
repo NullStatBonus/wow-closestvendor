@@ -14,6 +14,7 @@ S.DIETS = { "Meat", "Fish", "Bread", "Cheese", "Fruit", "Fungus" }
 local DIET_BIT = {}
 for i, d in ipairs(S.DIETS) do DIET_BIT[d] = 2 ^ (i + 1) end
 S.DIET_BIT = DIET_BIT
+local ALL_DIETS = 252 -- bits 2-7
 -- What a diet is called in a question, in the player's language. The keys above stay English: they are
 -- internal names, matched by pet family id, never by text from the game.
 S.DIET_LABEL = { Meat = L["Meat"], Fish = L["Fish"], Bread = L["Bread"], Cheese = L["Cheese"], Fruit = L["Fruit"], Fungus = L["Fungus"] }
@@ -181,6 +182,26 @@ local function spellsOf(class, itemId)
     for _, item in ipairs(ns.Reagents.DisplayOnly(class)) do
         if item.id == itemId then return item.spells end
     end
+end
+
+-- Is this item food, water or pet food that is watched for this character? true, false when the player
+-- turned that watch off, nil when it cannot say. state: what the last check read ({ class, diets }), or
+-- nil when it read nothing. An item with several uses is watched when one of them is.
+function S.Watched(id, state, cfg)
+    local mask, off, unknown = S.ItemMask(id), false, false
+    local class = state and state.class
+    local function use(want, enabled, applies)
+        if not S.Sells(mask, want) or applies == false then return end
+        if not (cfg.suppliesEnabled and enabled) then off = true
+        elseif not state then unknown = true
+        else return true end
+    end
+    if use(S.FOOD, cfg.foodEnabled) or use(S.WATER, cfg.waterEnabled, not class or S.UsesMana(class)) then return true end
+    local hunter = not class or class == "HUNTER"
+    if class == "HUNTER" and state.diets then
+        if use(S.DietBits(state.diets), cfg.petFoodEnabled) then return true end
+    elseif use(ALL_DIETS, cfg.petFoodEnabled, hunter) then unknown = true end -- no pet is out: its diet is unknown
+    if off and not unknown then return false end
 end
 
 -- What is low or worth a reminder. in: { class, totals (S.Totals or nil), knows(spellId) -> true/false/nil,

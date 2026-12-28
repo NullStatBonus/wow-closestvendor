@@ -163,8 +163,7 @@ local function registered(lib,o,id,node,path)
         end}}}
     end
     local page=assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
-        scope=scopeFor(o)}))
-    if #path==1 then page.help=node.args.intro.name end
+        help=#path==1 and node.args.intro.name or nil,scope=scopeFor(o)}))
     return page
 end
 
