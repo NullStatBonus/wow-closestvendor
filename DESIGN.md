@@ -289,14 +289,14 @@ CVN uses the shared verbs with the `/cvn` prefix:
 | Verb | Purpose |
 | --- | --- |
 | settings [page] | Open Home or a named page: home, restock, ammo, reagents, supplies, navigation, appearance, sound, advanced, about |
-| help [topic] | Explain appearance, diagnostics, bags, ammo, reagents, supplies, navigation or hud commands |
-| status | Report effective settings, scope and class availability |
-| get / set | Read or change a stable allowlisted public key |
+| help [topic] | Without a topic, print the list of the CLI tab (`Commands.ROWS` and `Commands.TOPICS`). With a topic, explain appearance, diagnostics, bags, ammo, reagents, supplies, navigation or hud commands |
+| status | Show the current state: effective settings, scope and class availability |
+| get / set | List all public keys, or read or change one. Each line is `key = value` |
 | preview [kind] | Discover or show one safe visual sample |
 | demo | Show representative synthetic visuals together |
 | debug on/off | Control diagnostic recording |
 | log | Open the copyable report |
-| log clear | Confirm diagnostic-only clearing |
+| log clear | Ask, then clear only the recording |
 
 Bare `/cvn` opens Home. Valid legacy commands (`hud`, `nav`, `buy`, `notice`, `sound`, `food`, `bags`, `test …` and others in the README) remain supported.
 

@@ -12,6 +12,7 @@ Each addon drew its own toasts, so they could overlap. LibThatThat minor 21 puts
 - Move a changed toast size and opacity over once per profile. Keep the old saved values.
 - Give every settings page the names, order and gaps of LibThatThat's settings standard. Text and icon opacity of the status window become two settings.
 - Tell addons that sell, delete or mail items which supplies to keep.
+- Follow LibThatThat's command standard: one command list, the same answers and the same clear question in every addon.
 - Treat unit values that the game hides in dungeons as unknown.
 - Draw the status window in one piece beside other addons.
 

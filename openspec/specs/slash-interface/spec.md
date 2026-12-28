@@ -6,7 +6,7 @@ The common slash-command verbs and the typed public setting keys that commands a
 ## Requirements
 
 ### Requirement: Common command discovery
-The addon SHALL expose settings, status, help, demo, preview, typed get/set, debug and log commands. Bare `/cvn` SHALL open Home; `/cvn help` SHALL display addon purpose, scope and commands; `/cvn status` SHALL report current settings. Existing valid domain commands SHALL remain available. Help and README SHALL document safe demo. Visual-preview supersedes old demo side effects.
+The addon SHALL expose settings, status, help, demo, preview, typed get/set, debug and log commands. Bare `/cvn` SHALL open Home; `/cvn help` SHALL print the rows of the CLI tab in the same order; `/cvn status` SHALL show the current state. Existing valid domain commands SHALL remain available. Help and README SHALL document safe demo. Visual-preview supersedes old demo side effects.
 
 #### Scenario: Legacy entry point
 - **WHEN** `/cvn` is used without arguments
@@ -32,6 +32,28 @@ The addon SHALL expose settings, status, help, demo, preview, typed get/set, deb
 - **WHEN** log or log clear is used
 - **THEN** log opens a copyable report; new log clear confirms irreversible diagnostic-only clearing and never clears gameplay data
 
+### Requirement: One command list
+The CLI tab and `/cvn help` SHALL show the same rows: `/cvn`, the own commands, the common commands in the shared order, then one row per help topic. Each text SHALL be one sentence of at most 60 characters. At most 14 rows SHALL come before the topics. Every other command SHALL be in the help of a topic.
+
+#### Scenario: Same list
+- **WHEN** `/cvn help` is used
+- **THEN** chat prints each row of the CLI tab as the command, two spaces and its text
+
+#### Scenario: Unknown input
+- **WHEN** an unknown command, setting or page is typed
+- **THEN** one line says so and names `/cvn help`, `/cvn get` or the page ids
+
+#### Scenario: Command without a value
+- **WHEN** a known command such as `/cvn bags` has no usable value
+- **THEN** chat prints the help of its topic
+
+### Requirement: Report clearing answer
+Clearing SHALL always ask `Clear the recording?` with the buttons Clear recording and Cancel. Chat SHALL say `Recording cleared.` only after the entries are gone. Cancel SHALL keep them and say nothing.
+
+#### Scenario: Cleared
+- **WHEN** the player presses Clear recording
+- **THEN** the entries are gone, chat says so once and settings and learned places stay
+
 ### Requirement: Allowlisted setting registry
 Public keys SHALL be stable identifiers independent of SavedVariables paths. Entries SHALL declare type, enum/bounds, scope, getter, setter and refresh callback. UI and CLI SHALL share validation and effects. Arbitrary Lua paths or executable input SHALL be rejected. Get SHALL be read-only; invalid, missing or surplus input SHALL not write. New setters SHALL give one concise acknowledgement; valid legacy commands SHALL remain compatible.
 
@@ -41,7 +63,11 @@ Public keys SHALL be stable identifiers independent of SavedVariables paths. Ent
 
 #### Scenario: Single acknowledgement
 - **WHEN** one new setter succeeds
-- **THEN** one concise acknowledgement names the effective value
+- **THEN** chat prints the same `key = value` line that get prints
+
+#### Scenario: List all settings
+- **WHEN** `/cvn get` is used without a key
+- **THEN** chat prints one `key = value` line per setting
 
 #### Scenario: Preserve names
 - **WHEN** an existing find or named-item command receives mixed-case text
@@ -53,7 +79,7 @@ Public keys SHALL be stable identifiers independent of SavedVariables paths. Ent
 
 #### Scenario: Targeted validation
 - **WHEN** invalid input is rejected
-- **THEN** the reply gives exact syntax and allowed values/bounds and no setting changes
+- **THEN** one line starts with `Wrong value.` and names the values that fit, and no setting changes
 
 ### Requirement: Initial public settings
 The initial public registry SHALL provide the keys, types, bounds, defaults and scopes in the Public key registry scenario. Existing saved values SHALL override new-install defaults. Existing numeric limits SHALL come from the shared command limits rather than copied constants. Additional keys SHALL be documented with validation and scenarios.

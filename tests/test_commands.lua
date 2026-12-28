@@ -25,7 +25,10 @@ local _, emptyAction=M.Run(c, "")
 eq(emptyAction[1],"open","bare slash opens settings");eq(emptyAction[2],"home","bare slash opens Home")
 local _, nilAction=M.Run(c,nil);eq(nilAction[1],"open","nil message opens settings")
 local info,helpAction=M.Run(c,"help")
-eq(has(info,"Closest Vendor finds"),true,"help explains addon")
+eq(#info,#M.ROWS+#M.TOPICS,"help prints each row of the CLI tab")
+eq(info[1],"/cvn  Open Settings.","a row is the command, two spaces and the text")
+eq(info[#info],"/cvn help diagnostics  List the recording and test commands.","topics come last")
+eq(#M.ROWS<=14,true,"at most 14 rows before the topics")
 eq(has(info,"/cvn status"),true,"help lists status")
 eq(helpAction[1],"read","help does not evaluate gameplay")
 
@@ -87,7 +90,7 @@ eq(c.tradeThreshold, 12, "threshold kept")
 M.Run(c, "trade on"); eq(c.tradeEnabled, true, "profession trigger back on")
 eq(has(M.Run(fresh(), "status"), "Professions: on"), true, "status shows professions")
 eq(has(M.Run(c, "trade off"), "Professions: off"), true, "status shows professions off")
-eq(has(M.Run(fresh(), "nonsense"), "/cvn trade"), true, "help lists the profession command")
+eq(has(M.Run(fresh(), "help bags"), "/cvn trade"), true, "help lists the profession command")
 eq(M.LIMITS.trade[1] .. "-" .. M.LIMITS.trade[2], "0-300", "profession limits")
 
 -- Test commands return an action and leave the settings alone.
@@ -111,7 +114,7 @@ do
     local lines4, action4 = M.Run(fresh(), "test trainer")
     eq(action4 and action4[1] .. ":" .. action4[2], "test:trainer", "test trainer: the action")
     eq(has(lines4, "Asking about the nearest profession trainer"), true, "test trainer: says what it is doing")
-    eq(has(M.Run(fresh(), "help"), "/cvn test trainer"), true, "help lists the trainer test")
+    eq(has(M.Run(fresh(), "help diagnostics"), "/cvn test trainer"), true, "help lists the trainer test")
     eq(select(2, M.Run(fresh(), "test trainers")), nil, "plural is not accepted")
 end
 local _, action = M.Run(fresh(), "bags 5")
@@ -126,11 +129,11 @@ end
 c = fresh()
 local dl, da = M.Run(c, "debug on")
 eq(da[1] .. tostring(da[2]), "debugtrue", "debug on action")
-eq(has(dl, "Debug log on"), true, "debug on reply")
+eq(has(dl, "Debug recording is on. Type /cvn log to see the report."), true, "debug on reply")
 eq(has(dl, "/cvn log"), true, "debug on tells you what to do next")
 dl, da = M.Run(c, "debug off")
 eq(da[1] .. tostring(da[2]), "debugfalse", "debug off action")
-eq(has(dl, "Debug log off"), true, "debug off reply")
+eq(has(dl, "Debug recording is off."), true, "debug off reply")
 local ll, la = M.Run(c, "log")
 eq(la[1], "log", "log action")
 eq(la[2], nil, "log shows the report")
@@ -144,8 +147,12 @@ for _, bad in ipairs({ "debug", "debug maybe", "log everything" }) do
     eq(has(l3, "/cvn debug on"), true, bad .. ": help lists the debug command")
 end
 
--- Missing value or unknown command shows help.
-for _, m in ipairs({ "bags", "dur", "trade", "nonsense", "help" }) do
+-- A missing value shows the help of its topic. An unknown command says where the list is, and nothing else.
+eq(table.concat(M.Run(fresh(), "nonsense"), "/"), "Unknown command. Type /cvn help.", "unknown command")
+for m, want in pairs({ ammo = "/cvn arrows", buy = "/cvn arrows", reagent = "/cvn reagentbuy", supplies = "/cvn food", food = "/cvn food", water = "/cvn food", petfood = "/cvn food" }) do
+    eq(has(M.Run(fresh(), m), want), true, m .. ": help of its topic")
+end
+for _, m in ipairs({ "bags", "dur", "trade" }) do
     eq(has(M.Run(fresh(), m), "/cvn bags"), true, m .. ": help shown")
 end
 
@@ -206,7 +213,7 @@ for _, cls in ipairs({ "HUNTER", "WARLOCK" }) do
     eq(c.reagentBuyEnabled, nil, cls .. ": nothing set")
     eq(out[1], "Your class does not use reagents.", cls .. ": says why")
 end
-eq(has(M.Run(fresh(), "help"), "/cvn reagentbuy on/off"), true, "help lists reagentbuy")
+eq(has(M.Run(fresh(), "help reagents"), "/cvn reagentbuy on/off"), true, "help lists reagentbuy")
 for _, m in ipairs({ "reagentbuy on", "reagentbuy 5", "reagentbuy x", "" }) do
     for _, line in ipairs((M.Run(fresh(), m, "MAGE"))) do
         eq(line:find("|", 1, true), nil, "no pipe in output of '" .. m .. "': " .. line)
@@ -232,8 +239,8 @@ eq(has(out, "Choose ask or auto."), true, "bad mode names the choices")
 out = M.Run(c, "prefer")
 eq(c.vendorPrefer, "distance", "missing value leaves the setting")
 eq(has(out, "Choose map or distance."), true, "missing value names the choices")
-eq(has(M.Run(c, "help"), "/cvn choice"), true, "help lists choice")
-eq(has(M.Run(c, "help"), "/cvn prefer"), true, "help lists prefer")
+eq(has(M.Run(c, "help navigation"), "/cvn choice"), true, "help lists choice")
+eq(has(M.Run(c, "help navigation"), "/cvn prefer"), true, "help lists prefer")
 
 -- On-screen notice switch.
 c = fresh()
@@ -247,7 +254,7 @@ out = M.Run(c, "notice maybe")
 eq(c.autoNotice, true, "bad value leaves the setting")
 eq(has(out, "Choose on or off."), true, "bad value names the choices")
 eq(has(M.Run(c, "notice"), "Choose on or off."), true, "missing value names the choices")
-eq(has(M.Run(c, "help"), "/cvn notice"), true, "help lists notice")
+eq(has(M.Run(c, "help appearance"), "/cvn notice"), true, "help lists notice")
 
 -- Reagents: threshold, listing, switching one by name, the test command.
 c = fresh()
@@ -440,7 +447,17 @@ M.Run(c, "ah off"); eq(c.ahEnabled, false, "auction routing off")
 eq(has(M.Run(c, "ah maybe"), "Choose on or off."), true, "bad value explains")
 
 -- Help lists the new commands; no line has a raw pipe.
+-- Everything that help can print: the list and each topic.
 local help = M.Run(fresh(), "help")
+for _, topic in ipairs(M.TOPICS) do
+    local lines = M.Run(fresh(), topic[1]:sub(6))
+    eq(#lines > 0 and not has(lines, "Help topics"), true, topic[1] .. " answers")
+    for _, line in ipairs(lines) do help[#help + 1] = line end
+end
+for _, word in ipairs({ "/cvn bags <slots>", "/cvn bags on/off", "/cvn reagents  list", "/cvn food <count>", "/cvn food on/off", "/cvn supplies on/off", "/cvn sound", "/cvn nav <name>", "/cvn buy on/off", "/cvn arrows",
+    "/cvn reagentbuy", "/cvn choice", "/cvn prefer", "/cvn notice", "/cvn test sell", "/cvn test food", "/cvn log clear", "/cvn testsettings on/off" }) do
+    eq(has(help, word), true, "no command is lost: " .. word)
+end
 for _, word in ipairs({ "/cvn hud lock/unlock/reset", "/cvn hud scale <50-200>", "/cvn hud opacity <0-100>", "/cvn hud textopacity <0-100>", "/cvn hud color  open the color picker", "/cvn hud color <#rrggbb/black/reset>", "/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never", "/cvn anchor hearth/last", "/cvn ah on/off", "/cvn sound <name>" }) do
     eq(has(help, word), true, "help lists " .. word)
 end
@@ -574,8 +591,8 @@ do -- the new row group by name
     eq(has(M.Run(cg, "hud row banana always", "MAGE"), "reagents, supplies, professions"), true, "the error names the group")
 end
 eq(M.LIMITS.food[1] .. "-" .. M.LIMITS.food[2] .. "," .. M.LIMITS.water[2] .. "," .. M.LIMITS.petFood[2], "1-40,40,40", "limits")
-eq(has(M.Run(fresh(), "help"), "/cvn food <count>"), true, "help lists the thresholds")
-eq(has(M.Run(fresh(), "help"), "/cvn test food, water, petfood"), true, "help lists the tests")
+eq(has(M.Run(fresh(), "help supplies"), "/cvn food <count>"), true, "help lists the thresholds")
+eq(has(M.Run(fresh(), "help supplies"), "/cvn test food, water, petfood"), true, "help lists the tests")
 for _, line in ipairs(M.Run(fresh(), "help")) do eq(line:find("|", 1, true), nil, "no raw | in help") end
 
 do -- #60: /cvn set with a missing, fractional, unknown or out-of-range value is explained and changes nothing
@@ -589,12 +606,12 @@ do -- #60: /cvn set with a missing, fractional, unknown or out-of-range value is
     P2.Migrate(cs)
     local function saved() local t = {} for k, v in pairs(cs) do t[#t + 1] = k .. "=" .. tostring(v) end table.sort(t) return table.concat(t, ";") end
     local before = saved()
-    for _, case in ipairs({ { "set", "Use /cvn help appearance for supported setting keys." },
-            { "set bags.threshold", "Use /cvn set bags.threshold" },
-            { "set bags.threshold 2.5", "Use /cvn set bags.threshold" },
-            { "set bags.threshold 201", "Use /cvn set bags.threshold" },
-            { "set bags.threshold -1", "Use /cvn set bags.threshold" },
-            { "set unknown.key 3", "Use /cvn help appearance for supported setting keys." } }) do
+    for _, case in ipairs({ { "set", "Unknown setting. Type /cvn get." },
+            { "set bags.threshold", "Wrong value. Use a whole number from 0 to 200." },
+            { "set bags.threshold 2.5", "Wrong value. Use a whole number from 0 to 200." },
+            { "set bags.threshold 201", "Wrong value. Use a whole number from 0 to 200." },
+            { "set bags.threshold -1", "Wrong value. Use a whole number from 0 to 200." },
+            { "set unknown.key 3", "Unknown setting. Type /cvn get." } }) do
         local out, action = C2.Run(cs, case[1])
         eq(has(out, case[2]), true, case[1] .. ": chat explains: " .. table.concat(out, " | "))
         eq(action and action[1], "read", case[1] .. ": nothing to refresh")

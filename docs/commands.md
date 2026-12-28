@@ -15,7 +15,8 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 | `/cvn` | Opens the settings window (Home) |
 | `/cvn demo` | Runs a safe interactive tour (restores your waypoint afterward) |
 | `/cvn find Moonberry Juice` | Lists the closest known sellers of a food, drink, pet food, or reagent |
-| `/cvn status` | Prints your current effective settings in chat |
+| `/cvn status` | Shows the current state in chat |
+| `/cvn help` | Lists the commands, the same list as **About > CLI** |
 | `/cvn nav tomtom` | Picks your preferred waypoint method (`auto`, `tomtom`, `waypointui`, `native`) |
 | `/cvn hud lock` / `unlock` | Locks or unlocks dragging the status window |
 | `/cvn hud reset` | Moves the status window back to its default position |
@@ -115,8 +116,8 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 
 - `/cvn` or `/cvn config` opens the settings window on Home. `/closestvendor` works identically to `/cvn`.
 - `/cvn settings [page]` opens a specific settings page (`home`, `restock`, `ammo`, `reagents`, `supplies`, `navigation`, `appearance`, `sound`, `advanced`, `profiles`, `about`, `notifications`, or `status-window`). Page names are case-insensitive.
-- `/cvn status` prints your current effective settings and which status-window row groups you customized.
-- `/cvn help [topic]` lists commands. Topics include `appearance`, `diagnostics`, `bags`, `ammo`, `reagents`, `supplies`, `navigation`, and `hud`.
+- `/cvn status` shows the current state, your settings and which status-window row groups you customized.
+- `/cvn help` prints the same list as **About > CLI**. `/cvn help <topic>` prints the other commands of a topic: `appearance`, `hud`, `bags`, `ammo`, `reagents`, `supplies`, `navigation` or `diagnostics`.
 - `/cvn find <item link or name>` shows the nearest known sellers of a food, drink, pet food, or class reagent item. Pick one to set a waypoint.
 
 ### Thresholds & warnings
@@ -168,7 +169,7 @@ Both ammo and reagent requests require a known gold-only price and batch size. A
 
 ### Settings keys (`/cvn get` & `/cvn set`)
 
-`/cvn get <key>` reads a setting without changing anything; `/cvn set <key> <value>` validates the value and updates it immediately.
+`/cvn get` lists every setting as `key = value`. `/cvn get <key>` prints one of these lines. `/cvn set <key> <value>` changes the setting and prints the same line. A wrong value changes nothing, and chat names the values that fit.
 
 | Key | Valid values | Default |
 |---|---|---|
@@ -194,7 +195,7 @@ Example:
 ### Debug, previews & tester commands
 
 - `/cvn debug on` / `off` toggles diagnostic recording.
-- `/cvn log` opens a copyable diagnostic report window (contains no character name). `/cvn log clear` clears recorded diagnostic entries after confirmation while keeping your settings and learned places. See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step instructions.
+- `/cvn log` opens a copyable diagnostic report window (contains no character name). `/cvn log clear` asks first and then clears the recording. Your settings and learned places stay. See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step instructions.
 - `/cvn demo` runs a live 5-second-per-step tour using your real vendor data, waypoint method, and notification style (with sample rows in the status window). When it finishes, your previous waypoint is restored and none of your settings change.
 - `/cvn preview notice|hud|prompt` displays a single safe sample for 10 seconds without buying anything or changing waypoints.
 - `/cvn test sell|repair|arrows|bullets|reagent|food|water|petfood|trainer|remind` triggers a live prompt or reminder immediately (accepting a prompt sets a real waypoint; opening any vendor clears it).

@@ -178,28 +178,12 @@ local function cliPage(lib)
                 {heading=L["Commands"]},
                 {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
                 {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/cvn",L["Open Settings."]},
-                        {"/cvn settings <page>",L["Open a Settings page."]},
-                        {"/cvn demo",L["Run a guided tour."]},
-                        {"/cvn find <item>",L["Find nearby sellers by item name or link."]},
-                        {"/cvn nav <method>",L["Choose auto, tomtom, waypointui or native."]},
-                        {"/cvn hud lock",L["Lock the status window. Use /cvn hud unlock to move it."]},
-                        {"/cvn status",L["Show current settings."]},
-                        {"/cvn get <key>",L["Read a setting."]},
-                        {"/cvn set <key> <value>",L["Change a setting."]},
-                        {"/cvn debug on",L["Start recording. Use /cvn debug off to stop."]},
-                        {"/cvn log",L["Open the debug report."]},
-                        {"/cvn log clear",L["Ask to clear recorded events."]},
-                    }))
+                    return assert(lib.NewCommandList(parent,ns.Commands.ROWS))
                 end},
                 {heading=L["Find the right command"]},
                 {description=L["Use topic help for more options and examples."]},
                 {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/cvn help appearance",L["List appearance controls and previews."]},
-                        {"/cvn help diagnostics",L["List recording and report commands."]},
-                    }))
+                    return assert(lib.NewCommandList(parent,ns.Commands.TOPICS))
                 end},
             }))
             form.frame:SetPoint("TOPLEFT")

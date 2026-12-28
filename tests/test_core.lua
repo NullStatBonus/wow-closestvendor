@@ -831,7 +831,7 @@ g.onEvent("BAG_UPDATE_DELAYED")
 eq(#g.env.ClosestVendorCharDB.log.entries, 0, "nothing recorded by default")
 g.env.SlashCmdList.CLOSESTVENDOR("debug on")
 eq(g.env.ClosestVendorCharDB.log.enabled, true, "switched on and saved")
-eq(has(lastPrinted(g), "Debug log on"), true, "says so")
+eq(has(lastPrinted(g), "Debug recording is on. Type /cvn log to see the report."), true, "says so")
 g.onEvent("BAG_UPDATE_DELAYED")
 g.onEvent("UNIT_INVENTORY_CHANGED", "player")
 g.onEvent("UNIT_INVENTORY_CHANGED", "target")
@@ -1484,6 +1484,16 @@ eq(#g.bought, 0, "nothing before Yes")
 g.popup.accept()
 eq(table.concat(g.bought, ","), "1:17", "Yes buys, in one call")
 eq(has(lastPrinted(g), "Requested 17 Arcane Powder for 17s 0c."), true, "and says so: " .. lastPrinted(g))
+-- A merchant whose identity the game hides: nothing is bought, and chat does not promise that reopening helps.
+do
+    local gg = reagentShop()
+    gg.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
+    gg.env.UnitGUID = function() return nil end
+    gg.onEvent("MERCHANT_SHOW")
+    eq(#gg.bought, 0, "hidden merchant: nothing bought")
+    eq(gg.popup, nil, "hidden merchant: no question")
+    eq(has(table.concat(gg.printed, "\n"), "This merchant cannot be identified here. Nothing was bought."), true, "hidden merchant: " .. lastPrinted(gg))
+end
 -- A change to the quote invalidates Yes even if the slot still contains the same item.
 for _, quote in ipairs({ { 200, 1, false }, { 100, 5, false }, { 100, 1, true }, { 100, 1 } }) do
     local gg = reagentShop()

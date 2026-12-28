@@ -87,7 +87,7 @@ local function askPurchase(which,area,text,accept,lines,current)
         end
         return true
     end
-    if not merchant then say(L["Cannot identify this merchant. Reopen the merchant window to try again."]) end
+    if not merchant then say(L["This merchant cannot be identified here. Nothing was bought."]) end
     local shown=merchant and ask(which,text,{lines=lines,vendor=name or L["Merchant"],check=check,
         accept=function() if check() then accept() end; nextPurchase() end,
         decline=function() if log then log.Add(area.."declined") end; nextPurchase() end})
@@ -1208,10 +1208,10 @@ SlashCmdList["CLOSESTVENDOR"] = function(msg)
             local function clear()
                 pendingReport=nil
                 ns.Report.Close()
-                accept()
+                say(accept() and L["Recording cleared."] or L["The recording was not cleared. Try again."])
             end
-            ask("CLOSESTVENDOR_CLEAR_LOG", L["Clear recorded diagnostic entries? Learned places, settings and gameplay data are kept."],
-                {accept=clear,cancel=cancel,title=L["Clear history?"],caption=L["Clear history"],
+            ask("CLOSESTVENDOR_CLEAR_LOG", L["The recorded debug entries go away. Learned places and settings stay."],
+                {accept=clear,cancel=cancel,title=L["Clear the recording?"],caption=L["Clear recording"],
                     label=L["Debug log"],reason=L["You cannot undo this action."]})
         end
         if log.shared then
