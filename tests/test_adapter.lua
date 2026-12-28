@@ -886,4 +886,35 @@ eq(select(2, boot({}).externalVendors(five)), nil, "missing: no reason")
 local none = boot(extGame(fakeNG())).externalVendors({})
 eq(#none, 0, "no maps asked for: no vendors")
 
+-- Secret values: type() says "string" or "number", and any use raises an error, as in a dungeon.
+do
+    local real = type
+    local function hidden(kind)
+        local function used() error("attempt to use a secret " .. kind .. " value", 2) end
+        return setmetatable({}, { kind = kind, __index = used, __lt = used, __le = used, __concat = used, __add = used, __tostring = used })
+    end
+    local function kindOf(v) local m = real(v) == "table" and getmetatable(v); return real(m) == "table" and rawget(m, "kind") or nil end
+    local function game(over)
+        local g = { type = function(v) return kindOf(v) or real(v) end, issecretvalue = function(v) return kindOf(v) ~= nil end,
+            UnitGUID = function() return "Creature-0-4372-0-55-1234-0000A1B2C3" end, UnitName = function() return "Fresh Vendor" end,
+            UnitReaction = function() return 5 end, UnitFactionGroup = function() return "Horde" end }
+        for k, v in pairs(over or {}) do g[k] = v end
+        return boot(g)
+    end
+    local text, number = hidden("string"), hidden("number")
+    local function gives(v) return function() return v end end
+    eq((game().npc("nameplate5")), 1234, "readable: as before")
+    eq(game({ UnitGUID = gives(text) }).npc("nameplate5"), nil, "secret GUID")
+    eq(game({ UnitName = gives(text) }).npc("nameplate5"), nil, "secret name")
+    eq(game({ UnitGUID = gives(text) }).merchantGUID(), nil, "secret merchant GUID")
+    eq(game({ UnitReaction = gives(number) }).canTrade("target"), nil, "secret reaction: unknown, not hostile")
+    eq(game().factionId("npc"), 2, "readable faction")
+    eq(game({ UnitFactionGroup = gives(text) }).factionId("npc"), nil, "secret faction: unknown, not neutral")
+    eq(game({ UnitFactionGroup = gives(text) }).auctioneer(), nil, "an auctioneer of unknown faction is not learned")
+    eq(game({ UnitFactionGroup = gives(text) }).merchant(), nil, "nor a merchant")
+    eq(game({ UnitCreatureFamily = function() return text, number end }).petDiet(), nil, "secret pet family")
+    local class = game({ UnitClass = function() return text, "MAGE" end })
+    eq(class.classToken(), "MAGE", "a readable value after a secret one stays in its place")
+end
+
 H.done()

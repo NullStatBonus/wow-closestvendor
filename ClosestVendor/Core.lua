@@ -993,7 +993,7 @@ local function start()
         inCombat = A.inCombat,
         dead = A.isDead,
         playerPos = A.playerWorldPos,
-        playerFaction = A.factionId("player"),
+        playerFaction = A.factionId("player") or 0,
         buckets = buckets,
         sourceOf = sourceOf,
         nav = nav,

@@ -13,6 +13,7 @@
 - Changed: Text opacity and icon opacity of the status window are now two settings.
 - Changed: New players start with the Classic theme. Your profiles keep the black windows.
 - Changed: **Library.** Closest Vendor now includes LibThatThat 1.0.21.
+- Fixed: Nameplates, targets and mouseovers in dungeons could cause many Lua errors. They no longer do.
 - Fixed: Art from other addons could show through the status window. The window now stays in one piece.
 
 ## 1.17.6
