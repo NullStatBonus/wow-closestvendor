@@ -22,7 +22,7 @@ local function boot(game)
     ns.PetFamilies = { [1] = 4, [2] = 12, [4] = 252, [21] = 200 } -- Wolf Meat, Cat Meat+Fish, Bear all, Turtle Fish+Fungus+Fruit
     ns.SupplyItems = { [300] = 1 + 16, [200] = 2, [17020] = 1 } -- food + Bread, drink, food (fixture ids)
     ns.Adapter.onError = function(name, err) errors[#errors + 1] = name .. ": " .. err end
-    return ns.Adapter, errors
+    return ns.Adapter, errors, ns
 end
 
 local function boom() error("kaboom", 0) end
@@ -912,7 +912,9 @@ do
     eq(game({ UnitFactionGroup = gives(text) }).factionId("npc"), nil, "secret faction: unknown, not neutral")
     eq(game({ UnitFactionGroup = gives(text) }).auctioneer(), nil, "an auctioneer of unknown faction is not learned")
     eq(game({ UnitFactionGroup = gives(text) }).merchant(), nil, "nor a merchant")
-    eq(game({ UnitCreatureFamily = function() return text, number end }).petDiet(), nil, "secret pet family")
+    local pet, _, petNs = game({ UnitCreatureFamily = function() return text, number end })
+    petNs.Supplies.FamilyDiets = function() error("a secret family was looked up") end
+    eq(pet.petDiet(), nil, "secret pet family: never looked up")
     local class = game({ UnitClass = function() return text, "MAGE" end })
     eq(class.classToken(), "MAGE", "a readable value after a secret one stays in its place")
 end
