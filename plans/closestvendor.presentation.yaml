@@ -218,7 +218,6 @@ sections:
     notes: Only the player sees how the client layers two addons.
   - id: cv.s34.10
     title: See a theme on the windows
-    setup: Close Settings.
     action:
       kind: manual
       text: Press Run, choose another theme, then choose Classic again.
