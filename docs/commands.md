@@ -184,7 +184,7 @@ Both ammo and reagent requests require a known gold-only price and batch size. A
 | `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 
-The `appearance.toast.*` keys change the notices that you see now. When Closest Vendor shares the look of all compatible addons, they change the notices of all of them, and the chat answer says so.
+The `appearance.toast.*` keys change the notices that you see now. When Closest Vendor shares the look of all compatible addons, they change the notices of all of them, and the answer to `/cvn set` says so.
 
 Example:
 

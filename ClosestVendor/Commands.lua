@@ -414,8 +414,8 @@ function M.Run(cfg, msg, class, itemName)
             if not P.Set(cfg, key, value) then return { L["%s was not changed. Try again."]:format(key) }, { "read" } end
         end
         local out = { L["%s = %s"]:format(key, P.Value(cfg, key)) }
-        -- The one value that reaches past this addon: say so when the player asks for it alone.
-        if P.Shared(key) then out[2] = L["All compatible addons use this value for their notices."] end
+        -- A change that reaches past this addon says so.
+        if cmd == "set" and P.Shared(key) then out[2] = L["All compatible addons use this value for their notices."] end
         return out, { cmd == "set" and "refresh" or "read" }
     end
     if P and (cmd == "settings" or cmd == "config" or cmd == "options") then

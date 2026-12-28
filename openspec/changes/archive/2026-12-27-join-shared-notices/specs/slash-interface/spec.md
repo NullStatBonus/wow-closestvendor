@@ -60,7 +60,7 @@ Public keys SHALL be stable identifiers independent of SavedVariables paths. Ent
 
 #### Scenario: Single acknowledgement
 - **WHEN** one new setter succeeds
-- **THEN** chat prints the same `key = value` line that get prints
+- **THEN** chat prints the same `key = value` line that get prints; while all compatible addons share the notice look, set of a notice key adds one line that says so
 
 #### Scenario: List all settings
 - **WHEN** `/cvn get` is used without a key

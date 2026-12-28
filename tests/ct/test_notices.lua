@@ -250,10 +250,11 @@ ct.test("in the shared stack a toast key says that it changes all addons", funct
     ctx.ok(said[#said - 1]:find("appearance.toast.scale = 120", 1, true), "set prints the value")
     ctx.ok(said[#said]:find("All compatible addons use this value for their notices.", 1, true), "set says so")
     ctx.ok(near(ctx.ns.Options.notices.Look(true).scale, 1.2), "and does so")
+    local before = #ctx.said()
     ctx.slash("/cvn get appearance.toast.scale")
     said = ctx.said()
-    ctx.ok(said[#said - 1]:find("appearance.toast.scale = 120", 1, true), "get prints the value")
-    ctx.ok(said[#said]:find("All compatible addons use this value for their notices.", 1, true), "get says so")
+    ctx.eq(#said, before + 1, "get prints one line")
+    ctx.ok(said[#said]:find("appearance.toast.scale = 120", 1, true), "get prints the value")
     ctx.ok(ctx.ns.Options.notices.SetLook({ scale = false }, true))
 end)
 
