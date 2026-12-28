@@ -97,3 +97,33 @@ ct.test("the old text key moves text and icons, the new key only icons", BAGS, f
     ctx.slash("/cvn hud textopacity 60")
     ctx.eq(cfg.hudTextAlpha .. " " .. cfg.hudIconAlpha, "60 60", "the short command too")
 end)
+
+-- covers: Appearance tabs
+ct.test("the one Show sample button shows the chosen example, also for Warning", BAGS, function(ctx)
+    local o, shown = ctx.ns.Options, nil
+    ctx.slash("/cvn settings notifications")
+    local function buttons()
+        local found = {}
+        local function read(f)
+            if not f:IsVisible() then return end
+            if f:IsObjectType("Button") then
+                for _, r in ipairs({ f:GetRegions() }) do
+                    if r:IsObjectType("FontString") and r:GetText() == "Show sample" then found[#found + 1] = f end
+                end
+            end
+            for _, child in ipairs({ f:GetChildren() }) do read(child) end
+        end
+        read(o.window.frame)
+        return found
+    end
+    o.Sample = function(title, text) shown = title .. ": " .. text end
+    for _, style in ipairs({ "toast", "warning" }) do
+        ctx.slash("/cvn set appearance.notification-style " .. style)
+        o.Refresh()
+        shown = nil
+        local found = buttons()
+        ctx.eq(#found, 1, style .. ": one button")
+        ctx.click(found[1])
+        ctx.eq(shown, "Bag space: Only one free bag slot remains.", style .. ": our own example")
+    end
+end)
