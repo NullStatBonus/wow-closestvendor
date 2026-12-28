@@ -10,10 +10,10 @@ local DEFAULTS = { bagThreshold = 2, durThreshold = 20, ammoThreshold = 200, tra
     vendorMode = "ask", vendorPrefer = "map", autoNotice = true, reagentThreshold = 5,
     -- Reagent buying: off until the player turns it on, asks first, stocks up to 20 of each.
     reagentBuyEnabled = false, reagentBuyPrompt = true, reagentBuyTarget = 20,
-    -- Status window: scale, background opacity (0 draws no background) and text and icon opacity are
-    -- percentages; the background colour is "rrggbb", pure black unless the player chooses another.
+    -- Status window: scale, background opacity (0 draws no background), text opacity and icon opacity
+    -- are percentages; the background colour is "rrggbb". Black, the default, follows the theme.
     -- Row group modes are in cfg.hudRow (see init).
-    hudLocked = false, hudScale = 100, hudAlpha = 80, hudTextAlpha = 100, hudColor = "000000",
+    hudLocked = false, hudScale = 100, hudAlpha = 100, hudTextAlpha = 100, hudIconAlpha = 100, hudColor = "000000", theme = "classic",
     instanceAnchor = "hearth", ahEnabled = false,
     -- Supplies: each switch is on, each threshold 5 (see Supplies.lua). suppliesEnabled is their master switch (the ammo switch does not affect them); each also has its own.
     foodEnabled = true, waterEnabled = true, petFoodEnabled = true, healthstoneRemind = true,
@@ -409,14 +409,21 @@ end
 
 -- Fill a settings table: defaults for what is missing, window numbers and colours put right, row modes
 -- cleaned up, the notification style chosen. existingUser is false for a set that starts from nothing
--- (a new character, test settings), so it gets the style a new character gets.
-local function normalize(cfg, existingUser)
+-- (a new character, test settings), so it gets the style a new character gets. fresh marks the empty
+-- settings of a character that never used the addon, on an account that did.
+local function normalize(cfg, existingUser, fresh)
+    -- A profile from before 1.18 keeps the look it had: write the old defaults before the new ones fill in.
+    if existingUser and not fresh then
+        if cfg.theme == nil then cfg.theme = "black" end
+        if not tonumber(cfg.hudAlpha) then cfg.hudAlpha = 80 end
+    end
+    if cfg.hudIconAlpha == nil then cfg.hudIconAlpha = cfg.hudTextAlpha end -- one setting for both until 1.18
     -- Reagents once shared the ammo switch; a character saved before they had their own keeps that choice.
     if cfg.reagentsEnabled == nil and cfg.ammoEnabled ~= nil then cfg.reagentsEnabled = cfg.ammoEnabled end
     for k, v in pairs(DEFAULTS) do if cfg[k] == nil then cfg[k] = v end end
     cfg.reagentOff = cfg.reagentOff or {} -- item ids the player switched off; all others are on
     -- A saved window number outside its range, or a colour that is not one, is put right.
-    for _, key in ipairs({ "hudScale", "hudAlpha", "hudTextAlpha", "reagentBuyTarget" }) do
+    for _, key in ipairs({ "hudScale", "hudAlpha", "hudTextAlpha", "hudIconAlpha", "reagentBuyTarget" }) do
         local v, limits = tonumber(cfg[key]), ns.Commands.LIMITS[key]
         cfg[key] = v and math.max(limits[1], math.min(limits[2], v)) or DEFAULTS[key]
     end
@@ -428,7 +435,6 @@ local function normalize(cfg, existingUser)
         if ns.Status.Group(key) ~= key or not ns.Status.MODES[mode] then cfg.hudRow[key] = nil end
     end
     if ns.Presentation then ns.Presentation.Migrate(cfg, existingUser) end
-    if cfg.theme == nil then cfg.theme = "black" end
     if type(cfg.look) ~= "table" then cfg.look = {} end -- LibThatThat's window look for this profile
     cfg.toastLocked = nil -- retired from the settings
 end
@@ -454,7 +460,7 @@ local function init()
         if type(DB.hud) == "table" then CHAR.hud = copy(DB.hud) end
     end
     CHAR.cfg = CHAR.cfg or {}
-    normalize(CHAR.cfg, existingUser)
+    normalize(CHAR.cfg, existingUser, firstCharacter and next(CHAR.cfg) == nil)
     CHAR.toast = type(CHAR.toast) == "table" and CHAR.toast or {}
     CHAR.hud = CHAR.hud or {} -- where the status window was dragged to; empty means its default place
     DB.learned = DB.learned or {}
@@ -759,8 +765,8 @@ local function windowLine()
         local mode = ns.Status.Mode(c, group)
         if mode ~= ns.Status.DEFAULT_MODE then rows[#rows + 1] = group .. "=" .. mode end
     end
-    return ("status window: %s, scale %s%%, opacity %s%%, color #%s, text opacity %s%%, %s, rows: %s"):format(c.hudLocked and "locked" or "unlocked",
-        tostring(c.hudScale), tostring(c.hudAlpha), tostring(c.hudColor), tostring(c.hudTextAlpha), tracker and "built" or "not built", #rows > 0 and table.concat(rows, ", ") or "all default")
+    return ("status window: %s, scale %s%%, opacity %s%%, color #%s, text opacity %s%%, icon opacity %s%%, %s, rows: %s"):format(c.hudLocked and "locked" or "unlocked",
+        tostring(c.hudScale), tostring(c.hudAlpha), tostring(c.hudColor), tostring(c.hudTextAlpha), tostring(c.hudIconAlpha), tracker and "built" or "not built", #rows > 0 and table.concat(rows, ", ") or "all default")
 end
 
 -- One report line: the reagent threshold, what is being watched now and what the player switched off.
@@ -951,6 +957,12 @@ local function setupNotices()
         if target and target.Move then target.Move.Cancel() end
         if target then pcall(target.Reset) end
     end
+    -- The look of a new player, for the status window. Its place, lock and row choices stay.
+    ns.Options.DefaultLook = function()
+        for _, key in ipairs({ "hudScale", "hudAlpha", "hudTextAlpha", "hudIconAlpha", "hudColor" }) do CHAR.cfg[key] = DEFAULTS[key] end
+        ns.Options.changed()
+        ns.Options.Refresh()
+    end
 end
 
 local function start()
@@ -1048,9 +1060,6 @@ local function start()
     end
     ns.Options.itemName = A.itemName -- reagent labels in the player's language
     ns.Supplies.media = { list = A.mediaSounds, fetch = A.mediaSound } -- sound-pack sounds, when shared
-    ns.Options.PreviewColor = function(rgb)
-        if tracker then tracker.Apply(rgb) end
-    end
     touchWindow()
     -- Last, and guarded: a fault in the test-runner integration never stops the addon from starting.
     refreshNav()

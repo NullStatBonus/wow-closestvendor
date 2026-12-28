@@ -39,8 +39,22 @@ The title SHALL show only Closest Vendor, without scope suffixes. The header SHA
 - **WHEN** a player selects a different supported profile scope
 - **THEN** the effect is explained and switching back restores prior profile values
 
+### Requirement: Page help
+Every settings page SHALL have one help sentence of at most 100 characters below its title, and its body SHALL NOT repeat it.
+
+#### Scenario: Page opened
+- **WHEN** the player opens a settings page
+- **THEN** one short sentence says what the page is for
+
+### Requirement: Safe settings actions
+Unsupported features SHALL NOT gain inert controls. Irreversible data-clearing UI actions SHALL require explicit confirmation; changing appearance SHALL NOT clear gameplay data.
+
+#### Scenario: Clear recording
+- **WHEN** the player presses Clear recording
+- **THEN** nothing is cleared before the player confirms
+
 ### Requirement: Consistent control vocabulary
-Applicable controls SHALL use Background opacity, Text and icon opacity, Scale, Preview, Move, Lock position, Reset position, Record debug information and Show debug report. Dependent controls SHALL retain their values while disabled and explain the enabling prerequisite. Unsupported features SHALL NOT gain inert controls. Irreversible data-clearing UI actions SHALL require explicit confirmation; changing appearance SHALL NOT clear gameplay data.
+Applicable controls SHALL use the names and order of LibThatThat's settings standard: Show sample, Size, Background color, Background opacity, Text opacity, Icon opacity, Lock position, Move, Reset position and Default look, and Record debug information and Show debug report. Dependent controls SHALL retain their values while disabled and explain the enabling prerequisite only while disabled.
 
 #### Scenario: Disabled dependency
 - **WHEN** a feature is off and its appearance controls are shown

@@ -14,7 +14,7 @@ ns.Commands = M
 
 -- Allowed whole-number range of each threshold: used by the commands and the settings panel.
 M.LIMITS = { bag = { 0, 200 }, dur = { 1, 100 }, ammo = { 0, 2000 }, trade = { 0, 300 }, reagent = { 1, 40 }, food = { 1, 40 }, water = { 1, 40 }, petFood = { 1, 40 },
-    toastScale = { 50, 200 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 20, 100 }, reagentBuyTarget = { 0, 100 } }
+    toastScale = { 50, 200 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 0, 100 }, hudIconAlpha = { 0, 100 }, reagentBuyTarget = { 0, 100 } }
 
 -- Chat treats "|" as an escape character, so no printed line may contain one.
 local HELP = {
@@ -39,7 +39,7 @@ local HELP = {
     L["/cvn prefer map/distance  prefer the target on your map or the closest"],
     L["/cvn notice on/off  on-screen message when a target is chosen without asking"],
     L["/cvn hud lock/unlock/reset  lock, unlock or reset the status window; /cvn hud scale <50-200>  its size in percent"],
-    L["/cvn hud opacity <0-100>  how solid the status window background is (0 shows only text and icons); /cvn hud textopacity <20-100>  how solid its text and icons are"],
+    L["/cvn hud opacity <0-100>  how solid the status window background is (0 shows only text and icons); /cvn hud textopacity <0-100>  how solid its text and icons are"],
     L["/cvn hud color  open the color picker; /cvn hud color <#rrggbb/black/reset>  set the status window background color (black unless you change it)"],
     L["/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never  when that group of status window rows shows"],
     L["/cvn anchor hearth/last  where a row click searches from inside a dungeon or raid"],
@@ -116,9 +116,9 @@ local function status(cfg)
     table.insert(lines, #off > 0 and 9 or 8, L["Reagent buying: %s, %s, up to %d of each"]:format(
         cfg.reagentBuyEnabled and L["on"] or L["off"], cfg.reagentBuyPrompt ~= false and L["asks first"] or L["buys at once"],
         cfg.reagentBuyTarget or 20))
-    lines[#lines + 1] = L["Status window: %s, scale %d%%, background %d%% of color #%s, text and icons %d%%"]:format(
-        cfg.hudLocked and L["locked"] or L["unlocked"], cfg.hudScale or 100, cfg.hudAlpha or 80,
-        ns.Status.Color(cfg.hudColor) and cfg.hudColor or ns.Status.BLACK, cfg.hudTextAlpha or 100)
+    lines[#lines + 1] = L["Status window: %s, scale %d%%, background %d%% of color #%s, text %d%%, icons %d%%"]:format(
+        cfg.hudLocked and L["locked"] or L["unlocked"], cfg.hudScale or 100, cfg.hudAlpha or 100,
+        ns.Status.Color(cfg.hudColor) and cfg.hudColor or ns.Status.BLACK, cfg.hudTextAlpha or 100, cfg.hudIconAlpha or cfg.hudTextAlpha or 100)
     local rows = changedRows(cfg)
     if #rows > 0 then lines[#lines + 1] = L["Status window rows changed: %s"]:format(table.concat(rows, ", ")) end
     lines[#lines + 1] = L["A row click inside a dungeon or raid searches from: %s"]:format(
@@ -159,7 +159,7 @@ local function hudCommand(cfg, arg, rest)
         local lo, hi = M.LIMITS.hudTextAlpha[1], M.LIMITS.hudTextAlpha[2]
         local v = percent(rest, lo, hi)
         if not v then return { L["Text opacity must be a whole number from %d to %d."]:format(lo, hi) } end
-        cfg.hudTextAlpha = v
+        cfg.hudTextAlpha, cfg.hudIconAlpha = v, v
         return status(cfg)
     end
     if (arg == "color" or arg == "colour") and rest:match("^%S+%s*$") then

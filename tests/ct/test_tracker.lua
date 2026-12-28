@@ -86,7 +86,7 @@ ct.test("new gear and title retain drag, lock, Done, Cancel, combat at all three
         read(t.title)
         return text
     end
-    cfg.hudAlpha,cfg.hudTextAlpha=80,65
+    cfg.hudAlpha,cfg.hudTextAlpha,cfg.hudIconAlpha=80,65,40
     for _,scale in ipairs({50,100,200}) do
         cfg.hudScale=scale
         cfg.hudLocked=true
@@ -106,7 +106,8 @@ ct.test("new gear and title retain drag, lock, Done, Cancel, combat at all three
         for _,edge in ipairs(gear.edges or {}) do
             ctx.ok(not edge:IsShown() or edge:GetAlpha()==0,"cog has no border")
         end
-        ctx.ok(gear.icon:IsVisible() and math.abs(gear.icon:GetAlpha()-.65)<.005,"cog follows text and icon opacity")
+        ctx.ok(gear.icon:IsVisible() and math.abs(gear.icon:GetAlpha()-.4)<.005,"cog follows icon opacity")
+        ctx.ok(math.abs(t.list.frame:GetAlpha()-.65)<.005,"rows follow text opacity")
         ctx.hover(gear)
         ctx.ok(GameTooltip:IsOwned(gear),"settings tooltip")
         ctx.eq(ctx.tooltipLines()[1].left,"Settings")

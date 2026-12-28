@@ -8,6 +8,9 @@
 - Changed: A toast that you moved or changed keeps its place, size and opacity.
 - Changed: A notice shows the vendor, the distance and the reason. Chat still shows the other choice.
 - Changed: Reminders that start together now show together. Before, you saw only the last one.
+- Changed: **Settings.** All pages now have the same names, order and spacing as our other addons.
+- Changed: Text opacity and icon opacity of the status window are now two settings.
+- Changed: New players start with the Classic theme. Your profiles keep the black windows.
 - Changed: **Library.** Closest Vendor now includes LibThatThat 1.0.21.
 - Fixed: Art from other addons could show through the status window. The window now stays in one piece.
 

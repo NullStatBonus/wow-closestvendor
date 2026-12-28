@@ -58,7 +58,7 @@ All dimensions below are logical UI units at normal addon scale, not physical mo
 | Primary content | `#DDDDDD` (0.867) |
 | Supporting text | Approximately `#AAAAAA` (section notes, hover help) |
 | Low status row | Red `(1, 0.25, 0.25)` text and warning symbol |
-| Persistent custom surface | Pure black, `#000000`; the player may choose another color |
+| Persistent custom surface | The theme color (Classic for new players, Black kept for older profiles); the player may choose another color |
 | Compact notification (Toast) | 280 wide × at least 40 high |
 | Compact icon | 28 × 28 |
 
@@ -135,7 +135,7 @@ Home describes the outcome: CVN suggests the closest vendor, trainer or auction 
 - **Bag space, Durability, Profession training:** each toggle is followed by its threshold slider, disabled while the warning is off, and a note that says what triggers the suggestion.
 - **Ammo, Reagents, Supplies:** switches. A note directs players to Restock for counts, individual items and merchant buying.
 - **How to act:** Destination on another map (Ask which one / Navigate without asking) and Preferred target. This is the largest behavior choice, so it is on Home.
-- **Where to show it:** On-screen notice. Turning notifications on is feature activation, so it is on Home, not Appearance.
+- **Where to show it:** Show notices on screen. Turning notifications on is feature activation, so it is on Home, not Appearance.
 
 Buying controls stay on their Restock pages next to their consequence text.
 
@@ -156,7 +156,7 @@ Sections are **Waypoint**, **Inside instances** and **Auction house**. Each note
 Appearance has four tabs. LibThatThat draws the first two the same way in every addon.
 
 1. **Theme** and **Notices** — the shared controls for this addon or all compatible addons. Notices starts with this addon's own rows: Style (Toast / Warning), an example and Show sample. Warning hides the shared controls, and one line explains that it has no appearance or position settings. With an older provider, one Notifications tab has the own toast controls.
-2. **Status window** — Lock position, background opacity, text and icon opacity, scale, Preview, Move, Reset position, Background color, and one Show mode per row group (Ammo, Reagents, Supplies, Bag space, Durability, Professions).
+2. **Status window** — LibThatThat's look rows: Show sample, Size, Background color, Background opacity, Text opacity, Icon opacity, Lock position, Move, Reset position and Default look. Then one mode per row group (Ammo, Reagents, Supplies, Bag space, Durability, Professions).
 3. **Sound** — one control, **Notification sound**: Whisper ping (default), Minimap ping, Group invite, Ready check or None. Choosing one plays it. It applies to every notification. `/cvn sound <name>` sets the same value.
 
 ### Advanced
@@ -189,7 +189,7 @@ The chat line keeps the full sentence with the other choice. `Toast.lua` and its
 Rules:
 
 - One sound for every notification: Whisper ping (default), Minimap ping, Group invite, Ready check or None. Notifications shown together on one check play it once.
-- On-screen notice off: nothing on screen and no sound. The chat line always prints.
+- Show notices on screen off: nothing on screen and no sound. The chat line always prints.
 - Changing style changes nothing else.
 - The newest wins: a notification replaces any other notification, live or sample, in either style. A status window click, a new demo or a preview also stops a running demo (restoring its previous waypoint) or preview first. A click on a demo row routes for real.
 
@@ -201,14 +201,15 @@ Use the same labels as KT wherever applicable:
 
 | Control | Public units | New-install default |
 | --- | --- | --- |
-| Status window background opacity | Integer 0–100 | 80 |
-| Status window text and icon opacity | Integer 20–100 | 100 |
+| Status window background opacity | Integer 0–100 | 100 (80 kept for older profiles) |
+| Status window text opacity | Integer 0–100 | 100 |
+| Status window icon opacity | Integer 0–100 | 100 (older profiles: their text opacity) |
 | Status window scale | Integer 50–200; 100 is normal | 100 |
 | Status window Lock position | on/off | off |
 
-Background opacity at zero draws nothing: no fill, border or texture, whatever the color. Text and icon opacity is independent and affects existing and newly created rows. CVN stores these as whole percentages.
+Background opacity at zero draws nothing: no fill, border or texture, whatever the color. Text and icon opacity are independent and affect existing and newly created rows. CVN stores these as whole percentages.
 
-Persistent visuals are OLED-safe: the status window defaults to pure black, has no border or bright fixed fill, and text and icons stay dimmable. The red low color is text only.
+Persistent visuals are OLED-safe: the Black theme is pure black, and the status window has no border or bright fixed fill, and text and icons stay dimmable. The red low color is text only.
 
 Migration preserves existing values. An install with saved data that has no Notification style gets Warning, so existing players keep the notice they had. Legacy `toastLocked` data is ignored so it cannot block Move. Preserve colors, position, row modes and feature states.
 
@@ -258,7 +259,7 @@ The demo runs the production code, one step every five seconds:
 6. Click a status window row — your first watched class reagent (a closer auction house can win), or repair for classes without reagents.
 7. The class reminder (mage, warlock) or a test notification.
 
-Each step uses real vendor data, the real waypoint provider and your notification style and sound, even while On-screen notice is off. Before each step, the previous step's waypoint is removed (unless something else replaced it) and its question is withdrawn. The status window shows made-up rows during the tour. At the end, the waypoint you had before the demo is set again and real rows return. The demo never changes settings, never buys, and never marks a warning as handled. Running it again stops the older tour.
+Each step uses real vendor data, the real waypoint provider and your notification style and sound, even while Show notices on screen is off. Before each step, the previous step's waypoint is removed (unless something else replaced it) and its question is withdrawn. The status window shows made-up rows during the tour. At the end, the waypoint you had before the demo is set again and real rows return. The demo never changes settings, never buys, and never marks a warning as handled. Running it again stops the older tour.
 
 ## 9. Transactional positioning
 
@@ -301,7 +302,7 @@ Bare `/cvn` opens Home. Valid legacy commands (`hud`, `nav`, `buy`, `notice`, `s
 
 UI and CLI share validators, units and refresh behavior through `Presentation.Set`. Reject unknown keys, invalid enums, fractional integers, out-of-range values, missing arguments and surplus input without writes. Do not accept arbitrary Lua paths or executable input.
 
-CVN's public keys are `bags.threshold`, `appearance.notification-style`, `appearance.hud.background-opacity`, `appearance.hud.text-opacity`, `appearance.hud.scale`, `appearance.hud.locked`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity` and `appearance.toast.scale`. All are character scope. The debug report lists every saved setting plus the presentation contract version.
+CVN's public keys are `bags.threshold`, `appearance.notification-style`, `appearance.hud.background-opacity`, `appearance.hud.text-opacity`, `appearance.hud.icon-opacity`, `appearance.hud.scale`, `appearance.hud.locked`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity` and `appearance.toast.scale`. All are character scope. The debug report lists every saved setting plus the presentation contract version.
 
 The native LTT copy window shows the current read-only report. If it fails, explain the failure in chat without printing the report.
 

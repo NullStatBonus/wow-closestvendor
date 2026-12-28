@@ -50,7 +50,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     local form=o.widgets.notifications
     ctx.eq(form.audio,nil,"visual settings do not own audio")
     local rows=form.rows
-    local sample=rows[3]
+    local sample=rows[4]
     ctx.click(sample.control)
     ctx.click(sample.menu.buttons[2])
     local sounds,warning=0
@@ -58,12 +58,11 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ns.Adapter.sampleWarning=function(text) warning=text end
     ctx.click(rows[2].buttons[2])
     ctx.eq(cfg.notificationStyle,"warning","warning style")
-    ctx.ok(not rows[6].frame:IsShown() and not rows[7].frame:IsShown(),"no toast or placement on Warning")
-    ctx.click(rows[4].buttons[1])
+    ctx.ok(not rows[6].frame:IsShown(),"no toast look or place on Warning")
+    ctx.click(rows[5].buttons[1])
     ctx.eq(warning,ns.L["Your equipment needs repair."],"current sample uses warning")
     ctx.click(rows[2].buttons[1])
-    ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
-    ctx.ok(not rows[4].frame:IsShown(),"inline preview replaces the sample action")
+    ctx.ok(rows[6].frame:IsShown() and rows[5].frame:IsShown(),"toast look, place and sample")
     if ctx.capture then ctx.capture("Inline notification preview") end
     ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
     o.window.Close()

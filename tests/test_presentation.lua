@@ -24,7 +24,7 @@ eq(legacy.notificationStyle,"toast","existing saved Toast choice retained")
 local second=cfg();P.Migrate(second)
 for key,e in pairs(P.KEYS) do
     eq(e.scope,"profile","declared scope")
-    local before=P.Value(c,key)
+    local before,other=P.Value(c,key),P.Value(second,key)
     for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "201", "nan"}) do
         C.Run(c,"set "..key.." "..bad)
         eq(P.Value(c,key),before,"invalid value does not mutate "..key)
@@ -34,7 +34,7 @@ for key,e in pairs(P.KEYS) do
     local out=C.Run(c,"set "..key.." "..good)
     eq(#out,1,"single acknowledgement")
     eq(P.Value(c,key),good,"effective typed value")
-    eq(P.Value(second,key),before,"character isolation")
+    eq(P.Value(second,key),other,"character isolation")
 end
 local _, readAction=C.Run(c,"get bags.threshold");eq(readAction[1],"read","get never schedules gameplay refresh")
 local saved=c.bagThreshold

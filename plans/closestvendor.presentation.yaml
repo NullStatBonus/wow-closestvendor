@@ -221,7 +221,7 @@ sections:
     setup: Close Settings.
     action:
       kind: manual
-      text: Press Run, choose another theme, then choose Black again.
+      text: Press Run, choose another theme, then choose Classic again.
       commands:
       - "/cvn settings theme"
     expect: The Settings window changes to each theme and all text stays readable. Press Pass.

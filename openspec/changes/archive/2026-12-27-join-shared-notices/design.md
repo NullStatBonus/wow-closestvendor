@@ -11,3 +11,5 @@
 - Copy, reset, create and delete of a profile do the same to its notice settings.
 - The old toast text opacity also dimmed icons, so it moves to the text and icon opacity.
 - The addon had no own size or opacity for its windows, so no old window look moves to the theme.
+- An empty settings table on an account that has the addon is a new character, so it starts with the new look. Any other older profile gets the old defaults written before the new ones fill in.
+- `appearance.hud.text-opacity` and `/cvn hud textopacity` still move text and icons together. `appearance.hud.icon-opacity` moves only the icons.

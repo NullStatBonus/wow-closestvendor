@@ -12,8 +12,9 @@ P.KINDS = { notice = true, hud = true, prompt = true }
 P.KEYS = {
     ["bags.threshold"] = { storage = "bagThreshold", kind = "integer", limits = "bag", default = 2 },
     ["appearance.notification-style"] = { storage = "notificationStyle", kind = "enum", values = { warning = true, toast = true }, default = "toast" },
-    ["appearance.hud.background-opacity"] = { storage = "hudAlpha", kind = "integer", limits = "hudAlpha", default = 80 },
-    ["appearance.hud.text-opacity"] = { storage = "hudTextAlpha", kind = "integer", limits = "hudTextAlpha", default = 100 },
+    ["appearance.hud.background-opacity"] = { storage = "hudAlpha", kind = "integer", limits = "hudAlpha", default = 100 },
+    ["appearance.hud.text-opacity"] = { storage = "hudTextAlpha", kind = "integer", limits = "hudTextAlpha", default = 100, icons = "hudIconAlpha" },
+    ["appearance.hud.icon-opacity"] = { storage = "hudIconAlpha", kind = "integer", limits = "hudIconAlpha", default = 100 },
     ["appearance.hud.scale"] = { storage = "hudScale", kind = "integer", limits = "hudScale", default = 100 },
     ["appearance.hud.locked"] = { storage = "hudLocked", kind = "boolean", default = false },
     ["appearance.toast.background-opacity"] = { storage = "toastAlpha", kind = "integer", limits = "toastAlpha", default = 100, look = "opacity" },
@@ -36,6 +37,7 @@ for _, entry in pairs(P.KEYS) do
             return P.notices.SetLook({ [e.look] = v, iconOpacity = e.look == "textOpacity" and v or nil })
         end
         cfg[e.storage] = value
+        if e.icons then cfg[e.icons] = value end -- this key always set text and icons together
         return true
     end
     e.refresh = function(refresh) if refresh then refresh() end end

@@ -31,7 +31,7 @@ Only one Closest Vendor notification SHALL be on screen, except that Toast remin
 - **THEN** the demo stops, its later steps do nothing, and the click routes
 
 ### Requirement: Simple notification settings
-Notices SHALL start with Style, an example and Show sample; On-screen notice SHALL be on Home. While Style is Toast, the shared settings SHALL offer place, size and opacity for this addon only or for all compatible addons. While Style is Warning, the shared settings SHALL be hidden and one line SHALL explain that Warning has no appearance or position settings.
+Notices SHALL start with Style, an example and Show sample; Show notices on screen SHALL be on Home. While Style is Toast, the shared settings SHALL offer place, size and opacity for this addon only or for all compatible addons. While Style is Warning, the shared settings SHALL be hidden and one line SHALL explain that Warning has no appearance or position settings.
 
 #### Scenario: Warning selected
 - **WHEN** Style is Warning
@@ -86,8 +86,19 @@ The addon SHALL move a changed toast scale, background opacity and text opacity 
 - **WHEN** the player copies, resets or deletes a profile
 - **THEN** its notice settings are copied, start new or are removed with it
 
+### Requirement: Starting look
+A new player, a new profile and a reset SHALL start with the Classic theme and 100 percent for size and each opacity. A profile from before 1.18 SHALL keep the Black theme and its status window opacity, also when nothing was saved because it was the old default. Black SHALL stay a choice.
+
+#### Scenario: Update
+- **WHEN** a profile from before 1.18 with no saved theme or opacity loads
+- **THEN** its theme is Black and its status window background is 80 percent
+
+#### Scenario: New profile or reset
+- **WHEN** the player creates or resets a profile
+- **THEN** its theme is Classic and size and each opacity are 100 percent
+
 ### Requirement: Window theme
-The addon's windows SHALL use the theme of the active profile, black by default. The theme shared by all compatible addons SHALL stay off until the player turns it on. The status window SHALL follow the theme colors and SHALL keep its own size, opacity and place. A background color other than black, the default, SHALL win over the theme.
+The addon's windows SHALL use the theme of the active profile. The theme shared by all compatible addons SHALL stay off until the player turns it on. The status window SHALL follow the theme colors and SHALL keep its own size, opacity and place. A background color other than the default, black, SHALL win over the theme.
 
 #### Scenario: Existing profile
 - **WHEN** a profile from an older version loads

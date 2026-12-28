@@ -70,8 +70,9 @@ The initial public registry SHALL provide the keys, types, bounds, defaults and 
 | --- | --- | --- | --- |
 | bags.threshold | integer, current Commands.LIMITS.bag bounds | 2 | character |
 | appearance.notification-style | enum warning/toast | toast | character |
-| appearance.hud.background-opacity | integer 0–100 | 80 | character |
-| appearance.hud.text-opacity | integer 20–100 | 100 | character |
+| appearance.hud.background-opacity | integer 0–100 | 100 | character |
+| appearance.hud.text-opacity (text and icons together) | integer 0–100 | 100 | character |
+| appearance.hud.icon-opacity | integer 0–100 | 100 | character |
 | appearance.hud.scale | integer 50–200 | 100 | character |
 | appearance.hud.locked | boolean on/off | off | character |
 | appearance.toast.background-opacity | integer 0–100 | 100 | character |

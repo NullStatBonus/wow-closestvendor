@@ -351,11 +351,11 @@ A request SHALL resolve when its condition clears, a merchant opens for it, the 
 - **THEN** the repair request resolves and the ammo question is asked
 
 ### Requirement: Settings page contents
-Home SHALL hold every switch that decides whether the addon acts: the warning switches with bag, durability and profession thresholds, Destination on another map with Preferred target, and On-screen notice. Ammo, Reagents and Supplies SHALL retain all existing feature, threshold, grade and buying controls. Navigation SHALL contain waypoint method, instance anchor and auction routing.
+Home SHALL hold every switch that decides whether the addon acts: the warning switches with bag, durability and profession thresholds, Destination on another map with Preferred target, and Show notices on screen. Ammo, Reagents and Supplies SHALL retain all existing feature, threshold, grade and buying controls. Navigation SHALL contain waypoint method, instance anchor and auction routing.
 
 #### Scenario: Home holds the switches
 - **WHEN** the player opens Home
-- **THEN** it shows the warning switches with their thresholds, Destination on another map, Preferred target and On-screen notice
+- **THEN** it shows the warning switches with their thresholds, Destination on another map, Preferred target and Show notices on screen
 
 #### Scenario: Navigation page
 - **WHEN** the player opens Navigation

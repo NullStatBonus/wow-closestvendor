@@ -23,7 +23,8 @@ local function painted(run)
 end
 
 -- covers: Owned questions
-ct.test("questions and the vendor picker are black like settings",function(ctx)
+ct.test("questions and the vendor picker stay black for a player from an older version",{
+    savedVariables={ClosestVendorDB={},ClosestVendorCharDB={cfg={bagThreshold=2}}}},function(ctx)
     local d=ctx.ns.Decisions
     if d.Current() then d.Current().Close() end
     local frames={}

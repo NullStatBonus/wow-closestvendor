@@ -13,6 +13,7 @@ function ns.Tracker.New(env)
     panel:SetAllPoints()
     local self = {frame=f}
     local moving, escape, controls
+    local icons = 1
     local demo
     local header = assert(lib.NewForm(panel,{
         {heading=L["Closest Vendor"],rule=false},
@@ -88,6 +89,10 @@ function ns.Tracker.New(env)
         self.list.frame:SetPoint("TOPLEFT",8,-top)
         local ok,h = self.list.Refresh(width,math.max(20,UIParent:GetHeight()/f:GetScale()-top-24))
         assert(ok,h)
+        -- The arrow of a row is an icon. The rows themselves fade with the text.
+        for _,row in ipairs(self.list.rows or {}) do
+            if row.secondary then row.secondary:SetIgnoreParentAlpha(true); row.secondary:SetAlpha(icons) end
+        end
         f:SetSize(width+16,top+h+8)
         f:Show()
     end
@@ -104,7 +109,7 @@ function ns.Tracker.New(env)
         local ok, shown=pcall(f.IsShown,f)
         if ok then return not not shown end
     end
-    function self.Apply(preview)
+    function self.Apply()
         local scale = math.max(.5,math.min(2,(tonumber(cfg.hudScale) or 100)/100))
         f:SetScale(scale)
         local gearScale = math.max(1,1/scale)
@@ -114,13 +119,13 @@ function ns.Tracker.New(env)
         -- Black is the default, so it follows the theme. A color the player set wins.
         local _, fill = ns.Notices.PanelStyle()
         if fill and r==0 and g==0 and b==0 then r,g,b=unpack(fill) end
-        if type(preview)=="table" then r,g,b=unpack(preview) end
         surface.fill:SetColorTexture(r or 0,g or 0,b or 0,1)
-        local bg = math.max(0,math.min(100,tonumber(cfg.hudAlpha) or 80))/100
-        local ink = math.max(20,math.min(100,tonumber(cfg.hudTextAlpha) or 100))/100
+        local bg = math.max(0,math.min(100,tonumber(cfg.hudAlpha) or 100))/100
+        local ink = math.max(0,math.min(100,tonumber(cfg.hudTextAlpha) or 100))/100
+        icons = math.max(0,math.min(100,tonumber(cfg.hudIconAlpha) or ink*100))/100
         lib.ApplySurface(surface,bg,ink,ink,bg)
         header.frame:SetAlpha(ink)
-        gear.SetOpacity(0,ink,ink,0)
+        gear.SetOpacity(0,icons,icons,0)
         -- Minor 17 has no tracker ink channel. The HUD never requests row keyboard focus.
         self.list.frame:SetAlpha(ink)
         if locked() then self.StopDrag();self.Move.Cancel() end

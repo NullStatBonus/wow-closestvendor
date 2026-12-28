@@ -303,9 +303,9 @@ ct.test("a look for this addon or for all addons changes only its target", OLD, 
 end)
 
 -- covers: Window theme
-ct.test("windows start black, and a chosen theme follows the profile", function(ctx)
+ct.test("windows start with Classic, and a chosen theme follows the profile", function(ctx)
     local function themes() return ctx.ns.Notices.themes end
-    ctx.eq(themes().Selected(), "black", "black as before")
+    ctx.eq(themes().Selected(), "classic", "a new player")
     ctx.eq(themes().choices[1].title, "Classic", "the same name as in other addons")
     ctx.eq(themes().Joined(), false, "the shared theme is off")
     ctx.ok(themes().Select("frostguard"))
@@ -315,7 +315,7 @@ ct.test("windows start black, and a chosen theme follows the profile", function(
     ctx.ok(near(themes().Look().opacity, .7) and near(themes().Look().scale, 1.1), "with its look")
     local p = ctx.ns.Options.profiles
     ctx.ok(p.apply("create", "Raid", "Default"))
-    ctx.eq(themes().Selected(), "black", "a new profile starts black")
+    ctx.eq(themes().Selected(), "classic", "a new profile starts with Classic")
     ctx.eq(themes().Look().opacity, nil, "and plain")
     ctx.ok(p.apply("switch", "Default", "Raid"))
     ctx.eq(themes().Selected(), "frostguard", "back with the profile")
@@ -350,7 +350,9 @@ ct.test("the status window takes theme colors but keeps its own size, opacity an
     local fill
     hooksecurefunc((panel:GetRegions()), "SetColorTexture", function(_, r, g, b) fill = { r, g, b } end)
     local themes, cfg = ctx.ns.Notices.themes, ClosestVendorCharDB.cfg
-    ctx.eq(themes.Style({ look = false })["surface.panel.fill"][1], 0, "black by default")
+    ctx.ok(themes.Select("black"))
+    ctx.advance(1)
+    ctx.same(fill, { 0, 0, 0 }, "black theme")
     local title
     local function find(frame)
         for _, r in ipairs({ frame:GetRegions() }) do

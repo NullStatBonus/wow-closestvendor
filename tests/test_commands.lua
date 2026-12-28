@@ -346,10 +346,10 @@ eq(has(out, "default position"), true, "reset says what it did")
 eq(has(M.Run(c, "hud"), "Choose lock, unlock, reset, scale, opacity, textopacity, color or row."), true, "bare hud explains")
 eq(has(M.Run(c, "hud dance"), "Choose lock, unlock, reset, scale, opacity, textopacity, color or row."), true, "unknown hud word explains")
 
--- Status window: background opacity (0-100), text opacity (20-100) and background colour.
+-- Status window: background opacity (0-100), text opacity (0-100) and background colour.
 c = fresh()
 out = M.Run(c, "status")
-eq(has(out, "background 80% of color #000000, text and icons 100%"), true, "status shows the defaults for an old settings table")
+eq(has(out, "background 100% of color #000000, text 100%, icons 100%"), true, "status shows the defaults for an old settings table")
 out = M.Run(c, "hud opacity 0")
 eq(c.hudAlpha, 0, "background opacity 0 allowed: only text and icons")
 eq(has(out, "background 0%"), true, "reply shows the background opacity")
@@ -361,12 +361,12 @@ for _, bad in ipairs({ "hud opacity", "hud opacity -1", "hud opacity 101", "hud 
 end
 out = M.Run(c, "hud textopacity 20")
 eq(c.hudTextAlpha, 20, "text opacity 20 allowed")
-eq(has(out, "text and icons 20%"), true, "reply shows the text opacity")
+eq(has(out, "text 20%, icons 20%"), true, "reply shows the text opacity")
 M.Run(c, "hud textopacity 100"); eq(c.hudTextAlpha, 100, "100 allowed")
-for _, bad in ipairs({ "hud textopacity", "hud textopacity 19", "hud textopacity 0", "hud textopacity 101", "hud textopacity 30.5" }) do
+for _, bad in ipairs({ "hud textopacity", "hud textopacity -1", "hud textopacity 101", "hud textopacity 30.5" }) do
     out = M.Run(c, bad)
     eq(c.hudTextAlpha, 100, bad .. ": unchanged")
-    eq(has(out, "Text opacity must be a whole number from 20 to 100."), true, bad .. ": explained")
+    eq(has(out, "Text opacity must be a whole number from 0 to 100."), true, bad .. ": explained")
 end
 out = M.Run(c, "hud color #1A2B3C")
 eq(c.hudColor, "1a2b3c", "colour set from #rrggbb, saved lower case without the #")
@@ -441,7 +441,7 @@ eq(has(M.Run(c, "ah maybe"), "Choose on or off."), true, "bad value explains")
 
 -- Help lists the new commands; no line has a raw pipe.
 local help = M.Run(fresh(), "help")
-for _, word in ipairs({ "/cvn hud lock/unlock/reset", "/cvn hud scale <50-200>", "/cvn hud opacity <0-100>", "/cvn hud textopacity <20-100>", "/cvn hud color  open the color picker", "/cvn hud color <#rrggbb/black/reset>", "/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never", "/cvn anchor hearth/last", "/cvn ah on/off", "/cvn sound <name>" }) do
+for _, word in ipairs({ "/cvn hud lock/unlock/reset", "/cvn hud scale <50-200>", "/cvn hud opacity <0-100>", "/cvn hud textopacity <0-100>", "/cvn hud color  open the color picker", "/cvn hud color <#rrggbb/black/reset>", "/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never", "/cvn anchor hearth/last", "/cvn ah on/off", "/cvn sound <name>" }) do
     eq(has(help, word), true, "help lists " .. word)
 end
 eq(has(help, "|"), false, "no pipe in help")

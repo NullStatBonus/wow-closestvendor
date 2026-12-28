@@ -99,8 +99,8 @@ The status window is a lightweight, movable HUD that tracks your supplies and wa
 - **Notices** · Toasts can share one stack with your other addons that use LibThatThat. In **Appearance → Notices**, set the place, size and opacity for this addon only or for all compatible addons. The card shows the vendor, the distance and the reason. The chat line also shows the other choice.
 - **Theme** · In **Appearance → Theme**, choose a theme for the Closest Vendor windows, or share one theme with all compatible addons.
 - **Display-only rows:** **Soul Shards** (Warlock), **Blinding Powder** (Rogue), and **Conjured Food / Conjured Water** (Mage) appear when **Reagents** is set to **Always**. They show counts only and cannot be clicked to route.
-- **Move, lock & customize:** The title reads **Closest Vendor**. A separate **Preview** label identifies sample rows. Click the plain cog to open settings. Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Scale (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text/icon opacity (`20–100%`), and background color (pure black by default) are all adjustable.
-- **OLED-friendly:** No border, no bright fixed fills, pure black default background, and dimmable text/icons.
+- **Move, lock & customize:** The title reads **Closest Vendor**. A separate **Preview** label identifies sample rows. Click the plain cog to open settings. Drag the title bar or Shift-drag anywhere on the window; lock it in **Appearance > Status window** or with `/cvn hud lock`. Size (`50–200%`), background opacity (`0–100%`, where `0` draws no background at all), text opacity and icon opacity (`0–100%`), and background color (pure black by default) are all adjustable.
+- **OLED-friendly:** No border, no bright fixed fills, a pure black theme, and dimmable text and icons.
 
 ---
 

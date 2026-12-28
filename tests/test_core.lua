@@ -1851,11 +1851,19 @@ eq(type(g.env.ClosestVendorCharDB.hud) == "table" and next(g.env.ClosestVendorCh
 eq(type(g.env.ClosestVendorDB.auctioneers), "table", "learned auctioneer table created")
 local g2 = boot(); login(g2)
 eq(g2.env.ClosestVendorCharDB.cfg.hudRow ~= cfg.hudRow, true, "each saved table is its own")
-eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "80/100/000000", "defaults: background 80%, text 100%, pure black")
+eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "100/100/000000", "defaults for a new player: background 100%, text 100%, no own color")
+eq(cfg.theme .. "/" .. cfg.hudIconAlpha, "classic/100", "a new player starts with Classic")
+-- An older profile keeps the look it had, also when nothing was saved because it was the old default.
+g = boot({ db = { cfg = { bagThreshold = 3, hudTextAlpha = 65 } } }); login(g)
+cfg = g.env.ClosestVendorCharDB.cfg
+eq(cfg.theme .. "/" .. cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudIconAlpha, "black/80/65/65", "old defaults written, one opacity fills both")
+g = boot({ db = {} }); login(g)
+cfg = g.env.ClosestVendorCharDB.cfg
+eq(cfg.theme .. "/" .. cfg.hudAlpha, "classic/100", "a new character on an old account is new")
 -- Saved window numbers outside their ranges are held to them; a colour that is not one is black again.
 g = boot({ db = { cfg = { hudAlpha = -5, hudTextAlpha = 5, hudScale = 900, hudColor = "fff" } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
-eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/20/200/000000", "held to the limits, a bad colour is black")
+eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/5/200/000000", "held to the limits, a bad colour is black")
 g = boot({ db = { cfg = { hudAlpha = 150, hudTextAlpha = 400, hudColor = 7 } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
 eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "100/100/000000", "held to 100")
@@ -2051,14 +2059,14 @@ g.env.SlashCmdList.CLOSESTVENDOR("anchor last")
 g.env.SlashCmdList.CLOSESTVENDOR("ah on")
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
-for _, part in ipairs({ "status window: locked, scale 100%, opacity 80%, color #000000, text opacity 100%, built, rows: bags=always\n",
+for _, part in ipairs({ "status window: locked, scale 100%, opacity 100%, color #000000, text opacity 100%, icon opacity 100%, built, rows: bags=always\n",
                         "instance anchor: last, auction house routing: on, auctioneers: 0 shipped, 0 learned" }) do
     eq(has(win.box.text, part), true, "report contains '" .. part .. "': " .. win.box.text)
 end
 g = boot(); login(g)
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
-eq(has(win.box.text, "status window: unlocked, scale 100%, opacity 80%, color #000000, text opacity 100%, built, rows: all default"), true, "defaults in the report")
+eq(has(win.box.text, "status window: unlocked, scale 100%, opacity 100%, color #000000, text opacity 100%, icon opacity 100%, built, rows: all default"), true, "defaults in the report")
 eq(has(win.box.text, "instance anchor: hearth, auction house routing: off"), true, "default anchor and auction setting")
 
 -- Auctioneers: shipped ones are loaded, an opened one is learned and replaces the shipped record.
