@@ -153,5 +153,5 @@ ClosestVendor answers LibThatThat's shared `keep-item` topic under the id `Close
 | --- | --- |
 | Watched reagent, the equipped ammo, watched food, drink or pet food | `{ keep = true, reason = "A supply you watch" }` (reason in the player's language) |
 | The same, with that watch turned off | `{ keep = false }` |
-| Watch off, but **Buy ammo** or **Buy reagents** still buys it | no answer |
+| Watch off, but **Buy ammo** or **Buy reagents** still buys it | `{ keep = true, reason = "You buy this at merchants" }` |
 | Any other item, or a hunter's pet food while no pet is out | no answer |

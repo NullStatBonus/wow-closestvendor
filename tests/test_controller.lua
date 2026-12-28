@@ -2504,10 +2504,11 @@ do
     c.foodEnabled = false; is(117, false, "food off"); is(159, true, "water stays"); c.foodEnabled = true
     c.suppliesEnabled = false; w.c.Evaluate(); is(117, false, "all supplies off"); c.suppliesEnabled = true; w.c.Evaluate()
     c.ammoEnabled = false; is(2512, false, "ammo off")
-    c.ammoBuyEnabled = true; is(2512, nil, "still bought: not called unneeded"); c.ammoEnabled = true
+    c.ammoBuyEnabled = true; is(2512, true, "still bought"); eq(select(2, keep(2512)), "buy", "ammo: the reason is the buying"); c.ammoEnabled = true
     c.reagentsEnabled = false; is(17020, false, "reagents off")
-    c.reagentBuyEnabled = true; is(17020, nil, "still bought"); c.reagentsEnabled = true
-    c.reagentOff[17020] = true; is(17020, false, "this reagent off")
+    c.reagentBuyEnabled = true; is(17020, true, "still bought"); eq(select(2, keep(17020)), "buy", "reagent: the reason is the buying"); c.reagentsEnabled = true
+    eq(select(2, keep(17020)), nil, "watched and bought: watched is the reason")
+    c.reagentOff[17020] = true; is(17020, false, "this reagent off is not bought either")
     c.reagentOff = {}
     w.supplies = { class = "WARRIOR", totals = { food = 20 }, knows = function() end }; w.c.Evaluate()
     is(159, nil, "water for a class without mana"); is(117, true, "food for every class")

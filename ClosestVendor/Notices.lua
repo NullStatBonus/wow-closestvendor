@@ -62,7 +62,7 @@ function N.PanelStyle()
 end
 
 -- Answers the "keep-item" question of addons that sell, delete or mail items (LibThatThat docs/MESSAGES.md).
--- keep(id) -> true, false or nil. Returns nil and why when this provider has no messages.
+-- keep(id) -> true (and "buy" when it is only bought, not watched), false or nil. Returns nil and why when this provider has no messages.
 function N.Answer(keep)
     local lib, why = ns.LTTProvider(21, "RegisterMessages")
     if not lib then return nil, why end
@@ -71,8 +71,8 @@ function N.Answer(keep)
     return bus.Answer("keep-item", function(question)
         local id = type(question) == "table" and question.itemID
         if type(id) ~= "number" then return nil end
-        local kept = keep(id)
-        if kept then return { keep = true, reason = L["A supply you watch"] } end
+        local kept, buy = keep(id)
+        if kept then return { keep = true, reason = buy and L["You buy this at merchants"] or L["A supply you watch"] } end
         if kept == false then return { keep = false } end
     end)
 end

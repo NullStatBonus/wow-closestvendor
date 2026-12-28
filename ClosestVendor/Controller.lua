@@ -1376,14 +1376,14 @@ function C.New(env)
     -- Should the player keep this item? true for a supply watched now, false when the player turned that
     -- watch off, nil for any other item. Other addons ask for many items at once: this reads only the
     -- settings and what the last Evaluate watched, never the game. An item that is bought for the player
-    -- although its warning is off gives nil: "not needed" would be wrong.
+    -- although its warning is off gives true and "buy": sold, it would only be bought again.
     function self.Keep(id)
         local c, watch = env.cfg, nil
         if id == keptAmmo then watch = c.ammoEnabled and true or false
-            if not watch and c.ammoBuyEnabled then return nil end
+            if not watch and c.ammoBuyEnabled then return true, "buy" end
         elseif ns.Reagents.ById(id) and c.reagentOff and c.reagentOff[id] then watch = false
         elseif keptReagents[id] then watch = c.reagentsEnabled and true or false
-            if not watch and c.reagentBuyEnabled then return nil end
+            if not watch and c.reagentBuyEnabled then return true, "buy" end
         else watch = ns.Supplies.Watched(id, keptSupply, c) end
         return watch
     end

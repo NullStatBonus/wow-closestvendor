@@ -25,6 +25,25 @@ ct.test("another addon asks before it sells, and no answer reads the game", BAGS
 end)
 
 -- covers: Supplies kept for other addons
+ct.test("an item that is bought although its warning is off is kept", { state = {
+    bags = { [0] = { size = 21, slots = { { id = 2512, count = 200 } } } },
+    equipment = { [0] = { id = 2512 }, [18] = { id = 2504 } }, -- Rough Arrows and a Worn Shortbow
+} }, function(ctx)
+    local kind, count, id = ctx.ns.Adapter.ammoStatus()
+    ctx.eq(kind, "arrow")
+    ctx.ok(count > 0, "arrows are counted")
+    ctx.eq(id, 2512)
+    ClosestVendorCharDB.cfg.ammoEnabled = false
+    ClosestVendorCharDB.cfg.ammoBuyEnabled = true
+    ctx.advance(2) -- the first check
+    local bus = assert(LibStub("LibThatThat-1.0").RegisterMessages("SomeSeller"))
+    local function ask() return bus.AskAll("keep-item", { itemID = 2512 }).ClosestVendor end
+    ctx.same(ask(), { keep = true, reason = "You buy this at merchants" }, "bought")
+    ClosestVendorCharDB.cfg.ammoBuyEnabled = false
+    ctx.same(ask(), { keep = false }, "neither watched nor bought")
+end)
+
+-- covers: Supplies kept for other addons
 ct.test("without messages in the active library the addon still works", BAGS, function(ctx)
     local lib = LibStub("LibThatThat-1.0")
     local saved = lib.RegisterMessages
