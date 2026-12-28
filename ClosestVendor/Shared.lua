@@ -50,6 +50,9 @@ local function audio(o,reflow)
     }
 end
 
+-- Rows are at most this wide. NewFormPage does it itself; a page with its own render gets the full width.
+local WIDTH=600
+
 -- The style cards and the example that both notice pages start with.
 local function noticeRows(lib,o)
     local cfg,args=o.cfg,o.tree.args.appearance.args.notices.args
@@ -201,7 +204,7 @@ local function cliPage(lib)
             }))
             form.frame:SetPoint("TOPLEFT")
         end
-        return form.Refresh(width)
+        return form.Refresh(math.min(width,WIDTH))
     end
 end
 
@@ -212,6 +215,7 @@ function S.Page(lib,o,id,node,path)
         page.help=L["Check the addon version, library providers and available commands."]
         local about
         page.render=function(body,width)
+            width=math.min(width,WIDTH)
             if not about then
                 about=assert(lib.NewAbout(body,width,ns.LibThatThatPins,{
                     heading=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
@@ -262,7 +266,7 @@ function S.Page(lib,o,id,node,path)
                 end
                 widget.frame:SetPoint("TOPLEFT")
             end
-            return widget.Refresh(width)
+            return widget.Refresh(math.min(width,WIDTH))
         end
     else
         page=registered(lib,o,id,node,path)

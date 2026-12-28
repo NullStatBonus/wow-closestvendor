@@ -127,3 +127,65 @@ ct.test("the one Show sample button shows the chosen example, also for Warning",
         ctx.eq(shown, "Bag space: Only one free bag slot remains.", style .. ": our own example")
     end
 end)
+
+-- covers: Settings landmarks
+ct.test("no page draws a row wider than 600", BAGS, function(ctx)
+    local o = ctx.ns.Options
+    -- The right edge of the widest visible part, from the left edge of the page.
+    local function reach(f, left)
+        if not f:IsVisible() then return 0 end
+        local most = 0
+        for _, r in ipairs({ f:GetRegions() }) do
+            if r:IsVisible() and r:GetRight() then most = math.max(most, r:GetRight() - left) end
+        end
+        for _, child in ipairs({ f:GetChildren() }) do most = math.max(most, reach(child, left)) end
+        return most
+    end
+    local function check(name, frame)
+        local width = reach(frame, frame:GetLeft())
+        ctx.ok(width > 300 and width <= 601, name .. ": " .. width)
+    end
+    for _, id in ipairs({ "status-window", "sound" }) do
+        ctx.slash("/cvn settings " .. id)
+        local widget = id == "sound" and o.widgets.sound or o.widgets[id]
+        check(id, widget.frame)
+        ctx.ok(math.abs(widget.frame:GetWidth() - 600) < 1, id .. " is 600: " .. widget.frame:GetWidth())
+    end
+    -- About writes straight on the tab body, so measure its texts below the tabs.
+    ctx.slash("/cvn settings about")
+    local window = o.window.frame
+    for tab, name in ipairs({ "About", "CLI" }) do
+        ctx.click(o.window.tabs.buttons[tab])
+        ctx.advance(.1)
+        local left, right, count = math.huge, 0, 0
+        local function texts(f)
+            if not f:IsVisible() then return end
+            for _, r in ipairs({ f:GetRegions() }) do
+                if r:IsObjectType("FontString") and r:IsVisible() and (r:GetText() or "") ~= ""
+                    and window:GetTop() - r:GetTop() > 155 and r:GetLeft() - window:GetLeft() > 200 then
+                    left, right, count = math.min(left, r:GetLeft()), math.max(right, r:GetRight()), count + 1
+                end
+            end
+            for _, child in ipairs({ f:GetChildren() }) do texts(child) end
+        end
+        texts(window)
+        ctx.ok(count > 5, name .. ": texts found")
+        ctx.ok(math.abs(right - left - 600) < 2, name .. " is 600: " .. (right - left))
+    end
+end)
+
+-- covers: Settings landmarks
+ct.test("a text below a heading has at most two sentences", BAGS, function(ctx)
+    local function walk(args, path)
+        for key, opt in pairs(args) do
+            local text = opt.type == "description" and opt.name
+            if type(text) == "function" then text = text() end
+            if text and key ~= "intro" then
+                local _, ends = (text .. " "):gsub("[.!?] ", "")
+                ctx.ok(ends <= 2, path .. key .. ": " .. ends .. " sentences: " .. text)
+            end
+            if opt.args then walk(opt.args, path .. key .. ".") end
+        end
+    end
+    walk(ctx.ns.Options.tree.args, "")
+end)

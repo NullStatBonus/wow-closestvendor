@@ -207,7 +207,7 @@ function O.Register(cfg, defaults, onChange, class, pickColor, note)
             set = function(_, v) if not reason and ns.Status.MODES[v] then cfg.hudRow = cfg.hudRow or {}; cfg.hudRow[key] = v; onChange(); O.Refresh() end end })
     end
     gateAmmo(hud.rowammo)
-    add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account. Debug history stays with this character."] })
+    add(advanced, "scopeInfo", { type = "description", name = L["Settings and window positions follow your profile. Learned places are shared by your account, and debug history stays with this character."] })
     add(advanced, "debug", { type = "toggle", name = L["Enable debug recording"],
         get = function() return O.DebugEnabled and O.DebugEnabled() or false end,
         set = function(_, v) run(v and "debug on" or "debug off") end })
