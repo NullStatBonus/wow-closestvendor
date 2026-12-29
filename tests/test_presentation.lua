@@ -24,8 +24,8 @@ eq(legacy.notificationStyle,"toast","existing saved Toast choice retained")
 local second=cfg();P.Migrate(second)
 for key,e in pairs(P.KEYS) do
     eq(e.scope,"profile","declared scope")
-    local before=P.Value(c,key)
-    for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "201", "nan"}) do
+    local before,other=P.Value(c,key),P.Value(second,key)
+    for _,bad in ipairs({"", "unknown", "1 extra", "1.5", "-1", "251", "nan"}) do
         C.Run(c,"set "..key.." "..bad)
         eq(P.Value(c,key),before,"invalid value does not mutate "..key)
     end
@@ -34,7 +34,7 @@ for key,e in pairs(P.KEYS) do
     local out=C.Run(c,"set "..key.." "..good)
     eq(#out,1,"single acknowledgement")
     eq(P.Value(c,key),good,"effective typed value")
-    eq(P.Value(second,key),before,"character isolation")
+    eq(P.Value(second,key),other,"character isolation")
 end
 local _, readAction=C.Run(c,"get bags.threshold");eq(readAction[1],"read","get never schedules gameplay refresh")
 local saved=c.bagThreshold
@@ -43,7 +43,25 @@ for _,msg in ipairs({"set", "set bags.threshold", "set cfg.bagThreshold 7", "set
 end
 local _,a=C.Run(c,"SETTINGS STATUS-WINDOW");eq(a[2],"status-window","case insensitive page name")
 _,a=C.Run(c,"settings notifications");eq(a[2],"notifications","notifications page")
-out=C.Run(c,"settings typo");eq(out[1]:find("notifications, status-window",1,true)~=nil,true,"the page list names the new pages")
+out=C.Run(c,"settings typo")
+local ids=out[1]:match("^Unknown page%. Pages: (.+)%.$")
+local named=0
+for id in ids:gmatch("[^, ]+") do named=named+1;eq(P.PAGES[id]~=nil,true,"a named page opens: "..id) end
+for id in pairs(P.PAGES) do named=named-1;eq((", "..ids..","):find(", "..id..",",1,true)~=nil,true,"each page is named: "..id) end
+eq(named,0,"each page is named once")
+-- /cvn get lists every setting; get and set of one key print the same line; a bad value names the values that fit.
+local all=C.Run(c,"get")
+local count=0;for _ in pairs(P.KEYS) do count=count+1 end
+eq(#all,count,"get lists every setting")
+for _,line in ipairs(all) do
+    local key,value=line:match("^(%S+) = (.+)$")
+    eq(C.Run(c,"get "..key)[1],line,"get prints that line: "..key)
+    eq(C.Run(c,"set "..key.." "..value)[1],line,"set prints that line: "..key)
+    local bad=C.Run(c,"set "..key.." nope")
+    eq(#bad==1 and bad[1]:find("^Wrong value%. Use ")~=nil,true,"wrong value: "..key.." "..bad[1])
+    eq(C.Run(c,"get "..key)[1],line,"a wrong value changes nothing: "..key)
+    for _,word in ipairs(P.KEYS[key].values or {}) do eq(bad[1]:find(word,1,true)~=nil,true,key.." names "..word) end
+end
 _,a=C.Run(c,"options");eq(a[2],"home","Home alias")
 for kind in pairs(P.KINDS) do _,a=C.Run(c,"preview "..kind);eq(a[2],kind,"preview allowlist") end
 local out=C.Run(c,"preview unknown");eq(out[1]:find("hud",1,true)~=nil,true,"kinds listed")

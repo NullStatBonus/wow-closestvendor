@@ -40,7 +40,7 @@ The demo keeps your latest map pin. Closest Vendor leaves the game waypoint alon
 | **Hunters** | Tracks arrows/bullets and pet food (by pet diet, in any game language) and automatically refills your quiver or ammo pouch at merchants. |
 | **Casters & healers** | Watches class reagents for spells you know, offers optional merchant auto-restock, and reminds mages and warlocks to conjure food/water or craft a Healthstone instead of visiting a vendor. |
 | **Dungeon, raid & PvP players** | Stays silent inside instances, holds alerts until you exit, and lets you route from the status window anchored to your hearthstone or last outside location. |
-| **Minimalist & OLED UI users** | Borderless, pure-black, dimmable status HUD and compact toast notifications — zero screen clutter, works with TomTom, WaypointUI, or the built-in map pin. |
+| **Minimalist & OLED UI users** | Borderless, dimmable status HUD with a Black theme and compact toast notifications — zero screen clutter, works with TomTom, WaypointUI, or the built-in map pin. |
 
 ## What it watches
 
@@ -64,8 +64,8 @@ See the [Player Guide](docs/guide.md) for priority order, cross-map prompts, mer
 
 - **Status window** · Click the cog next to **Closest Vendor** to open settings. A red **! Low** label marks warnings. Click a row to route to the closest eligible destination. Click the borderless chevron on the right to compare alternatives.
 - **Other vendors** · The recommended vendor starts selected. Compare up to four destinations and press **Set waypoint** to confirm. With NorgannonDB, known NPC titles appear beside names.
-- **Notifications** · Under **Appearance**, use the **Notifications** tab to preview a Toast or Warning. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel and library versions.
-- **OLED-friendly & customizable:** Pure-black borderless default, adjustable scale, opacity (down to `0%` transparent background), color picker, and position lock.
+- **Notifications** · Under **Appearance**, use the **Notices** tab to choose Toast or Warning. Set the place, size and opacity of toasts for this addon or for all compatible addons. The **Theme** tab does the same for the windows. Use the **Sound** tab to pick a cue and volume channel for the active profile. Press **Play** to listen. The debug report includes the channel, theme, notice look and library versions.
+- **OLED-friendly & customizable:** A **Black** theme, no borders, adjustable size, opacity (down to `0%` transparent background), color picker, and position lock.
 
 ## Works with your setup
 

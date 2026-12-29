@@ -7,21 +7,35 @@ function ns.Tracker.New(env)
     local cfg, pos = env.cfg, env.pos
     -- Unpainted root owns the saved position and the client's Escape registration.
     local f = CreateFrame("Frame",env.escape and "ClosestVendorTracker",UIParent)
-    local panel, surface = lib.NewPanel(f, {0,0,0})
+    -- Everything inside hangs off the panel, so it takes the theme of the panel.
+    local style = ns.Notices.PanelStyle()
+    local panel, surface = lib.NewPanel(f, not style and {0,0,0} or nil, style)
     panel:SetAllPoints()
     local self = {frame=f}
     local moving, escape, controls
+    local icons = 1
     local demo
-    local header = assert(lib.NewForm(f,{
+    local header = assert(lib.NewForm(panel,{
         {heading=L["Closest Vendor"],rule=false},
         {description=L["Preview"],visible=function() return demo~=nil end},
     },nil,{headings="rule"}))
-    local gear = assert(lib.NewControl(f, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
-        run=function() env.openSettings() end}))
+    -- The shared gear stands 4 from the corner. A provider without it (another addon's older copy) gets the old button.
+    local gear, inset
+    if lib.NewTitleControls then
+        local button = assert(lib.NewTitleControls(panel, {settings=function() env.openSettings() end, quiet=true})).buttons.settings
+        gear, inset = {frame=button, SetOpacity=function(_,ink) button:SetAlpha(ink) end}, 4
+    else
+        gear, inset = assert(lib.NewControl(panel, {kind="icon", icon="Interface\\Icons\\Trade_Engineering", title=L["Settings"], width=32,
+            run=function() env.openSettings() end})), 8
+        gear.frame:SetPoint("TOPRIGHT",-8,-8)
+    end
     self.title, self.gear = header.frame, gear
     header.frame:SetPoint("TOPLEFT",8,-8)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
+    -- The panel inside f shares its layer with other addons: draw the whole window in one piece.
+    f:SetToplevel(true)
+    f:SetFlattensRenderLayers(true)
     f:Hide()
 
     local function save()
@@ -60,7 +74,7 @@ function ns.Tracker.New(env)
         if secondary then env.choose(row,self.list.Anchor(id,"secondary"))
         else env.go(row) end
     end
-    self.list = assert(lib.NewTracker(f,{search=false,fit=true,rowHeight=20,
+    self.list = assert(lib.NewTracker(panel,{search=false,fit=true,rowHeight=20,
         onDragStart=function() return startDrag(true) end, onDragStop=stopDrag,
         items=function() return items end, selected=function() return nil end,
         select=function(id) activate(id) end, secondary=function(id) activate(id,true) end}))
@@ -74,15 +88,17 @@ function ns.Tracker.New(env)
             items[i] = {id=key, title=row.low and "|cffff4040! "..L["Low: %s"]:format(row.text).."|r" or row.text,
                 secondary=tip and {icon="chevron",title=tip} or nil}
         end
-        -- A larger hit target at low scale takes space from the title, not the rows.
-        local width, gearScale = 196, gear.frame:GetScale()
-        local titleHeight = header.Refresh(width-gear.frame:GetWidth()*gearScale-4)
-        local gearHeight=gear.frame:GetHeight()*gearScale
-        header.frame:SetPoint("TOPLEFT",8,-8-math.max(0,(gearHeight-titleHeight+4)/2))
+        local width, gearHeight = 196, gear.frame:GetHeight()
+        local titleHeight = header.Refresh(width-gear.frame:GetWidth()-4)
+        header.frame:SetPoint("TOPLEFT",8,-inset-math.max(0,(gearHeight-titleHeight+4)/2))
         local top = math.max(gearHeight,titleHeight)+12
         self.list.frame:SetPoint("TOPLEFT",8,-top)
         local ok,h = self.list.Refresh(width,math.max(20,UIParent:GetHeight()/f:GetScale()-top-24))
         assert(ok,h)
+        -- The arrow of a row is an icon. The rows themselves fade with the text.
+        for _,row in ipairs(self.list.rows or {}) do
+            if row.secondary then row.secondary:SetIgnoreParentAlpha(true); row.secondary:SetAlpha(icons) end
+        end
         f:SetSize(width+16,top+h+8)
         f:Show()
     end
@@ -99,20 +115,20 @@ function ns.Tracker.New(env)
         local ok, shown=pcall(f.IsShown,f)
         if ok then return not not shown end
     end
-    function self.Apply(preview)
-        local scale = math.max(.5,math.min(2,(tonumber(cfg.hudScale) or 100)/100))
+    function self.Apply()
+        local scale = math.max(.25,math.min(2.5,(tonumber(cfg.hudScale) or 100)/100))
         f:SetScale(scale)
-        local gearScale = math.max(1,1/scale)
-        gear.frame:SetScale(gearScale)
-        gear.frame:SetPoint("TOPRIGHT",-8/gearScale,-8/gearScale)
         local r,g,b = ns.Status.Color(cfg.hudColor)
-        if type(preview)=="table" then r,g,b=unpack(preview) end
+        -- Black is the default, so it follows the theme. A color the player set wins.
+        local _, fill = ns.Notices.PanelStyle()
+        if fill and r==0 and g==0 and b==0 then r,g,b=unpack(fill) end
         surface.fill:SetColorTexture(r or 0,g or 0,b or 0,1)
-        local bg = math.max(0,math.min(100,tonumber(cfg.hudAlpha) or 80))/100
-        local ink = math.max(20,math.min(100,tonumber(cfg.hudTextAlpha) or 100))/100
+        local bg = math.max(0,math.min(100,tonumber(cfg.hudAlpha) or 100))/100
+        local ink = math.max(0,math.min(100,tonumber(cfg.hudTextAlpha) or 100))/100
+        icons = math.max(0,math.min(100,tonumber(cfg.hudIconAlpha) or ink*100))/100
         lib.ApplySurface(surface,bg,ink,ink,bg)
         header.frame:SetAlpha(ink)
-        gear.SetOpacity(0,ink,ink,0)
+        gear.SetOpacity(0,icons,icons,0)
         -- Minor 17 has no tracker ink channel. The HUD never requests row keyboard focus.
         self.list.frame:SetAlpha(ink)
         if locked() then self.StopDrag();self.Move.Cancel() end
@@ -142,7 +158,7 @@ function ns.Tracker.New(env)
             self.Demo(nil)
             if env.moveEnded then env.moveEnded() end
         end})
-    controls = assert(lib.NewForm(f,{{actions={{title=L["Done"],run=self.Move.Done},
+    controls = assert(lib.NewForm(panel,{{actions={{title=L["Done"],run=self.Move.Done},
         {title=L["Cancel"],run=self.Move.Cancel}}}}))
     controls.frame:SetPoint("TOP",f,"BOTTOM",0,-4)
     controls.Refresh(240)

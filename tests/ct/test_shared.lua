@@ -8,8 +8,12 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     local ns = ctx.ns
     local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewSoundPicker", "NewTracker", "NewCopyWindow")
     ctx.ok(lib, tostring(minor))
-    ctx.eq(minor,20,"active bundled provider")
+    ctx.ok(minor>=20,"the bundled provider, or a newer one from another addon")
     local cfg, o = ClosestVendorCharDB.cfg, ns.Options
+    -- As with an older LibThatThat: no standard tabs, so the own controls serve. test_notices.lua has the tabs.
+    o.notices, o.themes, ns.Notices.themes = nil, nil, nil
+    if o.launcher then o.launcher.Release() end
+    o.window, o.widgets, o.launcher = nil, nil, nil
     for _,id in ipairs({"home","restock","ammo","supplies","reagents","navigation","appearance","sound","notifications","status-window","advanced","about"}) do
         local ok,why = o.Open(o.APP,id)
         ctx.ok(ok, id .. " " .. tostring(why or o.failure))
@@ -46,7 +50,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     local form=o.widgets.notifications
     ctx.eq(form.audio,nil,"visual settings do not own audio")
     local rows=form.rows
-    local sample=rows[3]
+    local sample=rows[4]
     ctx.click(sample.control)
     ctx.click(sample.menu.buttons[2])
     local sounds,warning=0
@@ -54,12 +58,11 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ns.Adapter.sampleWarning=function(text) warning=text end
     ctx.click(rows[2].buttons[2])
     ctx.eq(cfg.notificationStyle,"warning","warning style")
-    ctx.ok(not rows[6].frame:IsShown() and not rows[7].frame:IsShown(),"no toast or placement on Warning")
-    ctx.click(rows[4].buttons[1])
+    ctx.ok(not rows[6].frame:IsShown(),"no toast look or place on Warning")
+    ctx.click(rows[5].buttons[1])
     ctx.eq(warning,ns.L["Your equipment needs repair."],"current sample uses warning")
     ctx.click(rows[2].buttons[1])
-    ctx.ok(rows[6].frame:IsShown() and rows[7].frame:IsShown(),"toast and placement restored")
-    ctx.ok(not rows[4].frame:IsShown(),"inline preview replaces the sample action")
+    ctx.ok(rows[6].frame:IsShown() and rows[5].frame:IsShown(),"toast look, place and sample")
     if ctx.capture then ctx.capture("Inline notification preview") end
     ctx.eq(cfg.soundChannel,"Dialog","visual preview preserves channel")
     o.window.Close()
@@ -277,7 +280,7 @@ ct.test("shared tracker distinguishes preview and alternatives",function(ctx)
     bar:Show() -- Blizzard can show it again after a delayed range update.
     ctx.eq(bar:IsShown(),false,"no scrollbar beside the fully expanded HUD")
     ctx.eq(scroll:IsMouseWheelEnabled(),false,"HUD does not intercept the mouse wheel")
-    ctx.eq(tracker.list.frame:GetParent(),tracker.frame,"tracker owns list")
+    ctx.eq(tracker.list.frame:GetParent():GetParent(),tracker.frame,"tracker owns list")
     ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil,"HUD root has no key handler")
     ctx.eq(tracker.list.frame:GetScript("OnKeyDown"),nil,"idle HUD list has no key handler")
     ctx.eq(tracker.list.frame:IsKeyboardEnabled(),false,"idle list cannot block typing")

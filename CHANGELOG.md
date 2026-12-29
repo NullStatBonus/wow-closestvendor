@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.18.0
+
+- **New: Shared notices.** Vendor routes and reminders can now share one stack with your other addons.
+- New: **Theme.** Choose a theme for the Closest Vendor windows, or one theme for all compatible addons.
+- New: **Notices.** Change the place, size and opacity of notices for this addon or for all compatible addons.
+- New: **Supplies.** Compatible addons that sell items can now ask which supplies you watch.
+- Changed: A toast that you moved or changed now joins the shared notices, with their place and look.
+- Changed: Turn on **Show in its own group** to get your old place, size and opacity back.
+- Changed: **Buttons.** The gear and close buttons now look the same as in our other addons.
+- Changed: You can now set the size of the status window and notices from 25 to 250 percent.
+- Changed: A notice shows the vendor, the distance and the reason. Chat still shows the other choice.
+- Changed: A notice shows the Closest Vendor icon. Before, reminders and routes showed a map picture.
+- Changed: Reminders that start together now show together. Before, you saw only the last one.
+- Changed: **Settings.** All pages now have the same names, order and spacing as our other addons.
+- Changed: **Commands.** `/cvn help` is now one short list. `/cvn help` with a topic shows the other commands.
+- Changed: `/cvn get` now lists every setting. A wrong command, page or setting now gets one short answer.
+- Changed: Text opacity and icon opacity of the status window are now two settings.
+- Changed: New players start with the Classic theme. Your profiles keep the black windows.
+- Changed: **Library.** Closest Vendor now includes LibThatThat 1.0.21.
+- Fixed: Nameplates, targets and mouseovers in dungeons could cause many Lua errors. They no longer do.
+- Fixed: Chat told you to reopen a merchant that the game hides. It now says that nothing was bought.
+- Fixed: Art from other addons could show through the status window. The window now stays in one piece.
+
 ## 1.17.6
 
 - Changed: **Colors.** Menus, questions, the vendor list and the debug report are now black, like the settings window.

@@ -35,7 +35,7 @@ function L.New(store, clock, max)
     end
 
     function self.Entries() return store.entries end
-    function self.Clear() store.entries = {} end
+    function self.Clear() store.entries = {}; return true end
 
     return self
 end

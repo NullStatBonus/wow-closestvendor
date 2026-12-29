@@ -166,7 +166,7 @@ for _, k in ipairs({ "bagEnabled", "durEnabled", "ammoEnabled", "tradeEnabled", 
         "bagThreshold", "durThreshold", "ammoThreshold", "tradeThreshold", "reagentThreshold",
         "ammoBuyEnabled", "ammoBuyPrompt", "arrowGrade", "bulletGrade", "vendorMode", "vendorPrefer", "autoNotice",
         "reagentBuyEnabled", "reagentBuyPrompt", "reagentBuyTarget",
-        "hudLocked", "hudScale", "hudAlpha", "hudTextAlpha", "hudColor", "instanceAnchor", "ahEnabled",
+        "hudLocked", "hudScale", "hudAlpha", "hudTextAlpha", "hudIconAlpha", "hudColor", "instanceAnchor", "ahEnabled",
         "foodEnabled", "waterEnabled", "petFoodEnabled", "healthstoneRemind", "foodThreshold", "waterThreshold",
         "petFoodThreshold", "remindSound", "navProvider", "notificationStyle" }) do
     CT.CONFIG[k:lower()] = k

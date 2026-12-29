@@ -63,21 +63,50 @@
     },
     "cv.s34.6": {
       "place": "here",
-      "after": ["cv.s34.5"],
+      "after": [
+        "cv.s34.5"
+      ],
       "live": "The chat box shows all four characters.",
       "window": "tracker"
     },
     "cv.s34.7": {
       "place": "here",
-      "after": ["cv.s34.6"],
+      "after": [
+        "cv.s34.6"
+      ],
       "live": "Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible.",
       "scenario": "presentation",
       "check": "restock opens"
     },
-    "cv.s35.1": {
+    "cv.s34.8": {
       "place": "here",
       "after": [
         "cv.s34.7"
+      ],
+      "live": "One card appears with one sound, and no text on it is cut off.",
+      "scenario": "presentation",
+      "check": "sample notice"
+    },
+    "cv.s34.9": {
+      "place": "here",
+      "after": [
+        "cv.s34.8"
+      ],
+      "live": "The status window stays in one piece and no art shows through its rows.",
+      "window": "tracker"
+    },
+    "cv.s34.10": {
+      "place": "here",
+      "after": [
+        "cv.s34.9"
+      ],
+      "live": "The Settings window changes to each theme and all text stays readable.",
+      "window": "settings"
+    },
+    "cv.s35.1": {
+      "place": "here",
+      "after": [
+        "cv.s34.10"
       ],
       "scenario": "presentation",
       "check": "settings restored"

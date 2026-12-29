@@ -9,7 +9,7 @@ Don't Do That and KeepThat embed the same commit. When two addons ship one libra
 
 ## LibThatThat
 
-The runtime and license come from [LibThatThat minor 20](https://github.com/NullStatBonus/wow-libthatthat/tree/56373dea6f15dfcdfd6129d6dc2da359d32f41a6). Its embed tool generated `Versions.lua` against this folder’s Ace modules. The bundled LibStub loads once. An active newer provider may come from another addon.
+The runtime and license come from [LibThatThat 1.0.21, minor 21](https://github.com/NullStatBonus/wow-libthatthat/tree/2868f3500c24a45bf3325809611cee1a9c581f17). Its embed tool generated `Versions.lua` against this folder’s Ace modules. The bundled LibStub loads once. An active newer provider may come from another addon.
 
 ## Modules
 

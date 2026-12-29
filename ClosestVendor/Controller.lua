@@ -9,7 +9,8 @@
 --   env.nav                         { Set(vendor) -> handle|nil, Clear(handle), and optional
 --                                     ReadGame() -> { map, x, y, tracked }|nil, SetGame(p) (the
 --                                     game's own map waypoint, for /cvn demo) }
---   env.ammo()                      -> "arrow"|"bullet", count  for the equipped ranged weapon, or nil
+--   env.ammo()                      -> "arrow"|"bullet", count, item id of the counted ammo or nil
+--                                      for the equipped ranged weapon, or nil
 --   env.reagents()                  -> list of { item, count, name } for the class reagents being watched
 --                                      (spell known, not switched off, count readable), or nil; name is
 --                                      what the question calls the reagent
@@ -32,7 +33,9 @@
 --   env.known                       set of profession names the addon has seen (live table)
 --   env.trainerBuckets              { [continentId] = { trainer records, see Search.NearestTrainer } }
 --   env.say(text)                   optional: print a line to chat
---   env.notify(text)                optional: show text on screen as a Toast or Warning (the player's style)
+--   env.notify(text, note, quiet)   optional: show it on screen in the player's style: text as a Warning,
+--                                   note { type, title, detail, temporary } as a notice. True when the
+--                                   notice also took care of the sound; quiet has none
 --   env.playSound(key)              optional: play the notification sound saved as key ("none" plays nothing)
 --   env.zoneName(mapId)             optional: the name of a map, or nil
 --   env.log(text)                   optional: record a decision in the debug log
@@ -122,6 +125,7 @@ function C.New(env)
     local triggers = ns.Triggers.New(env.cfg)
     local self = { pending = nil } -- "sell"/"repair"/"ammo" waiting for a position
     local ammoKind, ammoCount -- from the last Evaluate
+    local keptAmmo, keptReagents, keptSupply = nil, {}, nil -- what the last Evaluate watched, for Keep
     local handle
     local pinTrade -- profession of the active trainer waypoint, if the waypoint is a trainer's
     local pinKind, pinId -- what the waypoint is for: "sell"/"repair"/"ammo"/"reagent" (+ item id)/"trainer"
@@ -246,10 +250,12 @@ function C.New(env)
 
     -- Every on-screen notification: shown in the player's style with the notification sound. Nothing
     -- is shown or played while On-screen notice is off. quiet skips the sound (later notices of a batch).
-    local function notice(text, quiet)
+    -- note is the same message for a notice card: a stable type, one title line and two detail lines.
+    local function notice(text, note, quiet)
         if (env.cfg.autoNotice == false and not demoing) or not env.notify then return end
-        env.notify(text)
-        if not quiet and env.playSound then env.playSound(env.cfg.remindSound) end
+        note.temporary = note.temporary or demoing or nil
+        local heard = env.notify(text, note, quiet)
+        if not quiet and not heard and env.playSound then env.playSound(env.cfg.remindSound) end
     end
 
     -- Two targets for one need, for the debug log: the nearest one on the player's map, the nearest
@@ -288,7 +294,15 @@ function C.New(env)
             text = L["Navigating to %s."]:format(describe(pick))
         end
         say(text)
-        notice(text)
+        local reason
+        if trade then reason = L["Train %s."]:format(trade)
+        elseif name then reason = L["Buy %s."]:format(name)
+        elseif kind == "arrow" or kind == "bullet" then reason = L["Buy ammo."]
+        elseif kind == "repair" then reason = L["Repair your gear."]
+        elseif kind == "sell" then reason = L["Sell items and free bag space."] end
+        local place = location(env.zoneName and env.zoneName(pick[3]), yards(pick, i, x, y))
+        notice(text, { type = "route_" .. ((kind == "arrow" or kind == "bullet") and "ammo" or kind), title = pick[2],
+            detail = reason and ("%s\n%s"):format(place, reason) or place })
     end
 
     local function dead() return env.dead and env.dead() or false end
@@ -475,11 +489,17 @@ function C.New(env)
         return L["You have no healthstone. Cast Create Healthstone to make one."]
     end
 
-    local function remind(key, count, quiet)
+    local REMINDERS = {
+        food = { L["Low food"], L["%d left. Cast Conjure Food to make more."] },
+        water = { L["Low water"], L["%d left. Cast Conjure Water to make more."] },
+        healthstone = { L["No healthstone"], L["Cast Create Healthstone to make one."] },
+    }
+    local function remind(key, count, quiet, sample)
         local text = reminderText(key, count)
         log("reminder: " .. key .. " (" .. tostring(count) .. ")")
         say(text)
-        notice(text, quiet)
+        notice(text, { type = "reminder_" .. key, title = REMINDERS[key][1], detail = REMINDERS[key][2]:format(count),
+            temporary = sample }, quiet)
     end
 
     -- A supply request: key is "food", "water" or "pet" (the pet's diets are in lowSupply[key].bits).
@@ -538,7 +558,7 @@ function C.New(env)
     end
 
     function self.Evaluate()
-        ammoKind, ammoCount = env.ammo()
+        ammoKind, ammoCount, keptAmmo = env.ammo()
         -- The ammo warning turned off watches nothing either, whatever the weapon.
         local seen = not ammoKind and "none" or (env.cfg.ammoEnabled and ammoKind or "off")
         if seen ~= ammoSeen then
@@ -558,6 +578,7 @@ function C.New(env)
             items[#items + 1] = r.item
             watched[r.item.id] = r
         end
+        keptReagents = watched
         local ids = {}
         watchedCount = {}
         for id, r in pairs(watched) do ids[#ids + 1] = id; watchedCount[id] = r.count end
@@ -579,6 +600,7 @@ function C.New(env)
         local c = env.cfg
         local watching = c.suppliesEnabled and (c.foodEnabled or c.waterEnabled or c.petFoodEnabled or c.healthstoneRemind)
         local state = watching and env.supplies and env.supplies()
+        keptSupply = state or nil
         if state then
             local ev = ns.Supplies.Evaluate(state.class, state.totals, state.knows, env.cfg)
             for _, e in ipairs(ev.go) do
@@ -759,13 +781,13 @@ function C.New(env)
     local function testRemind()
         local s = env.supplies and env.supplies()
         local class = s and s.class
-        if class == "MAGE" then remind("food", s.totals and s.totals.food or 0)
-        elseif class == "WARLOCK" then remind("healthstone", 0)
+        if class == "MAGE" then remind("food", s.totals and s.totals.food or 0, nil, true)
+        elseif class == "WARLOCK" then remind("healthstone", 0, nil, true)
         else
             local text = L["This is a test reminder. Only mages and warlocks get real ones."]
             log("reminder: test")
             say(text)
-            notice(text)
+            notice(text, { type = "reminder_test", title = L["Test reminder"], detail = L["Only mages and warlocks get real reminders."], temporary = true })
         end
     end
 
@@ -943,7 +965,9 @@ function C.New(env)
         if q.name then text = L["Navigating to %s to buy %s at the auction house."]:format(where, q.name)
         else text = L["Navigating to %s to buy ammo at the auction house."]:format(where) end
         say(text)
-        notice(text)
+        notice(text, { type = "route_auction", title = ah[2], detail = ("%s\n%s"):format(
+            location(env.zoneName and env.zoneName(ah[3]), yards(ah, 9, q.at.x, q.at.y)),
+            q.name and L["Buy %s at the auction house."]:format(q.name) or L["Buy ammo at the auction house."]) })
         handOver(kind, id, demo, kind == "ammo" and q.find or nil)
         return true
     end
@@ -1348,6 +1372,20 @@ function C.New(env)
     function self.Reagents(id)
         if id ~= nil then return watchedCount and watchedCount[tonumber(id)] end
         return watchedText
+    end
+    -- Should the player keep this item? true for a supply watched now, false when the player turned that
+    -- watch off, nil for any other item. Other addons ask for many items at once: this reads only the
+    -- settings and what the last Evaluate watched, never the game. An item that is bought for the player
+    -- although its warning is off gives true and "buy": sold, it would only be bought again.
+    function self.Keep(id)
+        local c, watch = env.cfg, nil
+        if id == keptAmmo then watch = c.ammoEnabled and true or false
+            if not watch and c.ammoBuyEnabled then return true, "buy" end
+        elseif ns.Reagents.ById(id) and c.reagentOff and c.reagentOff[id] then watch = false
+        elseif keptReagents[id] then watch = c.reagentsEnabled and true or false
+            if not watch and c.reagentBuyEnabled then return true, "buy" end
+        else watch = ns.Supplies.Watched(id, keptSupply, c) end
+        return watch
     end
 
     return self

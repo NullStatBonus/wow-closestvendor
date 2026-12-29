@@ -86,30 +86,31 @@ ct.test("new gear and title retain drag, lock, Done, Cancel, combat at all three
         read(t.title)
         return text
     end
-    cfg.hudAlpha,cfg.hudTextAlpha=80,65
-    for _,scale in ipairs({50,100,200}) do
+    cfg.hudAlpha,cfg.hudTextAlpha,cfg.hudIconAlpha=80,65,40
+    for _,scale in ipairs({25,100,250}) do
         cfg.hudScale=scale
         cfg.hudLocked=true
         t.Apply()
         local f=t.frame
-        local gear=t.gear.buttons[1]
+        local gear=t.gear.frame
         ctx.same(labels(),{"Closest Vendor"},"live title")
         ctx.eq(t.list.frame:GetWidth(),196,"stable row width")
-        ctx.ok(t.title:GetWidth()+gear:GetWidth()*t.gear.frame:GetScale()+4<=196,"title clears cog")
+        ctx.ok(t.title:GetWidth()+gear:GetWidth()+4<=196,"title clears cog")
         t.Demo({{text="Example"}})
         ctx.same(labels(),{"Closest Vendor","Preview"},"preview indicator")
         t.Demo(nil)
         ctx.same(labels(),{"Closest Vendor"},"no stale preview")
-        ctx.ok(gear:GetWidth()*gear:GetEffectiveScale()/UIParent:GetEffectiveScale()>=24,"gear width")
-        ctx.ok(gear:GetHeight()*gear:GetEffectiveScale()/UIParent:GetEffectiveScale()>=24,"gear height")
-        ctx.ok(not gear.fill:IsShown() or gear.fill:GetAlpha()==0,"cog has no background")
-        for _,edge in ipairs(gear.edges or {}) do
-            ctx.ok(not edge:IsShown() or edge:GetAlpha()==0,"cog has no border")
-        end
-        ctx.ok(gear.icon:IsVisible() and math.abs(gear.icon:GetAlpha()-.65)<.005,"cog follows text and icon opacity")
+        for _,r in ipairs({gear:GetRegions()}) do ctx.ok(not r:IsShown() or r:GetAlpha()==0,"cog has no box") end
+        ctx.eq(gear.glyph.name,"settings","the shared gear")
+        ctx.ok(gear.glyph.frame:IsVisible() and math.abs(gear:GetEffectiveAlpha()-.4)<.005,"cog follows icon opacity")
+        ctx.eq(gear:GetScale(),1,"the same size as in every addon")
+        ctx.eq(gear:GetWidth(),24);ctx.eq(gear:GetHeight(),24)
+        ctx.ok(math.abs(f:GetRight()-gear:GetRight()-4)<.5 and math.abs(f:GetTop()-gear:GetTop()-4)<.5,"4 from the corner")
+        ctx.ok(math.abs(t.list.frame:GetAlpha()-.65)<.005,"rows follow text opacity")
         ctx.hover(gear)
         ctx.ok(GameTooltip:IsOwned(gear),"settings tooltip")
         ctx.eq(ctx.tooltipLines()[1].left,"Settings")
+        gear:GetScript("OnLeave")(gear)
         ctx.click(gear)
         ctx.eq(ctx.ns.Options.window.id,"appearance")
         ctx.ns.Options.window.Close()
@@ -185,8 +186,34 @@ ct.test("linked secondary anchor, compact choice, reopen, chat and inert preview
 end)
 ct.test("real preview command leaves the live path idle",function(ctx)
     local _,minor=LibStub:GetLibrary("LibThatThat-1.0")
-    ctx.eq(minor,20)
+    ctx.ok(minor>=20,"the bundled provider, or a newer one from another addon")
     ctx.slash("/cvn preview hud")
     ctx.slash("/cvn preview hud")
     ctx.ok(not GetCurrentKeyBoardFocus())
+end)
+-- The tracker puts a shared panel inside its own frame, so the library leaves the stacking to it.
+ct.test("the status window stays in one piece beside other addons",function(ctx)
+    ctx.slash("/cvn hud row bags always")
+    ctx.advance(2)
+    local f=ClosestVendorTracker
+    ctx.ok(f:IsShown(),"status window shown")
+    ctx.ok(f:GetEffectivelyFlattensRenderLayers(),"another addon's art can show through")
+    ctx.ok(f:IsToplevel(),"a click does not bring it forward")
+    for _,child in ipairs({f:GetChildren()}) do
+        ctx.ok(child:GetEffectivelyFlattensRenderLayers(),"every part belongs to the piece")
+    end
+end)
+
+-- covers: Cog button
+ct.test("an older provider keeps its own gear button",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local controls=lib.NewTitleControls
+    lib.NewTitleControls=nil
+    local ok,t=pcall(exercise,ctx)
+    ctx.eq(ctx.ns.Notices.CloseStyle(lib),nil,"no style that it does not know")
+    lib.NewTitleControls=controls
+    ctx.ok(ok,t)
+    ctx.click(t.gear.buttons[1])
+    ctx.eq(ctx.ns.Options.window.id,"appearance")
+    ctx.eq(ctx.ns.Notices.CloseStyle(lib),"glyph")
 end)

@@ -14,42 +14,79 @@ ns.Commands = M
 
 -- Allowed whole-number range of each threshold: used by the commands and the settings panel.
 M.LIMITS = { bag = { 0, 200 }, dur = { 1, 100 }, ammo = { 0, 2000 }, trade = { 0, 300 }, reagent = { 1, 40 }, food = { 1, 40 }, water = { 1, 40 }, petFood = { 1, 40 },
-    toastScale = { 50, 200 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 50, 200 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 20, 100 }, reagentBuyTarget = { 0, 100 } }
+    toastScale = { 25, 250 }, toastAlpha = { 0, 100 }, toastTextAlpha = { 0, 100 }, hudScale = { 25, 250 }, hudAlpha = { 0, 100 }, hudTextAlpha = { 0, 100 }, hudIconAlpha = { 0, 100 }, reagentBuyTarget = { 0, 100 } }
+
+-- The list on the CLI tab and in /cvn help: { command, text }. Order and shared texts follow LibThatThat's
+-- docs/COMMANDS-STANDARD.md. At most 14 rows; every other command is in the help of its topic.
+M.ROWS = {
+    { "/cvn", L["Open Settings."] },
+    { "/cvn find <item>", L["Find nearby sellers by item name or link."] },
+    { "/cvn hud <lock/unlock>", L["Lock or unlock the status window."] },
+    { "/cvn settings <page>", L["Open a settings page."] },
+    { "/cvn status", L["Show the current state."] },
+    { "/cvn get <key>", L["Read one setting, or list them all."] },
+    { "/cvn set <key> <value>", L["Change a setting."] },
+    { "/cvn demo", L["Run a guided tour."] },
+    { "/cvn preview <name>", L["Show one sample."] },
+    { "/cvn debug <on/off>", L["Start or stop recording."] },
+    { "/cvn log", L["Open the debug report."] },
+    { "/cvn log clear", L["Ask to clear the recording."] },
+    { "/cvn testsettings <on/off>", L["Use default settings for a test."] },
+    { "/cvn help", L["List the commands."] },
+}
+M.TOPICS = {
+    { "/cvn help appearance", L["List the setting keys, notices and sound."] },
+    { "/cvn help hud", L["List the status window commands."] },
+    { "/cvn help bags", L["List the bag, durability and profession commands."] },
+    { "/cvn help ammo", L["List the ammo commands."] },
+    { "/cvn help reagents", L["List the reagent commands."] },
+    { "/cvn help supplies", L["List the food, water and pet food commands."] },
+    { "/cvn help navigation", L["List the waypoint and target commands."] },
+    { "/cvn help diagnostics", L["List the recording and test commands."] },
+}
 
 -- Chat treats "|" as an escape character, so no printed line may contain one.
-local HELP = {
-    L["/cvn  show settings"],
-    L["/cvn settings [page], /cvn status, /cvn help appearance/diagnostics  settings and help"],
-    L["/cvn get <key>, /cvn set <key> <value>  read or change a public setting"],
-    L["/cvn demo  tour of real routes, questions and notifications; /cvn preview notice/hud/prompt  one safe sample"],
-
-    L["/cvn config  open the settings page"],
-    L["/cvn bags <slots>, /cvn dur <percent>, /cvn ammo <count>, /cvn reagent <count>, /cvn trade <points>  set a threshold"],
-    L["/cvn bags on/off  switch a question on or off (same for dur, ammo, trade)"],
-    L["/cvn reagents  list your class reagents; /cvn reagents on/off  switch reagent questions; /cvn reagent on/off <name>  switch one"],
-    L["/cvn food <count>, /cvn water <count>, /cvn petfood <count>  set when to ask about food, water or pet food"],
-    L["/cvn food on/off  switch it on or off (same for water, petfood)"],
-    L["/cvn supplies on/off  switch all food, water, pet food and healthstone warnings on or off"],
-    L["/cvn sound <name>  choose the notification sound (whisper, ping, invite, ready or none) and play it"],
-    L["/cvn nav <name>  choose the waypoint: auto, tomtom, waypointui or native"],
-    L["/cvn buy on/off  buy ammo at merchants; /cvn buy ask/auto  ask first or buy at once"],
-    L["/cvn arrows, /cvn bullets  equipped, best or cheapest: which ammo to buy"],
-    L["/cvn reagentbuy on/off  buy class reagents at merchants; /cvn reagentbuy ask/auto  ask first or buy at once; /cvn reagentbuy <0-100>  how many of each to carry"],
-    L["/cvn choice ask/auto  target on another map: ask which, or navigate without asking"],
-    L["/cvn prefer map/distance  prefer the target on your map or the closest"],
-    L["/cvn notice on/off  on-screen message when a target is chosen without asking"],
-    L["/cvn hud lock/unlock/reset  lock, unlock or reset the status window; /cvn hud scale <50-200>  its size in percent"],
-    L["/cvn hud opacity <0-100>  how solid the status window background is (0 shows only text and icons); /cvn hud textopacity <20-100>  how solid its text and icons are"],
-    L["/cvn hud color  open the color picker; /cvn hud color <#rrggbb/black/reset>  set the status window background color (black unless you change it)"],
-    L["/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never  when that group of status window rows shows"],
-    L["/cvn anchor hearth/last  where a row click searches from inside a dungeon or raid"],
-    L["/cvn ah on/off  let a row click go to the auction house when it is closer than a vendor"],
-    L["/cvn test sell, repair, arrows, bullets, reagent  ask the question now"],
-    L["/cvn test food, water, petfood  ask about food, water or pet food now; /cvn test trainer  ask about a profession trainer now; /cvn test remind  show the conjure or healthstone reminder now"],
-    L["/cvn debug on/off  record what the addon sees; /cvn log  show the report; /cvn log clear  empty it"],
-    L["/cvn find <item link or name>  show the nearest known sellers of a supply or class reagent"],
-    L["/cvn testsettings on/off  use fresh default settings for testing, then bring your own back"],
+local LINE = {
+    thresholds = L["/cvn bags <slots>, /cvn dur <percent>, /cvn ammo <count>, /cvn reagent <count>, /cvn trade <points>  set a threshold"],
+    switch = L["/cvn bags on/off  switch a question on or off (same for dur, ammo, trade)"],
+    reagents = L["/cvn reagents  list your class reagents; /cvn reagents on/off  switch reagent questions; /cvn reagent on/off <name>  switch one"],
+    food = L["/cvn food <count>, /cvn water <count>, /cvn petfood <count>  set when to ask about food, water or pet food"],
+    foodSwitch = L["/cvn food on/off  switch it on or off (same for water, petfood)"],
+    supplies = L["/cvn supplies on/off  switch all food, water, pet food and healthstone warnings on or off"],
+    sound = L["/cvn sound <name>  choose the notification sound (whisper, ping, invite, ready or none) and play it"],
+    nav = L["/cvn nav <name>  choose the waypoint: auto, tomtom, waypointui or native"],
+    buy = L["/cvn buy on/off  buy ammo at merchants; /cvn buy ask/auto  ask first or buy at once"],
+    grades = L["/cvn arrows, /cvn bullets  equipped, best or cheapest: which ammo to buy"],
+    reagentbuy = L["/cvn reagentbuy on/off  buy class reagents at merchants; /cvn reagentbuy ask/auto  ask first or buy at once; /cvn reagentbuy <0-100>  how many of each to carry"],
+    choice = L["/cvn choice ask/auto  target on another map: ask which, or navigate without asking"],
+    prefer = L["/cvn prefer map/distance  prefer the target on your map or the closest"],
+    notice = L["/cvn notice on/off  on-screen message when a target is chosen without asking"],
+    hudLock = L["/cvn hud lock/unlock/reset  lock, unlock or reset the status window; /cvn hud scale <25-250>  its size in percent"],
+    hudOpacity = L["/cvn hud opacity <0-100>  how solid the status window background is (0 shows only text and icons); /cvn hud textopacity <0-100>  how solid its text and icons are"],
+    hudColor = L["/cvn hud color  open the color picker; /cvn hud color <#rrggbb/black/reset>  set the status window background color (black unless you change it)"],
+    hudRow = L["/cvn hud row <ammo/reagents/supplies/professions/bags/durability> low/always/never  when that group of status window rows shows"],
+    anchor = L["/cvn anchor hearth/last  where a row click searches from inside a dungeon or raid"],
+    ah = L["/cvn ah on/off  let a row click go to the auction house when it is closer than a vendor"],
+    test = L["/cvn test sell, repair, arrows, bullets, reagent  ask the question now"],
+    testSupplies = L["/cvn test food, water, petfood  ask about food, water or pet food now; /cvn test trainer  ask about a profession trainer now; /cvn test remind  show the conjure or healthstone reminder now"],
+    debug = L["/cvn debug on/off  record what the addon sees; /cvn log  show the report; /cvn log clear  empty it"],
+    find = L["/cvn find <item link or name>  show the nearest known sellers of a supply or class reagent"],
+    testsettings = L["/cvn testsettings on/off  use fresh default settings for testing, then bring your own back"],
 }
+local HELP = {
+    appearance = { LINE.notice, LINE.sound },
+    hud = { LINE.hudLock, LINE.hudOpacity, LINE.hudColor, LINE.hudRow },
+    bags = { LINE.thresholds, LINE.switch, LINE.test },
+    ammo = { LINE.thresholds, LINE.switch, LINE.buy, LINE.grades, LINE.test },
+    reagents = { LINE.thresholds, LINE.reagents, LINE.reagentbuy, LINE.test },
+    supplies = { LINE.food, LINE.foodSwitch, LINE.supplies, LINE.find, LINE.testSupplies },
+    navigation = { LINE.nav, LINE.choice, LINE.prefer, LINE.anchor, LINE.ah },
+    diagnostics = { LINE.debug, LINE.testsettings, LINE.test, LINE.testSupplies },
+    test = { LINE.test, LINE.testSupplies },
+}
+-- A known command without a usable value answers with the help of its topic.
+local TOPIC = { dur = "bags", trade = "bags", buy = "ammo", reagent = "reagents", food = "supplies", water = "supplies",
+    petfood = "supplies", debug = "diagnostics", log = "diagnostics" }
 
 local function gradeName(g)
     if g == "best" then return L["best usable"] end
@@ -116,9 +153,9 @@ local function status(cfg)
     table.insert(lines, #off > 0 and 9 or 8, L["Reagent buying: %s, %s, up to %d of each"]:format(
         cfg.reagentBuyEnabled and L["on"] or L["off"], cfg.reagentBuyPrompt ~= false and L["asks first"] or L["buys at once"],
         cfg.reagentBuyTarget or 20))
-    lines[#lines + 1] = L["Status window: %s, scale %d%%, background %d%% of color #%s, text and icons %d%%"]:format(
-        cfg.hudLocked and L["locked"] or L["unlocked"], cfg.hudScale or 100, cfg.hudAlpha or 80,
-        ns.Status.Color(cfg.hudColor) and cfg.hudColor or ns.Status.BLACK, cfg.hudTextAlpha or 100)
+    lines[#lines + 1] = L["Status window: %s, scale %d%%, background %d%% of color #%s, text %d%%, icons %d%%"]:format(
+        cfg.hudLocked and L["locked"] or L["unlocked"], cfg.hudScale or 100, cfg.hudAlpha or 100,
+        ns.Status.Color(cfg.hudColor) and cfg.hudColor or ns.Status.BLACK, cfg.hudTextAlpha or 100, cfg.hudIconAlpha or cfg.hudTextAlpha or 100)
     local rows = changedRows(cfg)
     if #rows > 0 then lines[#lines + 1] = L["Status window rows changed: %s"]:format(table.concat(rows, ", ")) end
     lines[#lines + 1] = L["A row click inside a dungeon or raid searches from: %s"]:format(
@@ -159,7 +196,7 @@ local function hudCommand(cfg, arg, rest)
         local lo, hi = M.LIMITS.hudTextAlpha[1], M.LIMITS.hudTextAlpha[2]
         local v = percent(rest, lo, hi)
         if not v then return { L["Text opacity must be a whole number from %d to %d."]:format(lo, hi) } end
-        cfg.hudTextAlpha = v
+        cfg.hudTextAlpha, cfg.hudIconAlpha = v, v
         return status(cfg)
     end
     if (arg == "color" or arg == "colour") and rest:match("^%S+%s*$") then
@@ -338,6 +375,14 @@ function M.SwapSettings(char, on, fresh)
     return "off"
 end
 
+-- Names the values that fit a setting.
+local function wrongValue(e)
+    if e.kind == "boolean" then return L["Wrong value. Use on or off."] end
+    if e.values then return L["Wrong value. Use toast or warning."] end
+    local limits = M.LIMITS[e.limits]
+    return L["Wrong value. Use a whole number from %d to %d."]:format(limits[1], limits[2])
+end
+
 function M.Run(cfg, msg, class, itemName)
     nameOf = itemName
     local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -345,61 +390,64 @@ function M.Run(cfg, msg, class, itemName)
     if cmd ~= "reagent" then rest = rest:lower() end
     if cmd == "" then return { L["Opening the settings page..."] }, { "open", "home" } end
     if cmd == "help" and rest == "" then
-        local out = {
-            L["Closest Vendor finds vendors, trainers and supplies when you need them."],
-            L["Settings use the active profile. Learned places are shared account-wide. Use /cvn to open settings, /cvn status for current values, and /cvn demo for a tour of real routes."],
-        }
-        for _, line in ipairs(HELP) do out[#out + 1] = line end
+        local out = {}
+        for _, list in ipairs({ M.ROWS, M.TOPICS }) do
+            for _, row in ipairs(list) do out[#out + 1] = row[1] .. "  " .. row[2] end
+        end
         return out, { "read" }
     end
     local P = ns.Presentation
-    if not P and cmd == "status" and rest == "" then return status(cfg), { "read" } end
+    if not P and cmd == "status" then return status(cfg), { "read" } end
     if P and (cmd == "get" or cmd == "set") then
         local key, value = rest:match("^(%S+)%s*(.-)$")
         local e = key and P.KEYS[key]
-        if not e then return { L["Use /cvn help appearance for supported setting keys."] }, { "read" } end
-        if cmd == "get" and value == "" then return { L["%s = %s (Active profile)"]:format(key, P.Value(cfg, key)) }, { "read" } end
-        if cmd == "set" and P.Set(cfg, key, value) then
-            return { L["%s = %s"]:format(key, P.Value(cfg, key)) }, { "refresh" }
+        if cmd == "get" and not key then
+            local out = {}
+            for name in pairs(P.KEYS) do out[#out + 1] = L["%s = %s"]:format(name, P.Value(cfg, name)) end
+            table.sort(out)
+            return out, { "read" }
         end
-        if cmd == "get" then return { L["Use /cvn get %s with no additional arguments."]:format(key) }, { "read" } end
-        return { L["Use /cvn set %s %s."]:format(key, P.Choices(e)) }, { "read" }
+        if not e then return { L["Unknown setting. Type /cvn get."] }, { "read" } end
+        if cmd == "get" and value ~= "" then return { L["Use /cvn get %s with no additional arguments."]:format(key) }, { "read" } end
+        if cmd == "set" then
+            if not P.Validate(e, value) then return { wrongValue(e) }, { "read" } end
+            if not P.Set(cfg, key, value) then return { L["%s was not changed. Try again."]:format(key) }, { "read" } end
+        end
+        local out = { L["%s = %s"]:format(key, P.Value(cfg, key)) }
+        -- A change that reaches past this addon says so.
+        if cmd == "set" and P.Shared(key) then out[2] = L["All compatible addons use this value for their notices."] end
+        return out, { cmd == "set" and "refresh" or "read" }
     end
     if P and (cmd == "settings" or cmd == "config" or cmd == "options") then
         local page = rest == "" and "home" or rest
-        if not P.PAGES[page] then return { L["Pages: home, restock, ammo, reagents, supplies, navigation, appearance, notifications, status-window, sound, advanced, profiles, about."] }, { "read" } end
+        if not P.PAGES[page] then return { L["Unknown page. Pages: home, restock, ammo, reagents, supplies, navigation, appearance, theme, notifications, status-window, sound, advanced, profiles, about."] }, { "read" } end
         return { L["Opening the settings page..."] }, { "open", page }
     end
     if P and cmd == "preview" then
         if not P.KINDS[rest] then return { L["Preview kinds: notice, hud, prompt."] }, { "read" } end
         return {}, { "preview", rest }
     end
-    if P and cmd == "status" and rest == "" then
+    if P and cmd == "status" then
         local out = status(cfg)
         out[#out + 1] = L["Scope: Active profile."]
         out[#out + 1] = L["Class: %s; ammo available: %s; class reagents: %d; water available: %s; pet food available: %s; class reminders available: %s."]:format(
             tostring(class or "?"), ({HUNTER=true,ROGUE=true,WARRIOR=true})[class] and L["yes"] or L["no"],
             #ns.Reagents.ForClass(class), ns.Supplies.UsesMana(class) and L["yes"] or L["no"],
             class == "HUNTER" and L["yes"] or L["no"], (class == "MAGE" or class == "WARLOCK") and L["yes"] or L["no"])
-
-        for key in pairs(P.KEYS) do out[#out + 1] = L["%s = %s"]:format(key, P.Value(cfg, key)) end
         return out, { "read" }
     end
-    if P and cmd == "help" and rest ~= "" then
-        if rest == "appearance" then
+    if cmd == "help" then
+        if P and rest == "appearance" then
             local out = { L["Use /cvn get <key> or /cvn set <key> <value>; /cvn preview notice/hud/prompt; /cvn demo."] }
             local keys = {}; for key in pairs(P.KEYS) do keys[#keys + 1] = key end; table.sort(keys)
             for _, key in ipairs(keys) do out[#out + 1] = L["%s: %s (Active profile)"]:format(key, P.Choices(P.KEYS[key])) end
+            for _, text in ipairs(HELP.appearance) do out[#out + 1] = text end
             return out, { "read" }
         end
-        if rest == "diagnostics" then return { L["/cvn debug on/off; /cvn log; /cvn log clear (confirmation required)."] }, { "read" } end
-        if not ({ bags=true, ammo=true, reagents=true, supplies=true, navigation=true, hud=true })[rest] then
-            return { L["Help topics: appearance, diagnostics, bags, ammo, reagents, supplies, navigation, hud."] }, { "read" }
+        if rest == "test" or not HELP[rest] then
+            return { L["Help topics: appearance, hud, bags, ammo, reagents, supplies, navigation, diagnostics."] }, { "read" }
         end
-        local out = {}
-        local word = rest == "navigation" and "nav" or rest == "reagents" and "reagent" or rest
-        for _, line in ipairs(HELP) do if line:find(word, 1, true) then out[#out + 1] = line end end
-        return out, { "read" }
+        return HELP[rest], { "read" }
     end
     local arg = rest:match("^%S*"):lower()
     if cmd == "testsettings" then
@@ -425,7 +473,7 @@ function M.Run(cfg, msg, class, itemName)
     if cmd == "bags" and arg ~= "" then return setting(cfg, "bag", arg, M.LIMITS.bag[1], M.LIMITS.bag[2], L["Bag threshold"]) end
     if cmd == "debug" and (arg == "on" or arg == "off") then
         local on = arg == "on"
-        return { on and L["Debug log on. Repeat the problem, then use /cvn log."] or L["Debug log off."] }, { "debug", on }
+        return { on and L["Debug recording is on. Type /cvn log to see the report."] or L["Debug recording is off."] }, { "debug", on }
     end
     if cmd == "log" and arg == "" then return { L["Showing the report..."] }, { "log" } end
     if cmd == "log" and rest == "clear" then return {}, { "log", "clear" } end
@@ -512,5 +560,6 @@ function M.Run(cfg, msg, class, itemName)
     if cmd == "ammo" and arg ~= "" then return setting(cfg, "ammo", arg, M.LIMITS.ammo[1], M.LIMITS.ammo[2], L["Ammo threshold"]) end
     if cmd == "trade" and arg ~= "" then return setting(cfg, "trade", arg, M.LIMITS.trade[1], M.LIMITS.trade[2], L["Profession threshold"]) end
     if cmd == "dur" and arg ~= "" then return setting(cfg, "dur", arg, M.LIMITS.dur[1], M.LIMITS.dur[2], L["Durability threshold"]) end
-    return HELP
+    if HELP[TOPIC[cmd] or cmd] and cmd ~= "appearance" and cmd ~= "navigation" and cmd ~= "diagnostics" then return HELP[TOPIC[cmd] or cmd] end
+    return { L["Unknown command. Type /cvn help."] }, { "read" }
 end

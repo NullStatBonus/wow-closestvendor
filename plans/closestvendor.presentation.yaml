@@ -59,7 +59,7 @@ sections:
     action:
       kind: manual
       text: "Check the installed Closest Vendor version."
-    expect: The ClosestVendor version is 1.17.6 or newer.
+    expect: The ClosestVendor version is 1.18.0 or newer.
     verify:
     - assertions
     call:
@@ -72,9 +72,9 @@ sections:
       addon: ClosestVendor
       key: entry.version
       op: ge
-      value: 11706
-      label: ClosestVendor is 1.17.6 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.17.6 is 11706. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
+      value: 11800
+      label: ClosestVendor is 1.18.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.18.0 is 11800. It reads a fact, not the debug log, so it runs before debug logging is on. CheckThat too old to offer entries leaves this step unverified.
   - id: cv.s33.2
     title: Turn on Lua errors and debug logging
     auto: true
@@ -190,6 +190,42 @@ sections:
     expect: Restock shows tabs for Ammo, Reagents and Supplies with one underlined and its controls visible. Press Pass.
     verify: [player]
     notes: Check the native layout only. Offline tests cover each tab and its destination.
+  - id: cv.s34.8
+    title: See a shared notice
+    setup: Close Settings.
+    action:
+      kind: manual
+      text: Press Run to show a sample notice.
+      commands:
+      - "/cvn preview notice"
+    expect: One card appears with one sound, and no text on it is cut off. Press Pass.
+    verify: [player, assertions]
+    assertions:
+    - kind: log
+      source: debug
+      contains: "notice: sample"
+      scope: attempt
+      label: The shared stack accepted the notice
+    notes: Offline tests cover mute, profiles, the old toast place and combat.
+  - id: cv.s34.9
+    title: Check the status window beside another addon
+    setup: Skip if no other addon window can overlap the status window.
+    action:
+      kind: manual
+      text: Drag the status window title over another addon's window.
+    expect: The status window stays in one piece and no art shows through its rows. Press Pass.
+    verify: [player]
+    notes: Only the player sees how the client layers two addons.
+  - id: cv.s34.10
+    title: See a theme on the windows
+    action:
+      kind: manual
+      text: Press Run, choose another theme, then choose Classic again.
+      commands:
+      - "/cvn settings theme"
+    expect: The Settings window changes to each theme and all text stays readable. Press Pass.
+    verify: [player]
+    notes: Only the player sees how the client draws a theme.
 - id: s35
   title: Finish
   steps:

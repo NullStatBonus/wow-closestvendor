@@ -6,25 +6,40 @@ ns.Presentation = P
 P.DEFAULTS = { notificationStyle = "toast", toastAlpha = 100, toastTextAlpha = 100,
     toastScale = 100 }
 P.PAGES = { home = true, restock = true, ammo = true, reagents = true, supplies = true, navigation = true,
-    appearance = true, sound = true, advanced = true, profiles = true, about = true,
+    appearance = true, theme = true, sound = true, advanced = true, profiles = true, about = true,
     notifications = true, ["status-window"] = true }
 P.KINDS = { notice = true, hud = true, prompt = true }
 P.KEYS = {
     ["bags.threshold"] = { storage = "bagThreshold", kind = "integer", limits = "bag", default = 2 },
     ["appearance.notification-style"] = { storage = "notificationStyle", kind = "enum", values = { warning = true, toast = true }, default = "toast" },
-    ["appearance.hud.background-opacity"] = { storage = "hudAlpha", kind = "integer", limits = "hudAlpha", default = 80 },
-    ["appearance.hud.text-opacity"] = { storage = "hudTextAlpha", kind = "integer", limits = "hudTextAlpha", default = 100 },
+    ["appearance.hud.background-opacity"] = { storage = "hudAlpha", kind = "integer", limits = "hudAlpha", default = 100 },
+    ["appearance.hud.text-opacity"] = { storage = "hudTextAlpha", kind = "integer", limits = "hudTextAlpha", default = 100, icons = "hudIconAlpha" },
+    ["appearance.hud.icon-opacity"] = { storage = "hudIconAlpha", kind = "integer", limits = "hudIconAlpha", default = 100 },
     ["appearance.hud.scale"] = { storage = "hudScale", kind = "integer", limits = "hudScale", default = 100 },
     ["appearance.hud.locked"] = { storage = "hudLocked", kind = "boolean", default = false },
-    ["appearance.toast.background-opacity"] = { storage = "toastAlpha", kind = "integer", limits = "toastAlpha", default = 100 },
-    ["appearance.toast.text-opacity"] = { storage = "toastTextAlpha", kind = "integer", limits = "toastTextAlpha", default = 100 },
-    ["appearance.toast.scale"] = { storage = "toastScale", kind = "integer", limits = "toastScale", default = 100 },
+    ["appearance.toast.background-opacity"] = { storage = "toastAlpha", kind = "integer", limits = "toastAlpha", default = 100, look = "opacity" },
+    ["appearance.toast.text-opacity"] = { storage = "toastTextAlpha", kind = "integer", limits = "toastTextAlpha", default = 100, look = "textOpacity" },
+    ["appearance.toast.scale"] = { storage = "toastScale", kind = "integer", limits = "toastScale", default = 100, look = "scale" },
 }
 for _, entry in pairs(P.KEYS) do
     local e = entry
     e.scope = "profile"
-    e.get = function(cfg) if cfg[e.storage] == nil then return e.default end return cfg[e.storage] end
-    e.set = function(cfg, value) cfg[e.storage] = value end
+    -- P.notices is set when shared notices are active: they then own the look of a notice, and the
+    -- saved toast values stay as they were for an older provider.
+    e.get = function(cfg)
+        if e.look and P.notices then return math.floor((P.notices.Look()[e.look] or 1) * 100 + 0.5) end
+        if cfg[e.storage] == nil then return e.default end
+        return cfg[e.storage]
+    end
+    e.set = function(cfg, value)
+        if e.look and P.notices then
+            local v = value / 100
+            return P.notices.SetLook({ [e.look] = v, iconOpacity = e.look == "textOpacity" and v or nil })
+        end
+        cfg[e.storage] = value
+        if e.icons then cfg[e.icons] = value end -- this key always set text and icons together
+        return true
+    end
     e.refresh = function(refresh) if refresh then refresh() end end
 end
 function P.Choices(e)
@@ -51,8 +66,13 @@ function P.Set(cfg, key, value, refresh)
     if not e then return false end
     local ok, v = P.Validate(e, value)
     if not ok then return false end
-    e.set(cfg, v); e.refresh(refresh)
+    if not e.set(cfg, v) then return false end
+    e.refresh(refresh)
     return true
+end
+-- Does this key change the notices of all compatible addons now?
+function P.Shared(key)
+    return P.KEYS[key].look ~= nil and P.notices ~= nil and P.notices.InStack()
 end
 function P.Value(cfg, key)
     local v = P.KEYS[key].get(cfg)

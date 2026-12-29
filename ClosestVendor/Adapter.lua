@@ -20,10 +20,26 @@ local function finish(name, ok, ...)
     return ...
 end
 
--- Run fn(...) guarded; returns its results, or nothing if fn is missing or throws.
+-- In dungeons the game hides who a unit is: UnitGUID and UnitName then return secret values. type()
+-- still says "string", but any comparison, match or test of one raises an error.
+local function secret(v)
+    if issecretvalue and issecretvalue(v) then return true end
+    return type(v) == "table" and canaccesstable ~= nil and not canaccesstable(v)
+end
+
+-- The same values with nil for each secret one.
+local function readable(n, v, ...)
+    if n == 0 then return end
+    if secret(v) then v = nil end
+    if n == 1 then return v end
+    return v, readable(n - 1, ...)
+end
+local function results(...) return readable(select("#", ...), ...) end
+
+-- Run fn(...) guarded; returns its results, or nothing if fn is missing or throws. A secret result is nil.
 local function call(name, fn, ...)
     if type(fn) ~= "function" then fail(name, "missing") return end
-    return finish(name, pcall(fn, ...))
+    return results(finish(name, pcall(fn, ...)))
 end
 
 local RANGED_SLOT, AMMO_SLOT = 18, 0
@@ -138,7 +154,8 @@ function A.ammoStatus()
         -- Equipped ammo we cannot read is unknown, not "none".
         if c == nil or total == nil then return end
     end
-    return needed, ns.Triggers.AmmoCount(needed, c, sc, total)
+    local count = ns.Triggers.AmmoCount(needed, c, sc, total)
+    return needed, count, (count or 0) > 0 and ammo or nil -- the ammo that is counted, for Controller.Keep
 end
 
 -- Position -------------------------------------------------------------------------------------
@@ -378,7 +395,8 @@ function A.trainer()
     end
     if not is then return nil, "not a profession trainer" end
     local id, name = A.npc()
-    if not id then return nil, "the trainer cannot be identified" end
+    local faction = id and A.factionId("npc")
+    if not faction then return nil, "the trainer cannot be identified" end
     local trades, seen = {}, {}
     local count = call("GetNumTrainerServices", GetNumTrainerServices) or 0
     for i = 1, count do
@@ -389,7 +407,7 @@ function A.trainer()
         end
     end
     if #trades == 0 then return nil, "no profession services listed yet" end
-    return { id = id, name = name, faction = A.factionId("npc"), trades = trades }
+    return { id = id, name = name, faction = faction, trades = trades }
 end
 
 -- What the open trainer window lists, as its filters show it, for the debug log: a list of
@@ -414,8 +432,11 @@ end
 -- Units and merchants ----------------------------------------------------------------------------
 
 -- 1 Alliance, 2 Horde, 0 neutral or unknown.
+-- nil when the game hides it: a guess of "neutral" would be learned for both factions.
 function A.factionId(unit)
-    local token = call("UnitFactionGroup", UnitFactionGroup, unit)
+    if type(UnitFactionGroup) ~= "function" then fail("UnitFactionGroup", "missing") return 0 end
+    local token = finish("UnitFactionGroup", pcall(UnitFactionGroup, unit))
+    if secret(token) then return nil end
     if token == "Alliance" then return 1 elseif token == "Horde" then return 2 end
     return 0
 end
@@ -436,8 +457,9 @@ end
 -- cannot be identified as a creature.
 function A.auctioneer()
     local id, name = A.npc()
-    if not id then return end
-    return { id = id, name = name, faction = A.factionId("npc") }
+    local faction = id and A.factionId("npc")
+    if not faction then return end
+    return { id = id, name = name, faction = faction }
 end
 
 -- What the open merchant window sells: an ammo code (0 none, 1 arrows, 2 bullets, 3 both), a
@@ -603,9 +625,10 @@ end
 -- the merchant cannot be identified as a creature.
 function A.merchant()
     local id, name = A.npc()
-    if not id then return end
+    local faction = id and A.factionId("npc")
+    if not faction then return end
     local ammo, reagents, supplies, partial = merchantScan()
-    return { id = id, name = name, faction = A.factionId("npc"),
+    return { id = id, name = name, faction = faction,
              repair = call("CanMerchantRepair", CanMerchantRepair) and true or false, ammo = ammo, reagents = reagents,
              supplies = supplies, partial = partial }
 end
@@ -833,6 +856,7 @@ function A.petDiet()
     if type(UnitCreatureFamily) ~= "function" then fail("UnitCreatureFamily", "missing") return end
     local ok, name, id = pcall(UnitCreatureFamily, "pet")
     if not ok then fail("UnitCreatureFamily", name) return end
+    if secret(id) then return end
     if type(id) ~= "number" then return end
     return ns.Supplies.FamilyDiets(id)
 end
@@ -848,6 +872,9 @@ function A.playSound(id, file, channel)
     return call(name, fn, id)
 end
 
+-- The saved channel, or the default for a missing or unknown one.
+function A.soundChannel(channel) return routes[channel] and channel or "SFX" end
+
 function A.soundMuted(channel)
     local get = C_CVar and C_CVar.GetCVar or GetCVar
     if not get then return end
@@ -855,7 +882,7 @@ function A.soundMuted(channel)
         return tonumber(call("GetCVar", get, "Sound_" .. key)) == 0
     end
     if off("EnableAllSound") or off("MasterVolume") then return true end
-    channel = routes[channel] and channel or "SFX"
+    channel = A.soundChannel(channel)
     if channel ~= "Master" then
         return off("Enable" .. channel) or off(channel .. "Volume")
     end

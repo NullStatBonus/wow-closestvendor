@@ -39,8 +39,22 @@ The title SHALL show only Closest Vendor, without scope suffixes. The header SHA
 - **WHEN** a player selects a different supported profile scope
 - **THEN** the effect is explained and switching back restores prior profile values
 
+### Requirement: Page help
+Every settings page SHALL have one help sentence of at most 100 characters below its title, and its body SHALL NOT repeat it.
+
+#### Scenario: Page opened
+- **WHEN** the player opens a settings page
+- **THEN** one short sentence says what the page is for
+
+### Requirement: Safe settings actions
+Unsupported features SHALL NOT gain inert controls. Irreversible data-clearing UI actions SHALL require explicit confirmation; changing appearance SHALL NOT clear gameplay data.
+
+#### Scenario: Clear recording
+- **WHEN** the player presses Clear recording
+- **THEN** nothing is cleared before the player confirms
+
 ### Requirement: Consistent control vocabulary
-Applicable controls SHALL use Background opacity, Text and icon opacity, Scale, Preview, Move, Lock position, Reset position, Record debug information and Show debug report. Dependent controls SHALL retain their values while disabled and explain the enabling prerequisite. Unsupported features SHALL NOT gain inert controls. Irreversible data-clearing UI actions SHALL require explicit confirmation; changing appearance SHALL NOT clear gameplay data.
+Applicable controls SHALL use the names and order of LibThatThat's settings standard: Show sample, Size, Background color, Background opacity, Text opacity, Icon opacity, Lock position, Move, Reset position and Default look, and Record debug information and Show debug report. Dependent controls SHALL retain their values while disabled and explain the enabling prerequisite only while disabled.
 
 #### Scenario: Disabled dependency
 - **WHEN** a feature is off and its appearance controls are shown
@@ -97,6 +111,13 @@ The debug report SHALL use the native LTT copy window with selected read-only te
 #### Scenario: Copy and reopen
 - **WHEN** the report is opened, edited accidentally, closed and opened again
 - **THEN** its text remains unchanged and copyable, and reopening shows current diagnostics without leaving duplicate windows
+
+### Requirement: Shared window buttons
+The settings window, the debug report and the vendor list SHALL have the shared close button of LibThatThat, 24 by 24 and 4 from the top right corner. No button SHALL show a typed symbol. With a provider that has no shared buttons, the windows SHALL keep its older close button.
+
+#### Scenario: Close
+- **WHEN** the player presses the close button of one of these windows
+- **THEN** that window closes
 
 ### Requirement: AddOns list icon
 Both TOC files SHALL name the same Closest Vendor icon with `## IconTexture:`, and the named file SHALL ship inside the addon folder as a square, power-of-two TGA with an alpha channel.
@@ -177,7 +198,7 @@ Closest Vendor SHALL keep notification audio choices on Sound only. The visual s
 
 #### Scenario: Show a visual example
 - **WHEN** a player chooses Silent and opens Notifications
-- **THEN** Show sample uses the selected Toast or Warning, with toast appearance and positioning visible only for Toast
+- **THEN** Show sample uses the selected Toast or Warning, with the shared notice settings visible only for Toast
 - **AND** closing the page or choosing another sample keeps the chosen cue and channel
 
 #### Scenario: Buy without reagent warnings

@@ -36,7 +36,7 @@ Safe samples of each surface, the real routing demo that restores the previous w
 - **THEN** valid kinds are listed and no gameplay action occurs
 
 ### Requirement: Transactional Move mode
-Appearance SHALL offer clamped placeholder Move mode with visible Done and Cancel above the settings window. Move SHALL snapshot the start, commit only on Done and restore on Cancel/Escape. The status-window Lock position SHALL block HUD movement until explicitly unlocked. Toast SHALL have no lock and SHALL move only through Move mode. Reset position SHALL change only position. Positions SHALL use existing profile/character scope.
+Appearance SHALL offer clamped placeholder Move mode with visible Done and Cancel above the settings window. Move SHALL snapshot the start, commit only on Done and restore on Cancel/Escape. The status-window Lock position SHALL block HUD movement until explicitly unlocked. Notices SHALL move only in the Shared notices window. Reset position SHALL change only position. Positions SHALL use existing profile/character scope.
 
 #### Scenario: Done
 - **WHEN** a placeholder is moved and Done is chosen
@@ -56,7 +56,7 @@ Appearance SHALL offer clamped placeholder Move mode with visible Done and Cance
 
 #### Scenario: Move targets
 - **WHEN** Move is chosen
-- **THEN** the player can move the status window or separately saved toast anchor
+- **THEN** the player can move the status window
 
 #### Scenario: Normal input
 - **WHEN** Move mode is not active

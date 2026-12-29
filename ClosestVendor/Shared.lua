@@ -27,7 +27,7 @@ local function audio(o,reflow)
     end
     return {
         sounds=sounds, channels=routes, reflow=reflow, scope=scopeFor(o),
-        strings={sound=L["Sound cue"],channel=L["Sound channel"],play=L["Play"],silent=L["Silent"],
+        strings={sound=L["Sound cue"],channel=L["Volume channel"],play=L["Play"],silent=L["Silent"],
             failed=L["Playback failed."]},
         get=function(key)
             if key=="channel" then return args.soundChannel.get() end
@@ -50,114 +50,105 @@ local function audio(o,reflow)
     }
 end
 
-local function appearance(lib,o,parent,key,preview)
-    local cfg = o.cfg
-    local hud = key=="hud"
-    local keys={background="background-opacity",text="text-opacity",scale="scale",locked="locked"}
-    local function path(k) return "appearance."..key.."."..keys[k] end
-    local function range(k)
-        local b=ns.Commands.LIMITS[ns.Presentation.KEYS[path(k)].limits]
-        return {min=b[1],max=b[2],step=1,exact=true,disabled=function()
-            if not hud and not cfg.autoNotice then return L["Turn on on-screen notices first."] end
-        end}
-    end
-    return assert(lib.NewAppearanceEditor(parent,{
-        fields={background=range("background"),text=range("text"),scale=range("scale"),
-            icon=false,color=hud and {} or false,locked=hud and {} or false},
-        strings={background=L["Background opacity"],text=L["Text and icon opacity"],scale=L["Scale"],
-            locked=L["Lock position"],color=L["Background color"]},
-        move=false,resetPosition=false,preview=preview,previewTitle=preview and L["Preview"],scope=scopeFor(o),pick=true,
-        previewColor=function(rgb,done) if done then o.PreviewColor() else o.PreviewColor(rgb) end end,
-        get=function(k)
-            if k=="color" then
-                local r,g,b=ns.Status.Color(cfg.hudColor)
-                return {r or 0,g or 0,b or 0}
-            end
-            return ns.Presentation.KEYS[path(k)].get(cfg)
-        end,
-        set=function(k,v)
-            if k=="color" then cfg.hudColor=ns.Status.Hex(unpack(v)); o.changed(); return true end
-            return ns.Presentation.Set(cfg,path(k),v,o.changed)
-        end,
-    }))
-end
+-- Rows are at most this wide. NewFormPage does it itself; a page with its own render gets the full width.
+local WIDTH=600
 
-local function surface(lib,o,parent,hud)
-    local cfg,key=o.cfg,hud and "hud" or "toast"
-    local function visible() return hud or cfg.notificationStyle~="warning" end
-    local items,preview={}
-    if hud then
-        items[#items+1]={description=o.tree.args.appearance.args.hud.args.intro.name}
-        items[#items+1]={heading=L["Size and position"]}
-        items[#items+1]={description=o.tree.args.appearance.args.hud.args.positionHelp.name}
-    else
-        items[#items+1]={description=o.tree.args.appearance.args.notices.args.styleHelp.name}
-        items[#items+1]={create=function(f)
+-- The style cards and the example that both notice pages start with.
+local function noticeRows(lib,o)
+    local cfg,args=o.cfg,o.tree.args.appearance.args.notices.args
+    local function warning() return cfg.notificationStyle=="warning" end
+    local samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
+        {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
+        {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
+    local sample=samples[1]
+    return {
+        {description=args.styleHelp.name},
+        {create=function(f)
             return lib.NewChoiceCards(f,{
-                {id="toast",title=L["Toast"],description=L["Show a movable notice."]},
-                {id="warning",title=L["Warning"],description=L["Show a centered warning."]}},
+                {id="toast",title=L["Toast"],description=L["A small notice in a group."]},
+                {id="warning",title=L["Warning"],description=L["A large message in the center."]}},
                 function(id) return cfg.notificationStyle==id end,
                 function(id) ns.Presentation.Set(cfg,"appearance.notification-style",id,o.changed);o.Refresh() end)
-        end}
-        local samples={{id="bag",title=L["Bag space"],text=L["Only one free bag slot remains."]},
-            {id="repair",title=L["Repair"],text=L["Your equipment needs repair."]},
-            {id="ammo",title=L["Ammo"],text=L["Low ammo."]}}
-        local sample,stack=samples[1]
-        items[#items+1]={kind="choice",compact=true,title=L["Example"],choices=samples,
+        end},
+        {description=args.warningLook.name,visible=warning},
+        {kind="choice",compact=true,title=L["Example"],choices=samples,
             get=function() return sample.id end,
             set=function(id)
                 for _,entry in ipairs(samples) do if entry.id==id then sample=entry end end
                 o.Refresh()
-            end}
-        items[#items+1]={visible=function() return not visible() end,
-            actions={{title=L["Show sample"],run=function() o.Sample(sample.text) end}}}
-        items[#items+1]={description=o.tree.args.appearance.args.notices.args.warningLook.name,
-            visible=function() return not visible() end}
-        preview=function(f,width)
-            stack=stack or assert(lib.NewToastStack(f,280,1))
-            local scale=(cfg.toastScale or 100)/100
-            local ink=(cfg.toastTextAlpha or 100)/100
-            stack.SetWidth(math.min(width,280*scale))
-            assert(stack.Render({ns.Toast.Item(sample.text)},(cfg.toastAlpha or 100)/100,ink,ink,{scale=scale}))
-            return stack.height
-        end
-    end
-    items[#items+1]={visible=visible,create=function(f) return appearance(lib,o,f,key,preview) end}
-    items[#items+1]={visible=visible,actions={
-        {title=L["Move"],run=function() o.Move(key) end,disabled=function()
-            if hud and cfg.hudLocked then return L["Unlock the position before moving."] end
-        end},
-        {title=L["Reset position"],run=function() o.Reset(key) end}}}
-    if hud then
-        local args=o.tree.args.appearance.args.hud.args
-        items[#items+1]={actions={{title=L["Preview"],run=args.preview.func}}}
-        items[#items+1]={heading=args.rowsHeading.name}
-        items[#items+1]={description=args.rowsHelp.name}
-        for _,group in ipairs(ns.Status.GROUPS) do
-            local opt=args["row"..group]
-            items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
-                disabled=function()
-                    if group=="ammo" then return o.AmmoReason() end
-                    if opt.disabled then return opt.desc end
-                end,
-                choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
-        end
+            end},
+    },function() o.Sample(sample.title,sample.text) end,warning
+end
+
+-- The own toast of an older provider: its saved values and place.
+local function toastPage(lib,o,parent)
+    local cfg=o.cfg
+    local items,sample,warning=noticeRows(lib,o)
+    local keys={opacity="background-opacity",textOpacity="text-opacity",scale="scale"}
+    items[#items+1]={actions={{title=L["Show sample"],run=sample}}}
+    items[#items+1]={visible=function() return not warning() end,create=function(f,reflow)
+        return lib.NewLookSettings(f,reflow,{fields={"scale","opacity","textOpacity"},strings=L,scope=scopeFor(o),
+            get=function(k) return keys[k] and ns.Presentation.KEYS["appearance.toast."..keys[k]].get(cfg)/100 end,
+            set=function(k,v) return ns.Presentation.Set(cfg,"appearance.toast."..keys[k],math.floor(v*100+.5),o.changed) end,
+            disabled=function() if not cfg.autoNotice then return L["Turn on Show notices on screen first."] end end,
+            move=function() o.Move("toast") end,resetPosition=function() o.Reset("toast") end})
+    end}
+    return assert(lib.NewForm(parent,items))
+end
+
+-- The status window keeps its own look. Values are fractions here and whole percentages when saved.
+local function windowPage(lib,o,parent)
+    local cfg,args=o.cfg,o.tree.args.appearance.args.hud.args
+    local keys={scale="hudScale",opacity="hudAlpha",textOpacity="hudTextAlpha",iconOpacity="hudIconAlpha"}
+    local items={{description=args.intro.name},{create=function(f,reflow)
+        return lib.NewLookSettings(f,reflow,{
+            fields={"scale","color","opacity","textOpacity","iconOpacity","locked"},strings=L,scope=scopeFor(o),
+            get=function(k)
+                if k=="locked" then return cfg.hudLocked==true end
+                if k=="color" then local r,g,b=ns.Status.Color(cfg.hudColor);return {r or 0,g or 0,b or 0} end
+                return cfg[keys[k]]/100
+            end,
+            set=function(k,v)
+                if k=="locked" then cfg.hudLocked=v
+                elseif k=="color" then cfg.hudColor=ns.Status.Hex(unpack(v))
+                else cfg[keys[k]]=math.floor(v*100+.5) end
+                o.changed()
+                return true
+            end,
+            sample=args.preview.func,move=function() o.Move("hud") end,
+            resetPosition=function() o.Reset("hud") end,defaults=function() o.DefaultLook() end})
+    end},{heading=args.rowsHeading.name},{description=args.rowsHelp.name}}
+    for _,group in ipairs(ns.Status.GROUPS) do
+        local opt=args["row"..group]
+        items[#items+1]={kind="choice",compact=true,title=opt.name,get=opt.get,set=function(v) opt.set(nil,v) end,
+            disabled=function()
+                if group=="ammo" then return o.AmmoReason() end
+                if opt.disabled then return o.reasons[opt] end
+            end,
+            choices={{id="low",title=opt.values.low},{id="always",title=opt.values.always},{id="never",title=opt.values.never}}}
     end
     return assert(lib.NewForm(parent,items))
+end
+
+-- LibThatThat's own Notices tab with this addon's rows above the shared settings.
+local function noticeTab(lib,o)
+    local before,sample,warning=noticeRows(lib,o)
+    return assert(o.notices.SettingsTab({id="notifications",strings=L,sample=sample,before=before,scope=scopeFor(o),
+        visible=function() return not warning() end}))
 end
 
 -- Keep one source of settings, validation and localized help. Only LTT draws the pages.
 local function registered(lib,o,id,node,path)
     local keys,items={},{}
     for key,opt in pairs(node.args) do
-        if opt.name~=" " and not (key=="intro" and #path==1) then keys[#keys+1]=key end
+        if not (key=="intro" and #path==1) then keys[#keys+1]=key end
     end
     table.sort(keys,function(a,b) return node.args[a].order<node.args[b].order end)
     for _,key in ipairs(keys) do
         local opt=node.args[key]
         local bind={unpack(path)}
         bind[#bind+1]=key
-        local item={bind=bind,reason=opt.desc,compact=opt.type=="select",exact=opt.type=="range"}
+        local item={bind=bind,reason=o.reasons[opt],unit=key=="durThreshold" and "%" or nil,compact=opt.type=="select",exact=opt.type=="range"}
         if opt.type=="input" then
             -- A search is a command. Always clear a submitted draft.
             item={kind="text",fieldKey=key,title=opt.name,help=opt.desc,get=opt.get,
@@ -175,8 +166,7 @@ local function registered(lib,o,id,node,path)
         end}}}
     end
     local page=assert(lib.NewFormPage({id=id,title=node.name,items=items,registry=o.registry,app=o.APP,
-        scope=scopeFor(o)}))
-    if #path==1 then page.help=node.args.intro.name end
+        help=#path==1 and node.args.intro.name or nil,scope=scopeFor(o)}))
     return page
 end
 
@@ -188,33 +178,17 @@ local function cliPage(lib)
                 {heading=L["Commands"]},
                 {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
                 {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/cvn",L["Open Settings."]},
-                        {"/cvn settings <page>",L["Open a Settings page."]},
-                        {"/cvn demo",L["Run a guided tour."]},
-                        {"/cvn find <item>",L["Find nearby sellers by item name or link."]},
-                        {"/cvn nav <method>",L["Choose auto, tomtom, waypointui or native."]},
-                        {"/cvn hud lock",L["Lock the status window. Use /cvn hud unlock to move it."]},
-                        {"/cvn status",L["Show current settings."]},
-                        {"/cvn get <key>",L["Read a setting."]},
-                        {"/cvn set <key> <value>",L["Change a setting."]},
-                        {"/cvn debug on",L["Start recording. Use /cvn debug off to stop."]},
-                        {"/cvn log",L["Open the debug report."]},
-                        {"/cvn log clear",L["Ask to clear recorded events."]},
-                    }))
+                    return assert(lib.NewCommandList(parent,ns.Commands.ROWS))
                 end},
                 {heading=L["Find the right command"]},
                 {description=L["Use topic help for more options and examples."]},
                 {create=function(parent)
-                    return assert(lib.NewCommandList(parent,{
-                        {"/cvn help appearance",L["List appearance controls and previews."]},
-                        {"/cvn help diagnostics",L["List recording and report commands."]},
-                    }))
+                    return assert(lib.NewCommandList(parent,ns.Commands.TOPICS))
                 end},
             }))
             form.frame:SetPoint("TOPLEFT")
         end
-        return form.Refresh(width)
+        return form.Refresh(math.min(width,WIDTH))
     end
 end
 
@@ -225,6 +199,7 @@ function S.Page(lib,o,id,node,path)
         page.help=L["Check the addon version, library providers and available commands."]
         local about
         page.render=function(body,width)
+            width=math.min(width,WIDTH)
             if not about then
                 about=assert(lib.NewAbout(body,width,ns.LibThatThatPins,{
                     heading=L["Closest Vendor · Version %s"]:format(tostring(o.Version and o.Version() or "?")),
@@ -251,7 +226,11 @@ function S.Page(lib,o,id,node,path)
         local tabs={}
         for i,child in ipairs(children) do
             local childPath=o.PATHS[child]
-            tabs[i]=S.Page(lib,o,child,node.args[childPath[2]],childPath)
+            if child=="notifications" and o.notices then tabs[i]=noticeTab(lib,o)
+            else tabs[i]=S.Page(lib,o,child,node.args[childPath[2]],childPath) end
+        end
+        if id=="appearance" and o.themes then
+            table.insert(tabs,1,assert(o.themes.SettingsTab({id="theme",strings=L,scope=scopeFor(o)})))
         end
         page=assert(lib.NewTabbedPage({id=id,title=node.name,help=node.args.intro.name,tabs=tabs,scope=scopeFor(o),
             get=function() return o.tabs[id] end,
@@ -266,12 +245,12 @@ function S.Page(lib,o,id,node,path)
                         return o.widgets.sound
                     end}},o.Refresh))
                 else
-                    widget=surface(lib,o,parent,id=="status-window")
+                    widget=(id=="status-window" and windowPage or toastPage)(lib,o,parent)
                     o.widgets[id]=widget
                 end
                 widget.frame:SetPoint("TOPLEFT")
             end
-            return widget.Refresh(width)
+            return widget.Refresh(math.min(width,WIDTH))
         end
     else
         page=registered(lib,o,id,node,path)
@@ -290,7 +269,7 @@ function S.Menu(title,items)
     if items[1].npc then return S.Vendors(title,items) end
     local lib=ns.LTTProvider(17,"NewActionMenu")
     if not lib then return end
-    menu=menu or lib.NewActionMenu(UIParent,{rgb={0,0,0}})
+    menu=menu or lib.NewActionMenu(UIParent,ns.Notices.Styled({}))
     local entries={}
     for i,item in ipairs(items) do entries[i]={id=tostring(i),title=item.text,icon=item.icon} end
     entries[1].section=title
@@ -315,8 +294,8 @@ function S.Vendors(title,items)
             trailing=item.checked and L["Recommended"] or nil}
         if item.checked then selection=id end
     end
-    pickerHost=pickerHost or {
-        width=410,minHeight=150,compactActions=true,rgb={0,0,0},
+    pickerHost=pickerHost or ns.Notices.Styled({
+        width=410,minHeight=150,compactActions=true,closeStyle=ns.Notices.CloseStyle(lib),
         closed=function()
             picker.list.Reset()
             choices,rows,selection=nil,{},nil
@@ -338,7 +317,7 @@ function S.Vendors(title,items)
             assert(ok,h)
             return h
         end,
-    }
+    })
     pickerHost.title=title
     picker=picker or assert(lib.NewWindow(pickerHost))
     picker.Open()

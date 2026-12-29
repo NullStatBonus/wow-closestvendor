@@ -165,7 +165,7 @@ local function boot(opts)
             end} end
         end
     end
-    for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
+    for _, f in ipairs({ "Locales/enUS", "Triggers", "Ammo", "Professions", "Reagents", "Supplies", "Status", "Adapter", "Search", "Discovery", "Nav", "Controller", "Presentation", "Move", "Notices", "Toast", "Commands", "Options", "Log", "Report", "Tracker", "CheckThat" }) do
         setmetatable(ns, nil)
         local chunk = assert(loadfile("ClosestVendor/" .. f .. ".lua"))
         setfenv(chunk, env)
@@ -831,7 +831,7 @@ g.onEvent("BAG_UPDATE_DELAYED")
 eq(#g.env.ClosestVendorCharDB.log.entries, 0, "nothing recorded by default")
 g.env.SlashCmdList.CLOSESTVENDOR("debug on")
 eq(g.env.ClosestVendorCharDB.log.enabled, true, "switched on and saved")
-eq(has(lastPrinted(g), "Debug log on"), true, "says so")
+eq(has(lastPrinted(g), "Debug recording is on. Type /cvn log to see the report."), true, "says so")
 g.onEvent("BAG_UPDATE_DELAYED")
 g.onEvent("UNIT_INVENTORY_CHANGED", "player")
 g.onEvent("UNIT_INVENTORY_CHANGED", "target")
@@ -946,7 +946,7 @@ do
     end
     local t = header()
     for _, part in ipairs({ "presentation style toast; sample off", "on-screen notice on",
-                            "toast: background 100%, text/icons 100%, scale 100%, position ", "Move: hud false, toast false" }) do
+                            "notices: own toast, shared notices unavailable: ", "background-opacity 100%, text-opacity 100%, scale 100%", "theme: ", "Move: hud false" }) do
         eq(has(t, part), true, "presentation report contains '" .. part .. "'")
     end
     gp.free = 1; gp.onEvent("BAG_UPDATE_DELAYED")
@@ -1484,6 +1484,16 @@ eq(#g.bought, 0, "nothing before Yes")
 g.popup.accept()
 eq(table.concat(g.bought, ","), "1:17", "Yes buys, in one call")
 eq(has(lastPrinted(g), "Requested 17 Arcane Powder for 17s 0c."), true, "and says so: " .. lastPrinted(g))
+-- A merchant whose identity the game hides: nothing is bought, and chat does not promise that reopening helps.
+do
+    local gg = reagentShop()
+    gg.env.SlashCmdList.CLOSESTVENDOR("reagentbuy on")
+    gg.env.UnitGUID = function() return nil end
+    gg.onEvent("MERCHANT_SHOW")
+    eq(#gg.bought, 0, "hidden merchant: nothing bought")
+    eq(gg.popup, nil, "hidden merchant: no question")
+    eq(has(table.concat(gg.printed, "\n"), "This merchant cannot be identified here. Nothing was bought."), true, "hidden merchant: " .. lastPrinted(gg))
+end
 -- A change to the quote invalidates Yes even if the slot still contains the same item.
 for _, quote in ipairs({ { 200, 1, false }, { 100, 5, false }, { 100, 1, true }, { 100, 1 } }) do
     local gg = reagentShop()
@@ -1851,11 +1861,19 @@ eq(type(g.env.ClosestVendorCharDB.hud) == "table" and next(g.env.ClosestVendorCh
 eq(type(g.env.ClosestVendorDB.auctioneers), "table", "learned auctioneer table created")
 local g2 = boot(); login(g2)
 eq(g2.env.ClosestVendorCharDB.cfg.hudRow ~= cfg.hudRow, true, "each saved table is its own")
-eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "80/100/000000", "defaults: background 80%, text 100%, pure black")
+eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "100/100/000000", "defaults for a new player: background 100%, text 100%, no own color")
+eq(cfg.theme .. "/" .. cfg.hudIconAlpha, "classic/100", "a new player starts with Classic")
+-- An older profile keeps the look it had, also when nothing was saved because it was the old default.
+g = boot({ db = { cfg = { bagThreshold = 3, hudTextAlpha = 65 } } }); login(g)
+cfg = g.env.ClosestVendorCharDB.cfg
+eq(cfg.theme .. "/" .. cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudIconAlpha, "black/80/65/65", "old defaults written, one opacity fills both")
+g = boot({ db = {} }); login(g)
+cfg = g.env.ClosestVendorCharDB.cfg
+eq(cfg.theme .. "/" .. cfg.hudAlpha, "classic/100", "a new character on an old account is new")
 -- Saved window numbers outside their ranges are held to them; a colour that is not one is black again.
 g = boot({ db = { cfg = { hudAlpha = -5, hudTextAlpha = 5, hudScale = 900, hudColor = "fff" } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
-eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/20/200/000000", "held to the limits, a bad colour is black")
+eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudScale .. "/" .. cfg.hudColor, "0/5/250/000000", "held to the limits, a bad colour is black")
 g = boot({ db = { cfg = { hudAlpha = 150, hudTextAlpha = 400, hudColor = 7 } } }); login(g)
 cfg = g.env.ClosestVendorCharDB.cfg
 eq(cfg.hudAlpha .. "/" .. cfg.hudTextAlpha .. "/" .. cfg.hudColor, "100/100/000000", "held to 100")
@@ -1870,7 +1888,7 @@ local function window(game)
     local w = { rows = {} }
     for _, f in ipairs(game.frames) do
         if f.name == "ClosestVendorTracker" then w.frame = f
-        elseif w.frame and f.parent == w.frame and f.kind == "Button" then
+        elseif w.frame and f.parent and f.parent.parent == w.frame and f.kind == "Button" then
             if not w.cog then w.cog = f else w.rows[#w.rows + 1] = f end
         end
     end
@@ -2051,14 +2069,14 @@ g.env.SlashCmdList.CLOSESTVENDOR("anchor last")
 g.env.SlashCmdList.CLOSESTVENDOR("ah on")
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
-for _, part in ipairs({ "status window: locked, scale 100%, opacity 80%, color #000000, text opacity 100%, built, rows: bags=always\n",
+for _, part in ipairs({ "status window: locked, scale 100%, opacity 100%, color #000000, text opacity 100%, icon opacity 100%, built, rows: bags=always\n",
                         "instance anchor: last, auction house routing: on, auctioneers: 0 shipped, 0 learned" }) do
     eq(has(win.box.text, part), true, "report contains '" .. part .. "': " .. win.box.text)
 end
 g = boot(); login(g)
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
-eq(has(win.box.text, "status window: unlocked, scale 100%, opacity 80%, color #000000, text opacity 100%, built, rows: all default"), true, "defaults in the report")
+eq(has(win.box.text, "status window: unlocked, scale 100%, opacity 100%, color #000000, text opacity 100%, icon opacity 100%, built, rows: all default"), true, "defaults in the report")
 eq(has(win.box.text, "instance anchor: hearth, auction house routing: off"), true, "default anchor and auction setting")
 
 -- Auctioneers: shipped ones are loaded, an opened one is learned and replaces the shipped record.
@@ -3143,7 +3161,7 @@ do
     gmv.free = 1; gmv.onEvent("BAG_UPDATE_DELAYED"); flush(gmv)
     eq(lines(gmv, "status window: shown"), 0, "nothing logged while Move shows its placeholder")
     local done
-    for _, f in ipairs(gmv.frames) do if f.kind == "Button" and f.text == "Done" and f.parent and f.parent.parent and f.parent.parent.name == "ClosestVendorTracker" then done = f end end
+    for _, f in ipairs(gmv.frames) do if f.kind == "Button" and f.text == "Done" and f.parent and f.parent.parent and f.parent.parent.parent and f.parent.parent.parent.name == "ClosestVendorTracker" then done = f end end
     done.scripts.OnClick()
     flush(gmv)
     eq(fm.window(), "shown: bags low", "after Done the entry has the real rows")
@@ -3497,7 +3515,7 @@ do
     g = boot(); login(g)
     g.ns.Options.Move("hud")
     local done
-    for _, f in ipairs(g.frames) do if f.kind == "Button" and f.text == "Done" and f.parent and f.parent.parent and f.parent.parent.name == "ClosestVendorTracker" then done = f end end
+    for _, f in ipairs(g.frames) do if f.kind == "Button" and f.text == "Done" and f.parent and f.parent.parent and f.parent.parent.parent and f.parent.parent.parent.name == "ClosestVendorTracker" then done = f end end
     eq(g.ns.Options.Move ~= nil and done ~= nil, true, "Move is on")
     g.env.SlashCmdList.CLOSESTVENDOR("debug on")
     g.env.SlashCmdList.CLOSESTVENDOR("testsettings on")

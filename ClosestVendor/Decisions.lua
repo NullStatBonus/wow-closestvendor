@@ -53,7 +53,7 @@ local function review(lib,kind)
             disabled=function() return not pending or pending.expired end}
     end
     local cards={}
-    return assert(lib.NewWindow({decision=true,rgb={0,0,0},width=490,height=merchant and 320 or 270,actions=actions,
+    return assert(lib.NewWindow(ns.Notices.Styled({decision=true,width=490,height=merchant and 320 or 270,actions=actions,
         title=merchant and L["Review purchase"] or L["Choose a destination"],
         closed=function(view)
             if pending and pending.view==view then answer(pending) end
@@ -98,7 +98,7 @@ local function review(lib,kind)
             end
             for i=#(data.lines or {})+1,#cues do cues[i].frame:Hide() end
             return y
-        end}))
+        end})))
 end
 
 local function show(ticket)
@@ -111,7 +111,7 @@ local function show(ticket)
     end
     local cache=views[key]
     if not cache or cache.minor~=minor then
-        local view=kind=="single" and assert(lib.NewConfirmation(UIParent,{rgb={0,0,0}})) or review(lib,kind)
+        local view=kind=="single" and assert(lib.NewConfirmation(UIParent,ns.Notices.Styled({}))) or review(lib,kind)
         cache={minor=minor,view=view}
         views[key]=cache
     end
