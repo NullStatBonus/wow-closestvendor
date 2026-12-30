@@ -54,7 +54,13 @@ ct.test("with no waypoint addon, each client picks its own method", function(ctx
 end)
 
 -- covers: Works without CheckThat
-for name, mode in pairs({ missing = "missing", late = "late", older = { api = 2 } }) do
+-- An ordered list: pairs() would move these tests between reports.
+for _, variant in ipairs({
+    { name = "missing", mode = "missing" },
+    { name = "late", mode = "late" },
+    { name = "older", mode = { api = 2 } },
+}) do
+    local name, mode = variant.name, variant.mode
     local options = bags(20)
     options.checkThat = mode
     ct.test("loads with CheckThat " .. name, options, function(ctx)
