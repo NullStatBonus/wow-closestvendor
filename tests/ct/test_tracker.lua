@@ -28,7 +28,15 @@ ct.test("fitted rows leave wheel to game, overflow scrolls and returns to fit",f
     -- The game updates a scroll range in the frame after its content.
     ctx.advance(.1)
     ctx.ok(scroll:GetVerticalScrollRange()>0)
+    ctx.eq(scroll:GetVerticalScroll(),0,"the list starts at the top")
+    for _=1,10 do ctx.scroll(scroll,-1) end
+    ctx.ok(scroll:GetVerticalScroll()>scroll:GetHeight()/4,"the wheel moves the list: "..scroll:GetVerticalScroll())
     t.Show(rows)
+    ctx.advance(.1)
+    ctx.eq(scroll:GetVerticalScroll(),0,"a list that fits is back at the top")
+    local first=t.list.Anchor("bags")
+    ctx.ok(first:IsVisible(),"first row shown")
+    ctx.ok(first:GetTop()<=scroll:GetTop()+1 and first:GetBottom()>=scroll:GetBottom()-1,"first row in view")
     ctx.ok(not scroll:IsMouseWheelEnabled())
     ctx.ok(not scroll.ScrollBar:IsShown())
 end)
