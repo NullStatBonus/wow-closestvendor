@@ -27,7 +27,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 - Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
 - See “Testing by development stage” for when to run each suite. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
 - For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
-- If `make test` skips CheckThat, run the missing `make test-ct` coverage once with the tools available. Confirm both clients. Keep `make check` for packaging and versions and `make plan` for plans.
+- If `make test` skips CheckThat, report the unit result and keep integration pending until `make test-ct` on both clients and `make plan` pass. Count those checks when supplied by `make integration`. Keep `make check` for packaging and versions.
 - Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
 - For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
 - Keep owner approval for new visual designs. Save live-only checks for the playtest. Follow Testing by development stage.
@@ -105,9 +105,18 @@ CheckThat runs the in-game test plans. Write plans with the `/ct-test-plan` skil
   Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
 - After direct and visual checks pass, prepare the final build for an authorized install on both clients.
 - `make ci` runs routine units, package checks and startup smoke. It leaves full client and plan checks pending.
-- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
-  Use `make test-full` on the test host over SSH. Record the tested commit in the PR. Count equivalent required checks where permitted.
-  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+- After owner playtest approval, open the PR. Account for the full suite once per piece of work.
+  PR CI runs `make ci`. After required local checks, run only missing integration work
+  on the test host over SSH. Use `make integration` when both `make test-ct` and `make plan`
+  are missing, or just the missing target. Manual CI covers both. Never mirror an active run.
+  Reserve `make test-full` for a required standalone run without equivalent coverage or an explicit request.
+- Record the commit, results and any skips in the PR. Before a broad run, name the missing
+  gate or explicit request. Rejoin pending jobs. Reuse passing results only for matching
+  inputs and pins where allowed. Keep independent local requirements and push safeguards.
+- Do not repeat the full suite for pushes, merges or fixes. Confirm the selected cases ran,
+  preserve the exit status and recheck only failed or affected cases before returning to CI.
+  Profile a timeout at the original limit. Preserve assertions, coverage and timeouts unless approved.
+  Get fresh playtest approval for player-facing fixes.
   When the full result and required CI are green, ask for separate merge approval.
 - For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
 - Before a release tag, require a passing `make verify-release` record for the exact clean commit.
