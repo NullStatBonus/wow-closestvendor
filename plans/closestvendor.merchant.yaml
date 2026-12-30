@@ -33,7 +33,7 @@ requirements:
     probe: addon-loaded
     name: ClosestVendor
 offline:
-  level: 9
+  level: 11
   toc: ClosestVendor/ClosestVendor_Vanilla.toc
   tocs:
     era: ClosestVendor/ClosestVendor_Vanilla.toc

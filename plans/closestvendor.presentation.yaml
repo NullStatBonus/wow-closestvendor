@@ -33,7 +33,7 @@ requirements:
     probe: addon-loaded
     name: ClosestVendor
 offline:
-  level: 9
+  level: 11
   savedVariables:
     ClosestVendorDB: {}
     ClosestVendorCharDB: {}
