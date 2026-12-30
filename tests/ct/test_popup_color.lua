@@ -2,7 +2,8 @@ local ct=...
 -- Record the fill of each frame: the first texture it paints, with its first and its latest color.
 -- Edges and other textures of the frame do not count. A solid texture has no color getter.
 local function painted(run)
-    local seen,create={},CreateFrame    CreateFrame=function(...)
+    local seen,create={},CreateFrame
+    CreateFrame=function(...)
         local f=create(...)
         local texture=f.CreateTexture
         f.CreateTexture=function(self,...)
