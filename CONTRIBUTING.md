@@ -19,10 +19,10 @@ Thank you for your help. Closest Vendor is a Lua addon for WoW Classic Era and W
 1. Clone the repository.
 2. Link or copy `ClosestVendor/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
 3. Install [LuaJIT](https://luajit.org) and Python 3.
-4. From the repository root, run these commands:
+4. From the repository root, choose the command for the check you need.
 
    ```
-   make test                      # everything
+   make test                      # units and client tests if CheckThat is available
    luajit tests/run.lua adapter   # test files whose name contains "adapter"
    make check                     # TOC, version and changelog checks
    make test-ct                   # the whole addon in a fake client (needs the CheckThat tools)
@@ -39,7 +39,7 @@ Thank you for your help. Closest Vendor is a Lua addon for WoW Classic Era and W
 During development use `make test-fast FOCUS=test_adapter.lua` for a single Lua file or `ct test ClosestVendor --tests tests/ct --client both --name "part of a case name"` for affected behavior.
 `make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. Pushes to main and pull requests run these checks.
 
-Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make test-full` once per piece of work and name the commit in the PR. Run `make verify-release` only before a release tag. Manual CI also runs the full tests. Release checks remain unchanged.
+Once work is complete, record the tested commit and results in the PR. Keep required local checks. Count matching PR checks once. Run `make integration` for the full client suite and plans if both are missing, or just `make test-ct` or `make plan` for the gap. A matching manual CI run covers both. Reserve `make test-full` for standalone verification and `make verify-release` for release tags.
 
 ## How changes are made
 
