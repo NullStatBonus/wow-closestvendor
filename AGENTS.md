@@ -42,7 +42,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 
 ## CheckThat
 
-CheckThat integration: doc 10, api 5, plan 5, offline 9, ctx 8
+CheckThat integration: doc 12, api 5, plan 6, offline 11, ctx 11
 
 - Use the contract from the same release tag or review commit as the toolkit. To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
 - Before any change to `ClosestVendor/CheckThat.lua`, a plan or a ct test, fetch that file and compare its `ct-integration` block with the stamp above. If any number there is higher, follow its Procedure first.
