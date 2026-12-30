@@ -10,7 +10,7 @@ ct.test("shared settings use the bundled provider without edits", function(ctx)
     ctx.ok(lib, tostring(minor))
     ctx.ok(minor>=20,"the bundled provider, or a newer one from another addon")
     local cfg, o = ClosestVendorCharDB.cfg, ns.Options
-    -- As with an older LibThatThat: no standard tabs, so the own controls serve. test_notices.lua has the tabs.
+    -- As with an older LibThatThat: no standard tabs, so the own controls serve. test_notices_look.lua has the tabs.
     o.notices, o.themes, ns.Notices.themes = nil, nil, nil
     if o.launcher then o.launcher.Release() end
     o.window, o.widgets, o.launcher = nil, nil, nil
@@ -340,7 +340,9 @@ ct.test("explicit Play submits one request and silent choices submit none",
     ctx.slash("/cvn debug on")
     ctx.ok(o.Open(nil,"sound"),"open")
     local picker=o.widgets.sound
-    local function requests()
+    -- Count what reaches the game. One log line can hide a second call.
+    local function plays() return ctx.mockCalls("PlaySound") end
+    local function accepted()
         local count=0
         for _,line in ipairs(ClosestVendorCharDB.log.entries) do
             if line.msg:find("sound preview: channel=Master accepted=true",1,true) then count=count+1 end
@@ -348,11 +350,14 @@ ct.test("explicit Play submits one request and silent choices submit none",
         return count
     end
     picker.channel.options.set("Master")
+    local before=plays()
     picker.sound.options.set("ping")
-    ctx.eq(requests(),0,"selection is silent")
+    ctx.eq(plays()-before,0,"selection is silent")
     ctx.click(picker.play)
-    ctx.eq(requests(),1,"one explicit request")
+    ctx.eq(plays()-before,1,"one explicit request")
+    ctx.eq(accepted(),1,"one accepted line in the log")
     picker.sound.options.set("none")
+    ctx.eq(plays()-before,1,"none stays silent")
     ctx.eq(picker.play:IsEnabled(),false,"none disables Play")
     o.window.Close()
 end)
