@@ -243,7 +243,7 @@ do
     end
 
     -- An unknown event and a missing info table are safe. Registration, start, end and the login restore are in
-    -- tests/ct/test_testsettings.lua, with CheckThat's own rules.
+    -- tests/ct/test_testsettings.lua and test_testsettings_restore.lua, with CheckThat's own rules.
     local fr = runCT("Some plan"); local CR = load(fr)
     CR.Start(runCtx())
     fr.run("pause", {})
