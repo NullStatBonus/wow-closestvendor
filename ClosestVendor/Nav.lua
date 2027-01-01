@@ -17,6 +17,17 @@ N.SPOT = 0.00001
 
 local function isFn(t, name) return type(t) == "table" and type(t[name]) == "function" end
 
+-- Turn the game's tracking arrow for the map waypoint on or off. False when the game refuses, as some
+-- maps do (with an error, or silently: then the game says that nothing changed). The waypoint itself
+-- stays placed or removed.
+local function track(api, on)
+    local s = api.C_SuperTrack
+    if not (isFn(s, "SetSuperTrackedUserWaypoint") and pcall(s.SetSuperTrackedUserWaypoint, on)) then return false end
+    if not isFn(s, "IsSuperTrackingUserWaypoint") then return true end
+    local ok, same = pcall(function() return s.IsSuperTrackingUserWaypoint() == on end)
+    return not ok or same
+end
+
 local byKind = {}
 local adapters = {
     {
@@ -71,8 +82,8 @@ local adapters = {
         set = function(api, v)
             if not api.C_Map.CanSetUserWaypointOnMap(v[3]) then return nil end
             if api.C_Map.SetUserWaypoint(api.UiMapPoint.CreateFromCoordinates(v[3], v[4], v[5])) == false then return nil end
-            api.C_SuperTrack.SetSuperTrackedUserWaypoint(true)
-            return { kind = "native", map = v[3], x = v[4], y = v[5] }
+            -- The pin is on the map now: falling back to chat here would leave a pin nobody owns.
+            return { kind = "native", map = v[3], x = v[4], y = v[5], untracked = not track(api, true) or nil }
         end,
         clear = function(api, h)
             local m = api.C_Map
@@ -83,7 +94,7 @@ local adapters = {
                     or math.abs(cur.y - h.y) >= N.SPOT then return true end
             if not isFn(m, "ClearUserWaypoint") then return nil end
             m.ClearUserWaypoint()
-            api.C_SuperTrack.SetSuperTrackedUserWaypoint(false)
+            track(api, false)
             return true
         end,
     },
@@ -177,16 +188,16 @@ function N.ReadGame(api)
 end
 
 -- Set the game's map waypoint to p (as ReadGame returns it), tracked only when p.tracked.
--- True when the game took it; never errors.
+-- True when the game took the point, and a second true when it refused the tracking; never errors.
 function N.SetGame(api, p)
-    local m, s = api.C_Map, api.C_SuperTrack
+    local m = api.C_Map
     if not (p and isFn(m, "SetUserWaypoint") and type(api.UiMapPoint) == "table"
             and type(api.UiMapPoint.CreateFromCoordinates) == "function") then return false end
     local ok, set = pcall(function()
         if isFn(m, "CanSetUserWaypointOnMap") and not m.CanSetUserWaypointOnMap(p.map) then error("map") end
         if m.SetUserWaypoint(api.UiMapPoint.CreateFromCoordinates(p.map, p.x, p.y)) == false then return false end
-        if isFn(s, "SetSuperTrackedUserWaypoint") then s.SetSuperTrackedUserWaypoint(p.tracked == true) end
         return true
     end)
-    return ok and set == true
+    if not (ok and set) then return false end
+    return true, not track(api, p.tracked == true) and p.tracked == true or nil
 end

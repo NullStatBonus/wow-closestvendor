@@ -33,6 +33,7 @@ local function world(over)
         trainerBuckets = w.trainers or {},
         trainerTiers = function() return w.tiers or false end,
         auctionBuckets = w.auction,
+        selfFound = (not w.noSelfFound) and function() return w.selfFound end or nil,
         say = function(t) w.says[#w.says + 1] = t end,
         notify = (not w.noNotify) and function(t) w.notes[#w.notes + 1] = t end or nil,
         zoneName = function(id) return w.zones and w.zones[id] end,
@@ -68,7 +69,7 @@ local function world(over)
         end,
         cancelConfirm = function() w.cancelCount = w.cancelCount + 1; w.open = w.stuckOpen or false end, -- stuckOpen: the dialog does not close
         nav = {
-            Set = function(v) w.setCount = w.setCount + 1; w.last = v; if not w.nilNav then return { kind = "x" } end end,
+            Set = function(v) w.setCount = w.setCount + 1; w.last = v; if not w.nilNav then return { kind = "x", untracked = w.untracked } end end,
             Clear = function() w.clearCount = w.clearCount + 1; if w.clearFails then return false end; if w.clearUnknown then return nil end; return true end,
         },
         now = function() return w.clock end,
@@ -1431,6 +1432,33 @@ eq(w.last[2], "Powder Seller", "setting off: vendors only")
 w = auction({ pos = { 1, 20, 0 }, cfg = {} })
 w.c.Go("reagent", 17020)
 eq(w.last[2], "Powder Seller", "setting unset: vendors only")
+-- covers: Waypoint kept when tracking is refused
+for _, untracked in ipairs({ true, false }) do
+    w = auction({ pos = { 1, 25, 0 }, untracked = untracked })
+    w.c.Go("reagent", 17020)
+    local told = false
+    for _, line in ipairs(w.logs) do told = told or line == "waypoint placed, but the game refused to track it" end
+    eq(told, untracked, "the log says when tracking was refused")
+end
+-- covers: No auction house for Self-Found characters
+w = auction({ pos = { 1, 20, 0 }, selfFound = true })
+w.c.Go("reagent", 17020)
+eq(w.last[2], "Powder Seller", "Self-Found: vendors only")
+w = auction({ pos = { 1, 20, 0 }, selfFound = true, buckets = { [1] = {} } })
+eq(w.c.Go("reagent", 17020), false, "Self-Found and no vendor known: nothing pinned")
+w = auction({ pos = { 1, 20, 0 }, selfFound = false })
+w.c.Go("reagent", 17020)
+eq(w.last[2], "Auctioneer Near", "not Self-Found: as before")
+w = auction({ pos = { 1, 20, 0 }, noSelfFound = true })
+w.c.Go("reagent", 17020)
+eq(w.last[2], "Auctioneer Near", "no reader: as before")
+w = auction({ pos = { 1, 20, 0 } })
+do
+    local stale = w.c.Choices("reagent", 17020).entries[1]
+    w.selfFound = true
+    eq(w.c.Pick("reagent", 17020, stale), false, "a list opened earlier cannot pin the auctioneer")
+    eq(w.setCount, 0, "no waypoint")
+end
 w = auction({ pos = { 1, 20, 0 }, buckets = { [1] = {} } })
 eq(w.c.Go("reagent", 17020), true, "no vendor known but an auctioneer is")
 eq(w.last[2], "Auctioneer Near", "the auctioneer is pinned")
@@ -1883,6 +1911,7 @@ eq(#w.says, 0, "the anchor line is not printed")
 eq(names(auction().c.Choices("reagent", 17020)), "Auctioneer Near*@, Powder Seller", "the closer auctioneer is the default, listed once")
 eq(names(auction({ pos = { 1, 28, 0 } }).c.Choices("reagent", 17020)), "Powder Seller*, Auctioneer Near@", "a farther auctioneer is another choice")
 eq(names(auction({ cfg = { ahEnabled = false } }).c.Choices("reagent", 17020)), "Powder Seller*", "setting off: no auctioneer")
+eq(names(auction({ selfFound = true }).c.Choices("reagent", 17020)), "Powder Seller*", "Self-Found: no auctioneer")
 eq(names(auction({ instance = "party", anchors = { last = { continent = 1, x = 0, y = 0 } } }).c.Choices("reagent", 17020)),
     "Powder Seller*", "in an instance: no auctioneer")
 POWDER.soulbound = true

@@ -142,7 +142,7 @@ Every Closest Vendor setting can be changed from the in-game settings window (`/
 - `/cvn notice on|off` toggles on-screen notifications and notification sounds (`on` by default). Chat messages always print.
 - `/cvn sound [name]` views or selects the notification sound (`whisper`, `ping`, `invite`, `ready`, `none`, or any LibSharedMedia sound name, case-insensitive) and previews it.
 - `/cvn anchor hearth|last` chooses where status-window clicks search from inside a dungeon or raid (`hearth` is default; `last` uses your last outdoor position).
-- `/cvn ah on|off` lets status-window clicks route to an auctioneer when closer than a vendor (`off` by default).
+- `/cvn ah on|off` lets status-window clicks route to an auctioneer when closer than a vendor (`off` by default; never for Self-Found characters).
 
 The demo keeps the latest map pin you set. If the game rejects a native pin, the addon tries the next route method.
 

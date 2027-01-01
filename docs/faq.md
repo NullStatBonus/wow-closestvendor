@@ -45,13 +45,16 @@ Edge cases, limitations, and how to report a problem.
 
 - **Ammo:** Works on every profile. The settings need a bow, crossbow or gun that you carry or equip. Warnings and buying need it equipped. Counts equipped ammo (including bags). Does not watch thrown weapons or wands. Auto-buying fills only matching quivers/ammo pouches (never ordinary bags), ignores the ammo slot stack, and ranks `best` by required item level (the game does not expose ammo DPS).
 - **Reagents:** Counts bags only (not bank), tracks only your highest known rank of each spell, and does not cover rogue poisons. Reagent auto-buying places items in ordinary bags only and buys whole vendor stacks/batches without exceeding your target count, taking any ammo purchase at the same merchant into account.
-- **Food, water & pet food:** Counts bags only (not bank) and never auto-buys. Some pets eat only meat or fish, which few vendors sell.
+- **No reagent warnings on WoW Forever?** The **Reagent Economy** perk removes the need for vendor reagents. The debug report shows if the addon sees the perk.
+- **Food, water & pet food:** Counts your bags and the WoW Forever reagent bag (not bank) and never auto-buys. Some pets eat only meat or fish, which few vendors sell.
 
 ## Distance, maps & instances
 
 - **Map pin still visible?** If the addon cannot read the pin, it leaves it alone. A pin you place during the demo takes precedence over the old route.
 
 - Distances are **straight-line** on your current continent, not walking paths. Cities count as their own map separate from the surrounding zone.
+- Some WoW Forever maps can refuse the tracking arrow of a game waypoint. The pin still shows on the map.
+- Auction house routing is not used for **Self-Found** characters.
 - Auction house routing uses straight-line distance and does not check item prices or whether an item is listed.
 - TomTom may refuse waypoints set while you are still inside an instance (chat tells you if it does).
 

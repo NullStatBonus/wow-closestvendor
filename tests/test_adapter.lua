@@ -53,6 +53,15 @@ do
     eq(a.profileKey(),"First Other - Hardcore","distinct surname")
     game.UnitNameUnmodified=function() return "First", "" end
     eq(a.profileKey(),nil,"missing surname")
+    -- covers: Regional profile identity
+    game.issecretvalue=function(v) return v=="Secret" end
+    game.UnitNameUnmodified=function() return "Secret", "Secret" end
+    eq(a.profileKey(),nil,"hidden name")
+    game.UnitNameUnmodified=function() return "First", "Secret" end
+    eq(a.profileKey(),nil,"hidden surname")
+    game.UnitNameUnmodified=function() return "Secret", "Last" end
+    eq(a.profileKey(),nil,"hidden first name")
+    game.issecretvalue=nil
     game.UnitNameUnmodified=function() return "First", "Last" end
     game.C_GameRules.IsGameRuleActive=boom
     eq(a.profileKey(),nil,"unknown ruleset")
@@ -618,6 +627,30 @@ local sc = boot(reagentGame(false)).supplyCounts()
 eq(sc[17020], 5, "supply counts: the 17020 stack in the backpack")
 eq(sc[99999], nil, "only supply ids are counted")
 eq(boot({}).supplyCounts(), nil, "no bag API: unknown, never zero")
+-- covers: Supplies in the reagent bag
+do
+    local function game(over)
+        local g = { NUM_BAG_SLOTS = 4, NUM_REAGENTBAG_SLOTS = 1,
+            GetContainerNumSlots = function(b) return b == 0 and 2 or b == 5 and 3 or 0 end,
+            GetContainerNumFreeSlots = function(b) return b == 0 and 1 or b == 5 and 2 or 0, 0 end,
+            GetContainerItemInfo = function(b, s) if s == 1 and (b == 0 or b == 5) then return "tex", b == 5 and 7 or 5 end end,
+            GetContainerItemID = function(b, s) if s == 1 and (b == 0 or b == 5) then return 17020 end end }
+        for k, v in pairs(over or {}) do g[k] = v end
+        return boot(reagentGame(false, g))
+    end
+    eq(game().supplyCounts()[17020], 12, "the reagent bag counts as carried")
+    eq(#game().bagSlots(), 2, "the reagent bag is never room for a purchase")
+    eq(game().freeSlots(), 1, "nor free bag space")
+    eq(game({ NUM_REAGENTBAG_SLOTS = 0 }).supplyCounts()[17020], 5, "a client without the bag reads only the others")
+    eq(game({ GetContainerNumSlots = function(b) if b == 5 then error("x") end return b == 0 and 2 or 0 end }).supplyCounts(), nil,
+        "reagent bag unreadable: unknown, never low")
+end
+-- covers: No auction house for Self-Found characters
+eq(boot({ C_PlayerInfo = { IsSelfFoundActive = function() return true end } }).selfFound(), true, "Self-Found")
+eq(boot({ C_PlayerInfo = { IsSelfFoundActive = function() return false end } }).selfFound(), false, "not Self-Found")
+eq(boot({ C_PlayerInfo = { IsSelfFoundActive = boom } }).selfFound(), nil, "check throws: unknown")
+eq(boot({ C_PlayerInfo = {} }).selfFound(), nil, "no function: unknown")
+eq(boot({}).selfFound(), nil, "no API: unknown")
 eq(boot(reagentGame(false, { GetContainerItemInfo = boom, GetContainerItemID = boom })).supplyCounts(), nil, "a slot unreadable: unknown")
 eq(boot({}).stackSize(17020), nil, "no item info: stack unknown")
 eq(boot({ GetItemInfo = function() return "n" end }).stackSize(17020), nil, "item info without a stack: unknown")

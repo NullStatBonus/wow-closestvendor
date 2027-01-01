@@ -28,7 +28,7 @@ Closest Vendor watches your immediate needs and **asks one question at a time** 
 
 1. **Durability** (default **20%**) — routes to the closest repair vendor.
 2. **Ammo** (default **200**) — with a bow, crossbow, or gun equipped, routes to the closest vendor selling arrows or bullets. Works on every profile.
-3. **Class reagents** (default **5**) — watches reagents for spells you actually know (Mage: Arcane Powder, Rune of Teleportation, Rune of Portals; Rogue: Flash Powder; Priest: Holy/Sacred Candle; Paladin: Symbol of Kings/Divinity; Shaman: Ankh; Druid: Rebirth seeds, Wild Berries, Wild Thornroot). You can toggle each reagent individually.
+3. **Class reagents** (default **5**) — watches reagents for spells you actually know (Mage: Arcane Powder, Rune of Teleportation, Rune of Portals; Rogue: Flash Powder; Priest: Holy/Sacred Candle; Paladin: Symbol of Kings/Divinity; Shaman: Ankh; Druid: Rebirth seeds, Wild Berries, Wild Thornroot). You can toggle each reagent individually. With the WoW Forever perk **Reagent Economy** your spells need no vendor reagents, so nothing is watched or bought.
 4. **Food** (default **5**) — counts all food in bags (bought, cooked, looted, or conjured) for all classes.
 5. **Water** (default **5**) — mana classes only (Mage, Priest, Paladin, Shaman, Druid, Warlock, Hunter). Warriors and rogues never see water prompts.
 6. **Pet food** (default **5**) — hunters with a pet out. Reads your pet's diet automatically (Meat, Fish, Bread, Cheese, Fruit, Fungus) in every game language.
@@ -133,6 +133,7 @@ Off by default; enable in **Navigation** or with `/cvn ah on`.
 
 - When enabled, clicking a status-window row for a tradeable item routes to the closest **auctioneer** if one is closer than a vendor (and includes the closest auctioneer in the `>` "Other sellers" list).
 - Ignored inside instances.
+- **Self-Found** characters cannot use the auction house. When the game reports Self-Found, Closest Vendor never sends you to an auctioneer.
 - Ships with **28 auctioneers** and learns any new ones you visit.
 
 ---

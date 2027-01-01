@@ -769,6 +769,12 @@ local function windowLine()
         tostring(c.hudScale), tostring(c.hudAlpha), tostring(c.hudColor), tostring(c.hudTextAlpha), tostring(c.hudIconAlpha), tracker and "built" or "not built", #rows > 0 and table.concat(rows, ", ") or "all default")
 end
 
+local function selfFoundText()
+    local on = A.selfFound()
+    if on == nil then return "unknown" end
+    return on and "yes" or "no"
+end
+
 -- One report line: the reagent threshold, what is being watched now and what the player switched off.
 local function reagentLine()
     local watching, off = {}, {}
@@ -778,8 +784,9 @@ local function reagentLine()
         if item then off[#off + 1] = item.name end
     end
     table.sort(off)
-    return ("reagents: %s, class %s, threshold %d, watching: %s, switched off: %s"):format(CHAR.cfg.reagentsEnabled and "on" or "off",
-        tostring(A.classToken()), CHAR.cfg.reagentThreshold, #watching > 0 and table.concat(watching, ", ") or "none", #off > 0 and table.concat(off, ", ") or "none")
+    return ("reagents: %s, class %s, threshold %d, watching: %s, switched off: %s, Reagent Economy perk: %s"):format(CHAR.cfg.reagentsEnabled and "on" or "off",
+        tostring(A.classToken()), CHAR.cfg.reagentThreshold, #watching > 0 and table.concat(watching, ", ") or "none", #off > 0 and table.concat(off, ", ") or "none",
+        ns.Reagents.Free(A.knowsSpell) and "yes" or "not seen")
 end
 
 -- Settings changes in the debug log: "setting changed: <key> <old> -> <new>", one line per key, after
@@ -870,8 +877,8 @@ local function reportText()
         windowLine(),
         ("color picker: %s, settings button: %s, %s"):format(A.hasColorPicker() and "available" or "missing",
             A.hasSettingsButton() and "available" or "missing", colorNote),
-        ("instance anchor: %s, auction house routing: %s, auctioneers: %d shipped, %d learned"):format(tostring(c.instanceAnchor),
-            c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers),
+        ("instance anchor: %s, auction house routing: %s, auctioneers: %d shipped, %d learned, Self-Found: %s"):format(tostring(c.instanceAnchor),
+            c.ahEnabled and "on" or "off", #(ns.ShippedAuctioneers or {}), auctioneers, selfFoundText()),
     }
     header[#header + 1] = "presentation style " .. tostring(c.notificationStyle) .. "; sample " .. tostring(sampleKind or "off")
     local card, kinds = {}, ns.Presentation.KEYS
@@ -1021,6 +1028,7 @@ local function start()
         trainerBuckets = trainerBuckets,
         trainerTiers = trainerTiers,
         auctionBuckets = auctionBuckets,
+        selfFound = A.selfFound,
         say = say,
         notify = function(text, note, quiet)
             -- The newest request replaces any other notification, live or sample. A later reminder of

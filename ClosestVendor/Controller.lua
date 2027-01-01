@@ -246,6 +246,7 @@ function C.New(env)
             pinVendor = v
         end
         log(("accepted: %s via %s"):format(v[2], handle and handle.kind or "nothing available"))
+        if handle and handle.untracked then log("waypoint placed, but the game refused to track it") end
     end
 
     -- Every on-screen notification: shown in the player's style with the notification sound. Nothing
@@ -800,7 +801,7 @@ function C.New(env)
         if kind == "reagent" then
             r = (env.reagents and env.reagents() or {})[1]
             if not r then
-                return L["No class reagent to ask about. Your class has none, or you do not know the spells that use them."], "no class reagent watched"
+                return L["No class reagent to ask about. Your class has none, you do not know the spells that use them, or a perk removes the need for them."], "no class reagent watched"
             end
         end
         local v, why, onMap, x, y = findVendor(kind, r and r.item)
@@ -912,8 +913,9 @@ function C.New(env)
         end
         q.at, q.which = at, which
         -- Only a click, never an automatic trigger, may route to an auctioneer: for something that
-        -- is bought (ammo, a reagent) that is not soulbound, with the setting on, outside instances.
-        q.ahOk = (env.cfg.ahEnabled and not q.inside and (kind == "ammo" or kind == "reagent")
+        -- is bought (ammo, a reagent) that is not soulbound, with the setting on, outside instances, and
+        -- never for a Self-Found character, who cannot use the auction house.
+        q.ahOk = (env.cfg.ahEnabled and not (env.selfFound and env.selfFound()) and not q.inside and (kind == "ammo" or kind == "reagent")
             and not (q.item and q.item.soulbound)) and true or false
         return q
     end
@@ -1271,9 +1273,12 @@ function C.New(env)
         end
         if before and before.game and unreadable then
             log("demo: your game waypoint not set again: the game would not tell what is there now")
-        elseif before and before.game and not theirs and env.nav.SetGame and env.nav.SetGame(before.game) then
-            log(before.game.tracked and "demo: your game waypoint restored, tracked"
-                or "demo: your game waypoint restored, not tracked")
+        elseif before and before.game and not theirs and env.nav.SetGame then
+            local set, refused = env.nav.SetGame(before.game)
+            if set then
+                log(before.game.tracked and not refused and "demo: your game waypoint restored, tracked"
+                    or "demo: your game waypoint restored, not tracked")
+            end
         end
     end
     -- Pin without asking (way "auto") or ask (way "ask") for kind; key is the supply key for "supply".

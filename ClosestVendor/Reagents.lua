@@ -69,10 +69,22 @@ end
 -- The item ids to count for an item (summed): its `ids` list, or just its id.
 function R.ItemIds(item) return item.ids or { item.id } end
 
--- The class reagents to watch. knows(spellId) -> true, false or nil (unknown): unknown never
--- counts as known. off is the set of item ids the player switched off.
+-- The WoW Forever perk Reagent Economy (1225503: "Your class abilities no longer require reagents
+-- purchaseable from vendors") and its hidden part for each class. In the game's SpellEffect table those
+-- parts cover the spells of every vendor-sold reagent above, and none of the display-only items.
+local FREE = { 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }
+
+-- True when the player has that perk. knows as in Watched: unknown is not the perk.
+function R.Free(knows)
+    for _, s in ipairs(FREE) do if knows(s) == true then return true end end
+    return false
+end
+
+-- The class reagents to watch: none with the perk above. knows(spellId) -> true, false or nil
+-- (unknown): unknown never counts as known. off is the set of item ids the player switched off.
 function R.Watched(class, knows, off)
     local out = {}
+    if R.Free(knows) then return out end
     for _, item in ipairs(R.ForClass(class)) do
         if not (off and off[item.id]) then
             local any, blocked = false, false

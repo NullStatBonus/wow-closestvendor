@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.1
+
+- **Fixed: Self-Found characters could be sent to an auctioneer.** They now get vendors only.
+- Fixed: Raw meat and fish in the WoW Forever reagent bag were not counted. Pet food warnings came too early.
+- Fixed: Reagent warnings stayed on with the WoW Forever perk Reagent Economy. They now stop.
+- Fixed: A map that refused the tracking arrow also lost its pin. The addon now keeps the pin and clears it later.
+
 ## 1.18.0
 
 - **New: Shared notices.** Vendor routes and reminders can now share one stack with your other addons.
