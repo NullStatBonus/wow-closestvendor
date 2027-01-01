@@ -1449,7 +1449,7 @@ g = mage(); g.env.ClosestVendorCharDB.cfg.reagentOff[17031] = true
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 local rwin
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then rwin = f end end
-eq(has(rwin.box.text, "reagents: on, class MAGE, threshold 5, watching: Arcane Powder:3, switched off: Rune of Teleportation"), true, "report line")
+eq(has(rwin.box.text, "reagents: on, class MAGE, threshold 5, watching: Arcane Powder:3, switched off: Rune of Teleportation, Reagent Economy perk: not seen"), true, "report line")
 eq(has(rwin.box.text, "reagent buying: off, asks first, up to 20 of each"), true, "report lists reagent buying")
 
 -- Reagent buying at a merchant: off by default, asks in a dialog of its own, buys up to the amount
@@ -2070,7 +2070,7 @@ g.env.SlashCmdList.CLOSESTVENDOR("ah on")
 g.env.SlashCmdList.CLOSESTVENDOR("log")
 for _, f in ipairs(g.frames) do if f.name == "ClosestVendorReport" then win = f end end
 for _, part in ipairs({ "status window: locked, scale 100%, opacity 100%, color #000000, text opacity 100%, icon opacity 100%, built, rows: bags=always\n",
-                        "instance anchor: last, auction house routing: on, auctioneers: 0 shipped, 0 learned" }) do
+                        "instance anchor: last, auction house routing: on, auctioneers: 0 shipped, 0 learned, Self-Found: unknown" }) do
     eq(has(win.box.text, part), true, "report contains '" .. part .. "': " .. win.box.text)
 end
 g = boot(); login(g)

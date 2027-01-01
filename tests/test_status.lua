@@ -180,6 +180,10 @@ c = cfg({ reagentOff = { [17020] = true }, hudRow = { reagents = "always" } })
 eq(keys(S.Visible(S.Rows(S.Snapshot(src(), c, "MAGE"), c, "MAGE"), c)), "reagent:17020,reagent:17031!,prof:Mining!,reagent:5350", "warning off, Reagents always: shown")
 -- Display-only items are not read unless Reagents is always: nothing else could show them.
 eq(#S.Snapshot(src(), cfg(), "MAGE").display, 0, "Reagents low: display-only items not read")
+-- covers: No reagents needed with Reagent Economy
+c = cfg({ hudRow = { reagents = "always" } })
+snap = S.Snapshot(src({ knows = function(id) return id == 23028 or id == 5504 or id == 1225503 end }), c, "MAGE")
+eq(#snap.reagents .. "/" .. #snap.display, "0/1", "the perk ends the vendor reagent rows, conjured water stays")
 -- One unreadable count makes a sum unknown, not smaller.
 c = cfg({ hudRow = { reagents = "always" } })
 snap = S.Snapshot(src({ itemCount = function(id) if id == 2288 then return nil end return 3 end }), c, "MAGE")

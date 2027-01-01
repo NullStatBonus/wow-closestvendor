@@ -134,6 +134,34 @@ eq(#log, 2, "user's replacement waypoint is left alone")
 api, log = env({ native = true, replaced = { uiMapID = 1429, position = { x = 0.4155, y = 0.659 } } })
 h = N.Set(api, V); N.Clear(api, h)
 eq(#log, 2, "a player waypoint 0.0005 away is not removed")
+api, log = env({ native = true, replaced = { uiMapID = 1453, position = { x = 0.415, y = 0.659 } } })
+h = N.Set(api, V)
+eq(N.Clear(api, h), true, "another map: ours is gone already")
+eq(#log, 2, "a player waypoint at the same spot on another map is left alone")
+
+-- covers: Waypoint kept when tracking is refused
+api, log = env({ native = true })
+api.C_SuperTrack.SetSuperTrackedUserWaypoint = function() error("restricted") end
+h = N.Set(api, V)
+eq(h.kind, "native", "the placed waypoint is kept")
+eq(h.untracked, true, "the handle says that it is not tracked")
+eq(table.concat(log, ","), "native:set 1429 0.415", "no chat fallback beside the map pin")
+local set, refused = N.SetGame(api, { map = 1429, x = 0.5, y = 0.5, tracked = true })
+eq(set, true, "a point set back without tracking counts as set")
+eq(refused, true, "and says that tracking was refused")
+api, log = env({ native = true })
+api.C_SuperTrack.IsSuperTrackingUserWaypoint = function() return false end
+eq(N.Set(api, V).untracked, true, "a silent refusal is noticed")
+api.C_SuperTrack.IsSuperTrackingUserWaypoint = function() return true end
+eq(N.Set(api, V).untracked, nil, "tracked: the game agrees")
+api.C_SuperTrack.IsSuperTrackingUserWaypoint = function() error("unreadable") end
+eq(N.Set(api, V).untracked, nil, "unreadable: not called a refusal")
+api, log = env({ native = true })
+h = N.Set(api, V)
+eq(h.untracked, nil, "tracked as usual")
+api.C_SuperTrack.SetSuperTrackedUserWaypoint = function() error("restricted") end
+eq(N.Clear(api, h), true, "cleared although tracking cannot change")
+eq(log[#log], "native:clear", "our pin is removed")
 
 -- covers: Native route ownership during cleanup
 for _, getter in ipairs({ false, function() error("unreadable") end,

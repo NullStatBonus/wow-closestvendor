@@ -658,6 +658,13 @@ function A.profileKey()
     return first .. " " .. last .. " - " .. world
 end
 
+-- True or false whether the character is Self-Found (Hardcore: no auction house, mail or trade); nil
+-- when the game cannot say. Read each time: the player can end it.
+function A.selfFound()
+    local active = call("C_PlayerInfo.IsSelfFoundActive", type(C_PlayerInfo) == "table" and C_PlayerInfo.IsSelfFoundActive)
+    if type(active) == "boolean" then return active end
+end
+
 -- Class reagents -------------------------------------------------------------------------------
 
 -- The player's class token ("MAGE"), or nil.
@@ -827,24 +834,29 @@ function A.merchantReagents()
     return list
 end
 
+-- Append every slot of a bag to slots, as bagSlots gives them; false when one cannot be read.
+local function addSlots(slots, bag)
+    local n = call("GetContainerNumSlots", (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots, bag)
+    if not n then return false end
+    for slot = 1, n do
+        local s = bagSlot(bag, slot)
+        if s == nil then return false end
+        slots[#slots + 1] = s
+    end
+    return true
+end
+
 -- Every slot of the general-purpose bags, backpack included (quivers, ammo pouches and other special
 -- bags cannot hold class reagents and are left out): false if empty, { id, count } if filled. A bag
 -- whose kind cannot be read is left out (less room, never more); nil when the backpack or any slot of
 -- a general bag cannot be read.
+-- The reagent bag of WoW Forever is not read: it takes crafting materials, and no class reagent is one.
 function A.bagSlots()
     local slots = {}
     for bag = 0, NUM_BAG_SLOTS or 4 do
         local _, family = bagFree(bag)
         if family == nil and bag == 0 then return end
-        if family == 0 then
-            local n = call("GetContainerNumSlots", (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots, bag)
-            if not n then return end
-            for slot = 1, n do
-                local s = bagSlot(bag, slot)
-                if s == nil then return end
-                slots[#slots + 1] = s
-            end
-        end
+        if family == 0 and not addSlots(slots, bag) then return end
     end
     return slots
 end
@@ -917,11 +929,16 @@ function A.mediaSound(name)
     if ok and (type(path) == "string" or type(path) == "number") then return path end
 end
 
--- How many of each supply item (food, drink, healthstone, pet food) the general bags hold:
+-- How many of each supply item (food, drink, healthstone, pet food) the general bags and the reagent
+-- bag hold (raw meat and fish are crafting materials, so WoW Forever can put them in the reagent bag):
 -- { [itemId] = count }, only for ids in the supply table; nil when any bag slot cannot be read.
 function A.supplyCounts()
     local slots = A.bagSlots()
     if not slots then return end
+    local bags = NUM_BAG_SLOTS or 4
+    for bag = bags + 1, bags + (NUM_REAGENTBAG_SLOTS or 0) do
+        if not addSlots(slots, bag) then return end
+    end
     local counts = {}
     for _, s in ipairs(slots) do
         if s and ns.Supplies.ItemMask(s[1]) ~= 0 then counts[s[1]] = (counts[s[1]] or 0) + s[2] end

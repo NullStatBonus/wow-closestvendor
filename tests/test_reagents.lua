@@ -50,6 +50,15 @@ eq(names(R.Watched("MAGE", knowing(3567, 23028), nil)), "Arcane Powder,Rune of T
 eq(names(R.Watched("MAGE", function() return nil end, nil)), "", "unknown spell state is not known")
 eq(names(R.Watched("PALADIN", knowing(10059), nil)), "", "another class's spell does nothing")
 
+-- covers: No reagents needed with Reagent Economy
+for _, perk in ipairs({ 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }) do
+    eq(names(R.Watched("MAGE", knowing(3567, 23028, perk), nil)), "", "perk spell " .. perk .. ": nothing to watch")
+    eq(R.Free(knowing(perk)), true, "perk spell " .. perk .. " seen")
+end
+eq(R.Free(knowing(23028)), false, "no perk")
+eq(R.Free(function() return nil end), false, "unknown is not the perk")
+eq(names(R.Watched("MAGE", function(id) if id == 23028 then return true end end, nil)), "Arcane Powder", "unknown perk state: still watched")
+
 -- Rank gating: only the reagent of the highest known rank.
 eq(names(R.Watched("DRUID", knowing(20484), nil)), "Maple Seed", "rank 1 only")
 eq(names(R.Watched("DRUID", knowing(20484, 20739, 20742), nil)), "Ashwood Seed", "rank 3 hides ranks 1 and 2")
@@ -97,7 +106,7 @@ eq(R.Mask({ [6265] = true, [5530] = true, [5350] = true }), 0, "display-only ids
 eq(table.concat(R.ItemIds(R.DisplayOnly("WARLOCK")[1]), ","), "6265", "single id")
 eq(table.concat(R.ItemIds(R.DisplayOnly("MAGE")[2]), ","), "5350,2288,2136,3772,8077,8078,8079", "water ids summed")
 -- Watched never returns them, even when the class knows every spell.
-local all = function() return true end
+local all = function(id) return id < 1225503 end -- every class spell, without the Reagent Economy perk
 eq(names(R.Watched("WARLOCK", all, nil)), "", "shards never watched")
 eq(names(R.Watched("ROGUE", all, nil)), "Flash Powder", "only flash powder watched")
 eq(names(R.Watched("MAGE", all, nil)), "Arcane Powder,Rune of Teleportation,Rune of Portals", "food and water never watched")
